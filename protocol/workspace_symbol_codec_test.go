@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"testing"
 
-	"go.lsp.dev/uri"
+	"github.com/greatliontech/lsp/uri"
 )
 
 func TestWorkspaceSymbolResultGeneratedEncodersMatchCorpus(t *testing.T) {

@@ -13,7 +13,7 @@ import (
 
 	gocmp "github.com/google/go-cmp/cmp"
 
-	"go.lsp.dev/jsonrpc2"
+	"github.com/greatliontech/lsp/jsonrpc2"
 )
 
 func newJSONRPCTestStreams(t *testing.T) (jsonrpc2.Conn, jsonrpc2.Stream) {

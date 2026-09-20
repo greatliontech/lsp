@@ -12,14 +12,14 @@
 // with [Marshal]. The LSPAny type is a raw JSON value (jsontext.Value).
 //
 // The RPC layer ([NewServer], [NewClient], the [Server] and [Client] interfaces,
-// and their dispatchers) runs over go.lsp.dev/jsonrpc2, with union-aware payload
+// and their dispatchers) runs over github.com/greatliontech/lsp/jsonrpc2, with union-aware payload
 // marshaling supplied through a jsonrpc2.Codec.
 //
-// Generated URI and URI fields use go.lsp.dev/uri.URI directly. The local
+// Generated URI and URI fields use github.com/greatliontech/lsp/uri.URI directly. The local
 // [URI] type remains as a package-local compatibility and sealed-union bridge
 // for arms such as [RelativePatternBaseURI], where Go requires a local receiver
-// type for the generated marker method. Prefer go.lsp.dev/uri.URI for ordinary
+// type for the generated marker method. Prefer github.com/greatliontech/lsp/uri.URI for ordinary
 // fields; convert explicitly to protocol.URI only at those union boundaries.
 //
-// The generator lives in go.lsp.dev/protocol/internal/genlsp.
+// The generator lives in github.com/greatliontech/lsp/protocol/internal/genlsp.
 package protocol

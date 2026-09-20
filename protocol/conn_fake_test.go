@@ -7,7 +7,7 @@ import (
 	"context"
 	"sync"
 
-	"go.lsp.dev/jsonrpc2"
+	"github.com/greatliontech/lsp/jsonrpc2"
 )
 
 // fakeConn is a recording [jsonrpc2.Conn] used to drive the *client and *server

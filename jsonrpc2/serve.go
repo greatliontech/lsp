@@ -13,7 +13,7 @@ import (
 )
 
 // NOTE: This file provides the network-serving surface that downstream
-// consumers (such as go.lsp.dev/protocol) build on. It is intentionally similar
+// consumers (such as github.com/greatliontech/lsp/protocol) build on. It is intentionally similar
 // to net/http: a [StreamServer] serves one accepted connection at a time, and
 // [Serve] accepts connections from a [net.Listener] and hands each to the
 // server on its own goroutine.

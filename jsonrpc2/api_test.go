@@ -14,7 +14,7 @@ import (
 
 	gocmp "github.com/google/go-cmp/cmp"
 
-	"go.lsp.dev/jsonrpc2"
+	"github.com/greatliontech/lsp/jsonrpc2"
 )
 
 // countingCodec wraps the default codec and records how many times Marshal and

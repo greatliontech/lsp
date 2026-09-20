@@ -6,7 +6,7 @@
 package protocol
 
 import (
-	"go.lsp.dev/uri"
+	"github.com/greatliontech/lsp/uri"
 )
 
 // TextDocumentSaveReason Represents reasons why a text document is saved.

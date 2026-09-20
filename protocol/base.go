@@ -3,7 +3,7 @@
 
 package protocol
 
-import "go.lsp.dev/uri"
+import "github.com/greatliontech/lsp/uri"
 
 // URI is a Uniform Resource Identifier as defined by RFC 3986 and used by the
 // LSP base protocol. It is transported as a JSON string.

@@ -1,7 +1,7 @@
 // Copyright 2026 The Go Language Server Authors
 // SPDX-License-Identifier: BSD-3-Clause
 
-// Command genlsp generates the go.lsp.dev/protocol package from the LSP
+// Command genlsp generates the github.com/greatliontech/lsp/protocol package from the LSP
 // meta-model (metaModel.json).
 package main
 
@@ -15,7 +15,7 @@ import (
 	"slices"
 	"strings"
 
-	"go.lsp.dev/protocol/internal/genlsp"
+	"github.com/greatliontech/lsp/protocol/internal/genlsp"
 )
 
 func main() {

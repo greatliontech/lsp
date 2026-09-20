@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 // Package genlsp implements a generator that lowers the LSP meta-model
-// (metaModel.json) into Go source for the go.lsp.dev/protocol package.
+// (metaModel.json) into Go source for the github.com/greatliontech/lsp/protocol package.
 //
 // The data model in this file mirrors metaModel.schema.json (JSON Schema
 // draft-07). The central construct is [Type], a discriminated union keyed by

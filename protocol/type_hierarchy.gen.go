@@ -6,7 +6,7 @@
 package protocol
 
 import (
-	"go.lsp.dev/uri"
+	"github.com/greatliontech/lsp/uri"
 )
 
 // TypeHierarchyPrepareParams The parameter of a `textDocument/prepareTypeHierarchy` request.

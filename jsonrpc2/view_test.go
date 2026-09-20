@@ -11,7 +11,7 @@ import (
 
 	gocmp "github.com/google/go-cmp/cmp"
 
-	"go.lsp.dev/jsonrpc2/conformance"
+	"github.com/greatliontech/lsp/jsonrpc2/conformance"
 )
 
 func TestScanMessageView_Conformance(t *testing.T) {

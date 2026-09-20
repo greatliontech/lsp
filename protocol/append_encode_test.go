@@ -10,7 +10,7 @@ import (
 
 	"github.com/go-json-experiment/json"
 
-	"go.lsp.dev/uri"
+	"github.com/greatliontech/lsp/uri"
 )
 
 func TestAppendEncodeBenchmarkRootsMatchCanonicalJSON(t *testing.T) {

@@ -14,7 +14,7 @@ import (
 	"slices"
 	"time"
 
-	"go.lsp.dev/jsonrpc2"
+	"github.com/greatliontech/lsp/jsonrpc2"
 )
 
 type sumParams struct {

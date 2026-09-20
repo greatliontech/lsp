@@ -7,7 +7,7 @@ package protocol
 
 import (
 	"github.com/go-json-experiment/json/jsontext"
-	"go.lsp.dev/uri"
+	"github.com/greatliontech/lsp/uri"
 	"slices"
 )
 

@@ -11,7 +11,7 @@ import (
 	"github.com/go-json-experiment/json"
 	"github.com/go-json-experiment/json/jsontext"
 
-	"go.lsp.dev/uri"
+	"github.com/greatliontech/lsp/uri"
 )
 
 // wireOptions relaxes jsontext validation that the LSP wire contract does not

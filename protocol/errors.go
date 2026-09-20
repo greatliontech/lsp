@@ -3,7 +3,7 @@
 
 package protocol
 
-import "go.lsp.dev/jsonrpc2"
+import "github.com/greatliontech/lsp/jsonrpc2"
 
 const (
 	// LSPReservedErrorRangeStart is the start range of LSP reserved error codes.

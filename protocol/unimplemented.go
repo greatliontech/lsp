@@ -6,7 +6,7 @@ package protocol
 import (
 	"context"
 
-	"go.lsp.dev/jsonrpc2"
+	"github.com/greatliontech/lsp/jsonrpc2"
 )
 
 // errNotImplemented is the sentinel returned by every un-overridden request

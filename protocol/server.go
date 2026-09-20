@@ -7,7 +7,7 @@ import (
 	"context"
 	"strings"
 
-	"go.lsp.dev/jsonrpc2"
+	"github.com/greatliontech/lsp/jsonrpc2"
 )
 
 // Server is the LSP server interface: the set of requests and notifications a

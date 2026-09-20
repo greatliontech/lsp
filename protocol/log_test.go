@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"go.lsp.dev/jsonrpc2"
+	"github.com/greatliontech/lsp/jsonrpc2"
 )
 
 // fakeStream is a recording jsonrpc2.Stream. Read replays a queued message and

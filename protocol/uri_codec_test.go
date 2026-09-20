@@ -8,7 +8,7 @@ import (
 
 	gocmp "github.com/google/go-cmp/cmp"
 
-	"go.lsp.dev/uri"
+	"github.com/greatliontech/lsp/uri"
 )
 
 func TestGeneratedURIFieldsParseWithExternalURI(t *testing.T) {

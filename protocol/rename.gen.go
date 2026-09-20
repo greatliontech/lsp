@@ -6,7 +6,7 @@
 package protocol
 
 import (
-	"go.lsp.dev/uri"
+	"github.com/greatliontech/lsp/uri"
 )
 
 // PrepareSupportDefaultBehavior is defined by the LSP specification.

@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"go.lsp.dev/jsonrpc2"
-	"go.lsp.dev/uri"
+	"github.com/greatliontech/lsp/jsonrpc2"
+	"github.com/greatliontech/lsp/uri"
 )
 
 // testServer is a partial [Server] that exercises the production dispatch path.

@@ -7,7 +7,7 @@ import (
 	"context"
 	"fmt"
 
-	"go.lsp.dev/jsonrpc2"
+	"github.com/greatliontech/lsp/jsonrpc2"
 )
 
 // CancelHandler returns a [jsonrpc2.Handler] that observes "$/cancelRequest"

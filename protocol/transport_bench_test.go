@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"go.lsp.dev/jsonrpc2"
+	"github.com/greatliontech/lsp/jsonrpc2"
 )
 
 // benchTransportMethod is the private method the transport benchmark serves;

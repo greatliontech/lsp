@@ -7,7 +7,7 @@ import (
 	"bytes"
 	"testing"
 
-	"go.lsp.dev/jsonrpc2"
+	"github.com/greatliontech/lsp/jsonrpc2"
 )
 
 // Invalid-UTF-8 and duplicate-member behavior is pinned by the wireOptions

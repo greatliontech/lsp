@@ -3,7 +3,7 @@
 
 package protocol
 
-import "go.lsp.dev/jsonrpc2"
+import "github.com/greatliontech/lsp/jsonrpc2"
 
 // lspCodec is the [jsonrpc2.Codec] that marshals LSP message payloads (request
 // params and response results) with the generated union-aware [Marshal] and

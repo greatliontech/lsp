@@ -3,4 +3,4 @@
 // license that can be found in the LICENSE file.
 
 // Package uri implements canonical vscode-uri parsing and formatting for Go.
-package uri // import "go.lsp.dev/uri"
+package uri // import "github.com/greatliontech/lsp/uri"

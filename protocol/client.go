@@ -6,7 +6,7 @@ package protocol
 import (
 	"context"
 
-	"go.lsp.dev/jsonrpc2"
+	"github.com/greatliontech/lsp/jsonrpc2"
 )
 
 // Client is the LSP client interface: the set of requests and notifications a

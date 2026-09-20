@@ -11,7 +11,7 @@ import (
 
 const (
 	generatedURIType    = "uri.URI"
-	uriImportPath       = "go.lsp.dev/uri"
+	uriImportPath       = "github.com/greatliontech/lsp/uri"
 	uriPackageQualifier = "uri"
 	unionURIWrapperType = "URI"
 )

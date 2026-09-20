@@ -6,7 +6,7 @@
 package protocol
 
 import (
-	"go.lsp.dev/uri"
+	"github.com/greatliontech/lsp/uri"
 )
 
 // FileOperationPatternKind A pattern kind describing if a glob pattern matches a file a folder or

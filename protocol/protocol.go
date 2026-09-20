@@ -6,7 +6,7 @@ package protocol
 import (
 	"context"
 
-	"go.lsp.dev/jsonrpc2"
+	"github.com/greatliontech/lsp/jsonrpc2"
 )
 
 // NewServer returns the context in which the [Client] dispatcher is embedded, the

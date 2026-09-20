@@ -13,11 +13,11 @@ import (
 
 	gocmp "github.com/google/go-cmp/cmp"
 
-	"go.lsp.dev/jsonrpc2"
+	"github.com/greatliontech/lsp/jsonrpc2"
 )
 
 // This file exercises the public surface the way a downstream consumer such as
-// go.lsp.dev/protocol would: a method map
+// github.com/greatliontech/lsp/protocol would: a method map
 // dispatched through a single [jsonrpc2.Handler], served by [jsonrpc2.Serve] +
 // [jsonrpc2.HandlerServer], and driven by a client [jsonrpc2.Conn.Call] with
 // typed params and results routed through the default codec.
@@ -42,7 +42,7 @@ type sumResult struct {
 }
 
 // methodMap is a gopls-style dispatch table: method name to a typed handler. It
-// is the pattern go.lsp.dev/protocol builds on top of this package.
+// is the pattern github.com/greatliontech/lsp/protocol builds on top of this package.
 type methodMap map[string]func(ctx context.Context, params jsonrpc2.RawMessage) (any, error)
 
 // handler adapts the method map to a single [jsonrpc2.Handler]. It decodes the
