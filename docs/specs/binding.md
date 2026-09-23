@@ -15,10 +15,8 @@ request into sending and awaiting. The newline-delimited framer, the
 pipeline and synchronous clients and the serving helpers in `jsonrpc2`
 are outside it; LSP peers never use them.
 
-Every observable rule carries an `INV-*` id and cites the tests that
-pin it. A name alone is a test in this module; a name prefixed *vig* is
-a test of the consumer `github.com/thegrumpylion/vig` (`pkg/lsp`) and
-binds once it imports this module.
+Every observable rule carries an `INV-*` id and cites the tests in this
+module that pin it.
 
 Terms. The *read loop* is the goroutine that reads inbound frames and
 dispatches them. A handler *releases* when it hands the read loop to a
@@ -37,8 +35,7 @@ verbatim (INV-X). The header carries no other field. The frame is handed
 to the transport in a single `Write`, and concurrent senders never
 interleave bytes of two frames: frames are written one at a time, whole.
 *Enforced by:* `TestStreamWriteSingleWrite`, `TestStreamConcurrentWrites`,
-`TestStreamRoundTrip`, `TestHeaderStreamWritesOnlyContentLength`; vig
-`TestRequestNotOvertakenByLaterDidChange`.
+`TestStreamRoundTrip`, `TestHeaderStreamWritesOnlyContentLength`.
 
 **INV-B.** An inbound header block is a sequence of `Name: value` lines,
 each ending in CRLF or a bare LF, terminated by an empty line. The name
@@ -127,8 +124,7 @@ arrived first writes no cancel. *Enforced by:*
 `TestClientContextCancelStopsWaiting`,
 `TestCancelWritesCancelRequestAfterTheCall`, `TestCancelWrittenAtMostOnce`,
 `TestNoCancelWhenResponseArrivedFirst`, `TestRefusedCallWritesNoCancel`,
-`TestCancelReturnsWhileTransportStalled`; vig
-`TestCompletionSupersedesInFlight`.
+`TestCancelReturnsWhileTransportStalled`.
 
 **INV-J.** An inbound `$/cancelRequest` is observed on the read loop, in
 wire order. It cancels the handler context of the inbound call its id
@@ -138,8 +134,8 @@ nothing. The cancel observer registers a call before the call's handler
 is released, so a cancel read after its call always finds it.
 *Enforced by:* `TestCancelHandlerCancelsInFlightRequests`,
 `TestCancelHandlerCancellerUnknownID`,
-`TestCancelHandlerRegistersBeforeHandlerRuns`; vig
-`TestServerCancelReachesHostRunRequest`.
+`TestCancelHandlerRegistersBeforeHandlerRuns`,
+`TestChainRoutesCancelToReleasedRequests`.
 
 **INV-K.** A handler whose context was cancelled by `$/cancelRequest`
 and which returns that context's error (`context.Canceled`, possibly
@@ -196,9 +192,7 @@ wire order: a notification never overtakes the one before it, an
 unregistration never its registration. While an unreleased handler runs,
 no reply to this end's calls is delivered. *Enforced by:*
 `TestChainHandlesNotificationsInWireOrder`,
-`TestChainAppliesRegisterBeforeUnregister`, `TestUnreleasedHandlerSendsCall`; vig
-`TestInboundNotificationsHandledInOrder`,
-`TestRegisterThenUnregisterAppliedInOrder`.
+`TestChainAppliesRegisterBeforeUnregister`, `TestUnreleasedHandlerSendsCall`.
 
 **INV-P.** A handler that releases lets the read loop go on to the next
 frame at once and continues concurrently; handlers still start in wire
@@ -206,8 +200,7 @@ order. A released handler's request (method, params) and context stay
 valid until it returns; an unreleased handler's are valid only until it
 returns and must be copied to be retained. *Enforced by:*
 `TestAsyncRunsConcurrently`, `TestDirectAsyncClonesRequest`,
-`TestAsyncDoubleCallPanics`; vig `TestHostBlockingRequestsReleaseTheReadLoop`,
-`TestConfigurationProviderReleasesTheReadLoop`.
+`TestAsyncDoubleCallPanics`, `TestChainRoutesCancelToReleasedRequests`.
 
 **INV-Q.** A call's answer is the handler's return value, written by the
 goroutine that ran the handler as it returns. A handler that computes
@@ -215,8 +208,7 @@ its answer on the read loop and releases just before returning has the
 answer written off the loop: a transport write stalled behind another
 sender then holds up no later inbound message. An unreleased handler's
 writes (answer, notification, call frame) can block the read loop on the
-transport. *Enforced by:* `TestChainAnswersOffTheReadLoop`; vig
-`TestInlineAnswersNeverBlockTheReadLoop`.
+transport. *Enforced by:* `TestChainAnswersOffTheReadLoop`.
 
 **INV-R.** From inside a handler, sending a notification needs no
 release. Awaiting the reply to a call on the same connection requires
@@ -432,4 +424,4 @@ refused. A call refused this way also writes no `$/cancelRequest`
 `TestFrameWriteCallHonorsContextCanceledWhileQueued`,
 `TestStreamContextCanceled`, `TestNotificationRefusedWhileQueued`,
 `TestQueuedSenderReturnsWhileWriteStalled`,
-`TestRefusedCallWritesNoCancel`; vig `TestRequestsLaunchBehindDidChange`.
+`TestRefusedCallWritesNoCancel`.
