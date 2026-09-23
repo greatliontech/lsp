@@ -1,7 +1,7 @@
 # jsonrpc2 API examples
 
 These examples are small command packages that exercise public
-`go.lsp.dev/jsonrpc2` APIs. They are covered by `go test ./examples/...` and can
+`github.com/greatliontech/lsp/jsonrpc2` APIs. They are covered by `go test ./examples/...` and can
 also be run directly with `go run`.
 
 | Example | What it demonstrates | Run |

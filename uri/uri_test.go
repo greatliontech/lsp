@@ -422,3 +422,65 @@ func TestParseCanonicalFileFastPathAllocs(t *testing.T) {
 		})
 	}
 }
+
+// INV-AC: the canonical form lower-cases the scheme (RFC 3986 case
+// normalisation), which vscode-uri does not, on every constructor.
+func TestSchemeLowerCased(t *testing.T) {
+	t.Parallel()
+	for in, want := range map[string]string{
+		"FILE:///A":            "file:///A",
+		"File:///c:/x":         "file:///c%3A/x",
+		"HTTP://Example.com/x": "http://example.com/x",
+		"Git+SSH://h/p":        "git+ssh://h/p",
+		"UNTITLED:Doc-1":       "untitled:Doc-1",
+	} {
+		u, err := Parse(in)
+		if err != nil {
+			t.Fatalf("Parse(%q): %v", in, err)
+		}
+		if u.String() != want {
+			t.Fatalf("Parse(%q) = %q, want %q", in, u, want)
+		}
+		if u != MustParse(want) {
+			t.Fatalf("Parse(%q) != Parse(%q)", in, want)
+		}
+	}
+	u, err := From(Components{Scheme: "HTTPS", Authority: "h", Path: "/p"})
+	if err != nil || u.String() != "https://h/p" {
+		t.Fatalf("From = %q, %v; want https://h/p", u, err)
+	}
+	scheme := "FILE"
+	u, err = MustParse("untitled:x").With(Change{Scheme: &scheme, Path: new("/x")})
+	if err != nil || u.String() != "file:///x" {
+		t.Fatalf("With = %q, %v; want file:///x", u, err)
+	}
+	if !MustParse("FILE:///a").IsFile() {
+		t.Fatal("an upper-case file scheme is not a file URI")
+	}
+}
+
+// INV-AC: text the package cannot canonicalise decodes verbatim, so a JSON
+// document holding one still decodes; Parse still reports the error. Other
+// text decodes to its canonical form.
+func TestUnmarshalTextKeepsUncanonicalisableVerbatim(t *testing.T) {
+	t.Parallel()
+	for _, in := range []string{"fäil:x", "f%6Fo:path", "foo:////x"} {
+		if _, err := Parse(in); err == nil {
+			t.Fatalf("Parse(%q) succeeded; the case needs an uncanonicalisable input", in)
+		}
+		var u URI
+		if err := u.UnmarshalText([]byte(in)); err != nil || string(u) != in {
+			t.Fatalf("UnmarshalText(%q) = %q, %v; want it verbatim", in, u, err)
+		}
+		if got := Canonicalize(in); string(got) != in {
+			t.Fatalf("Canonicalize(%q) = %q, want it verbatim", in, got)
+		}
+	}
+	if got := Canonicalize("FILE:///a b"); got != "file:///a%20b" {
+		t.Fatalf("Canonicalize = %q, want the canonical form", got)
+	}
+	var u URI
+	if err := u.UnmarshalText([]byte("FILE:///a b")); err != nil || u != "file:///a%20b" {
+		t.Fatalf("UnmarshalText = %q, %v; want the canonical form", u, err)
+	}
+}

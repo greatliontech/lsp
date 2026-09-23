@@ -42,7 +42,14 @@ func ClientDispatcher(conn jsonrpc2.Conn) Client {
 }
 
 // ClientHandler returns a [jsonrpc2.Handler] that routes incoming requests to
-// client, falling back to handler for unhandled methods.
+// client (typed dispatch), falling back to handler for methods outside the
+// meta-model's server-to-client set.
+//
+// A call whose context is already cancelled is answered [ErrRequestCancelled]
+// without running the method; a notification whose context is already
+// cancelled is dropped, since a cancelled context is this end shutting down. A call whose params do not decode is answered
+// with ParseError; a notification whose params do not decode is dropped and
+// reported to the connection's error observer ([jsonrpc2.ReportError]).
 //
 // The fallback handler receives the original borrowed [jsonrpc2.Request]. Like
 // any jsonrpc2 handler, it must copy the method/params or call
@@ -50,12 +57,12 @@ func ClientDispatcher(conn jsonrpc2.Conn) Client {
 func ClientHandler(client Client, handler jsonrpc2.Handler) jsonrpc2.Handler {
 	return func(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		if ctx.Err() != nil {
-			return nil, ErrRequestCancelled
+			return cancelledAtDispatch(req)
 		}
 
 		result, handled, err := clientDispatch(ctx, client, req)
 		if handled || err != nil {
-			return result, err
+			return result, dropUndecodable(ctx, req, err)
 		}
 
 		return handler(ctx, req)
@@ -67,10 +74,6 @@ func ClientHandler(client Client, handler jsonrpc2.Handler) jsonrpc2.Handler {
 //
 //nolint:funlen,gocyclo,cyclop
 func clientDispatch(ctx context.Context, client Client, req *jsonrpc2.Request) (result any, handled bool, err error) {
-	if ctx.Err() != nil {
-		return nil, true, ErrRequestCancelled
-	}
-
 	switch req.Method() {
 	case MethodProgress: // notification
 		var params ProgressParams

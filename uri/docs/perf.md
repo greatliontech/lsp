@@ -8,8 +8,6 @@ consumers that do not opt into local experiments.
 ## Reproduction
 
 ```sh
-make bench
-# or, without make:
 env GOEXPERIMENT= go test -run '^$' -bench . -benchmem ./...
 ```
 
@@ -37,7 +35,7 @@ map-key workloads.
 | OS/arch | darwin/arm64 |
 | Go | go1.26.4 |
 | GOEXPERIMENT | unset for headline benchmark command |
-| Command | `make bench` (`env GOEXPERIMENT= go test -run '^$' -bench . -benchmem ./...`) |
+| Command | `env GOEXPERIMENT= go test -run '^$' -bench . -benchmem ./...` |
 
 ## Current results
 
@@ -99,7 +97,7 @@ component encoding; this is the main remaining latency gap.
 Command:
 
 ```sh
-env GOEXPERIMENT= go test -run '^$' -gcflags='go.lsp.dev/uri=-m=2' .
+env GOEXPERIMENT= go test -run '^$' -gcflags='github.com/greatliontech/lsp/uri=-m=2' .
 ```
 
 Relevant compiler output from the current tree:
@@ -124,7 +122,7 @@ Relevant compiler output from the current tree:
 Command:
 
 ```sh
-env GOEXPERIMENT= go test -run '^$' -gcflags='go.lsp.dev/uri=-d=ssa/check_bce/debug=1' .
+env GOEXPERIMENT= go test -run '^$' -gcflags='github.com/greatliontech/lsp/uri=-d=ssa/check_bce/debug=1' .
 ```
 
 The audit passes but still reports bounds checks in dense scanner/serializer

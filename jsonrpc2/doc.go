@@ -48,14 +48,16 @@
 //
 // The envelope is never marshaled through a codec; only the user payload
 // (params and result) is. The payload [Codec] is swappable via [WithCodec] and
-// defaults to encoding/json/v2 ([DefaultCodec]). Faster opt-in codecs live in
-// the codec/sonic and codec/goccy subpackages, which carry their own module
-// dependencies and never enter this package's module graph.
+// defaults to encoding/json/v2 ([DefaultCodec]).
 //
 // # Serving
 //
 // A [Conn] is a symmetric peer that can both issue ([Conn.Call], [Conn.Notify])
-// and answer requests via a [Handler] started with [Conn.Go]. For network
+// and answer requests via a [Handler] started with [Conn.Go]. A call can be
+// split in two: [Conn.Send] returns once the call's frame is written, and the
+// returned [Pending] awaits or cancels the outcome. Failures the connection
+// survives reach the observer installed with [WithErrorObserver], through
+// [ReportError]. For network
 // servers, [Serve] and [ListenAndServe] accept connections from a
 // [net.Listener] and drive each one with a [StreamServer], typically built from
 // a [Handler] with [HandlerServer].

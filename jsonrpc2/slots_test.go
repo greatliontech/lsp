@@ -120,4 +120,7 @@ func TestOutgoingCallSlotsDrain(t *testing.T) {
 	}
 }
 
-func newSlotTestWaiter() *waiter { return &waiter{ready: make(chan struct{}, 1)} }
+func newSlotTestWaiter() *waiter { return newWaiter() }
+
+// newWaiter returns a waiter awaiting its outcome, as a sent call's.
+func newWaiter() *waiter { return &waiter{done: make(chan struct{})} }

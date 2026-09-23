@@ -32,12 +32,13 @@ The binding's contract beyond the protocol types is
 5. **The split call**: a request sent now (its frame written, its id
    known) and awaited later, and cancellation of a call nobody awaits.
 
-The split call, a constructor that takes the handler chain, the codec as
-a public value, and a set of robustness rules are specified as seams:
-the module will hold them once they are cut. Under the robustness rules
-no single message from the peer ends a session unless its framing is
-lost; a malformed body is answered and skipped, and a notification whose
-params do not decode is dropped and reported.
+The constructors take the inbound handler chain, the payload codec is a
+public value (`protocol.Codec`), and a call splits into sending and
+awaiting. No single message from the peer ends a session unless its
+framing is lost: a malformed body is answered and skipped, and a
+notification whose params do not decode is dropped and reported to the
+connection's error observer. A transport failure on either side, or
+`Close`, ends every pending call and cancels every running handler.
 
 ## The protocol types
 

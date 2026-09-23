@@ -7,7 +7,6 @@ import (
 	"bufio"
 	"context"
 	"io"
-	"sync"
 )
 
 // Stream is a bidirectional channel of JSON-RPC messages over a single
@@ -46,9 +45,10 @@ type Stream interface {
 type Framer func(conn io.ReadWriteCloser) Stream
 
 // ErrInvalidHeader is returned by the LSP header framer when a frame's header
-// block is malformed: it lacks the terminating blank line, contains a field
-// without a colon, or declares a missing, non-numeric, zero, negative, or
-// oversized Content-Length (above [maxContentLength]).
+// block is malformed: it lacks the Content-Length field, contains a line
+// without a colon or a line longer than 8 KiB (8192 bytes, its line end
+// included), or declares a non-numeric, zero, negative, or oversized
+// Content-Length (above 2^30 bytes).
 const ErrInvalidHeader = constError("jsonrpc2: invalid message header")
 
 // NewStream returns a [Stream] over conn using the LSP base-protocol framing
@@ -71,8 +71,9 @@ func NewStream(conn io.ReadWriteCloser) Stream { return NewHeaderStream(conn) }
 // pooled buffer and emitted with one Write per message.
 func NewHeaderStream(conn io.ReadWriteCloser) Stream {
 	return &headerStream{
-		conn: conn,
-		in:   bufio.NewReader(conn),
+		conn:    conn,
+		in:      bufio.NewReader(conn),
+		writeMu: newWriteLock(),
 	}
 }
 
@@ -96,8 +97,56 @@ func NewRawStream(conn io.ReadWriteCloser) Stream { return NewNDJSONStream(conn)
 // JSON always is.
 func NewNDJSONStream(conn io.ReadWriteCloser) Stream {
 	return &ndjsonStream{
-		conn: conn,
-		in:   bufio.NewReader(conn),
+		conn:    conn,
+		in:      bufio.NewReader(conn),
+		writeMu: newWriteLock(),
+	}
+}
+
+// writeLock serializes a stream's writers. Waiting for it honours the waiter's
+// context: a sender queued behind a Write stalled in the transport (a peer that
+// stopped reading) returns its context's error, having written nothing, as
+// soon as that context is done. A Write already in the transport is not
+// interrupted; closing the transport is what unblocks it.
+type writeLock chan struct{}
+
+func newWriteLock() writeLock { return make(writeLock, 1) }
+
+// lockCtx takes the lock, or returns ctx's error without it. A context done
+// by the time the lock is taken is reported too, the lock released, so a send
+// whose context is done never writes.
+func (l writeLock) lockCtx(ctx context.Context) error {
+	// An uncontended lock is taken without consulting ctx.Done, which some
+	// contexts (a request's) create lazily.
+	select {
+	case l <- struct{}{}:
+	default:
+		select {
+		case l <- struct{}{}:
+		case <-ctx.Done():
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			return context.Canceled
+		}
+	}
+	if err := ctx.Err(); err != nil {
+		l.Unlock()
+		return err
+	}
+	return nil
+}
+
+// Lock takes the lock unconditionally.
+func (l writeLock) Lock() { l <- struct{}{} }
+
+// Unlock releases the lock. Unlocking a lock nobody holds is a programming
+// error and panics, as it does for sync.Mutex, instead of blocking.
+func (l writeLock) Unlock() {
+	select {
+	case <-l:
+	default:
+		panic("jsonrpc2: unlock of unlocked write lock")
 	}
 }
 
@@ -105,17 +154,17 @@ func NewNDJSONStream(conn io.ReadWriteCloser) Stream {
 type headerStream struct {
 	conn    io.ReadWriteCloser
 	in      *bufio.Reader
-	rbuf    []byte     // reusable body buffer, re-sized per frame
-	wbuf    []byte     // reusable header+body compose buffer, guarded by writeMu
-	writeMu sync.Mutex // serializes Write so each frame is one contiguous write
+	rbuf    []byte    // reusable body buffer, re-sized per frame
+	wbuf    []byte    // reusable header+body compose buffer, guarded by writeMu
+	writeMu writeLock // serializes Write so each frame is one contiguous write
 }
 
 // ndjsonStream implements [Stream] with newline-delimited JSON framing.
 type ndjsonStream struct {
 	conn    io.ReadWriteCloser
 	in      *bufio.Reader
-	wbuf    []byte     // reusable payload+'\n' compose buffer, guarded by writeMu
-	writeMu sync.Mutex // serializes Write so payload+'\n' is one contiguous write
+	wbuf    []byte    // reusable payload+'\n' compose buffer, guarded by writeMu
+	writeMu writeLock // serializes Write so payload+'\n' is one contiguous write
 }
 
 // Read implements [Stream]. It parses one LSP header block, reads the declared
@@ -169,15 +218,10 @@ func (s *headerStream) ReadFrame(ctx context.Context) ([]byte, int64, error) {
 // conn.Write. This avoids the intermediate owned body allocation made by
 // EncodeMessage, while preserving the single-write framing guarantee.
 func (s *headerStream) Write(ctx context.Context, msg Message) (int64, error) {
-	if err := ctx.Err(); err != nil {
+	if err := s.writeMu.lockCtx(ctx); err != nil {
 		return 0, err
 	}
-
-	s.writeMu.Lock()
 	defer s.writeMu.Unlock()
-	if err := ctx.Err(); err != nil {
-		return 0, err
-	}
 
 	return s.composeAndWrite(func(buf []byte) []byte {
 		return appendMessage(buf, msg)
@@ -221,14 +265,10 @@ func (s *headerStream) composeAndWrite(appendBody func(buf []byte) []byte) (int6
 // writeCall implements frameWriter: it frames a call envelope from its concrete
 // fields without boxing a wire value into the Message interface.
 func (s *headerStream) writeCall(ctx context.Context, id ID, method string, params RawMessage) (int64, error) {
-	if err := ctx.Err(); err != nil {
+	if err := s.writeMu.lockCtx(ctx); err != nil {
 		return 0, err
 	}
-	s.writeMu.Lock()
 	defer s.writeMu.Unlock()
-	if err := ctx.Err(); err != nil {
-		return 0, err
-	}
 	return s.composeAndWrite(func(buf []byte) []byte {
 		return appendCallFields(buf, id, method, params)
 	})
@@ -236,14 +276,10 @@ func (s *headerStream) writeCall(ctx context.Context, id ID, method string, para
 
 // writeNotification implements frameWriter for a notification envelope.
 func (s *headerStream) writeNotification(ctx context.Context, method string, params RawMessage) (int64, error) {
-	if err := ctx.Err(); err != nil {
+	if err := s.writeMu.lockCtx(ctx); err != nil {
 		return 0, err
 	}
-	s.writeMu.Lock()
 	defer s.writeMu.Unlock()
-	if err := ctx.Err(); err != nil {
-		return 0, err
-	}
 	return s.composeAndWrite(func(buf []byte) []byte {
 		return appendNotificationFields(buf, method, params)
 	})
@@ -251,14 +287,10 @@ func (s *headerStream) writeNotification(ctx context.Context, method string, par
 
 // writeResponse implements frameWriter for a response envelope.
 func (s *headerStream) writeResponse(ctx context.Context, id ID, result RawMessage, err error) (int64, error) {
-	if cerr := ctx.Err(); cerr != nil {
-		return 0, cerr
-	}
-	s.writeMu.Lock()
-	defer s.writeMu.Unlock()
-	if err := ctx.Err(); err != nil {
+	if err := s.writeMu.lockCtx(ctx); err != nil {
 		return 0, err
 	}
+	defer s.writeMu.Unlock()
 	return s.composeAndWrite(func(buf []byte) []byte {
 		return appendResponseFields(buf, id, result, err)
 	})
@@ -269,15 +301,10 @@ func (s *headerStream) writeResponse(ctx context.Context, id ID, result RawMessa
 // LSP header and emits the header and body with one conn.Write, preserving the
 // single-write framing guarantee.
 func (s *headerStream) WriteFrame(ctx context.Context, data []byte) (int64, error) {
-	if err := ctx.Err(); err != nil {
+	if err := s.writeMu.lockCtx(ctx); err != nil {
 		return 0, err
 	}
-
-	s.writeMu.Lock()
 	defer s.writeMu.Unlock()
-	if err := ctx.Err(); err != nil {
-		return 0, err
-	}
 
 	buf := s.wbuf[:0]
 	buf = append(buf, "Content-Length: "...)
@@ -380,15 +407,10 @@ func (s *ndjsonStream) readFrameLong(prefix []byte) ([]byte, int64, error) {
 // never crosses a goroutine boundary (it is guarded by writeMu for the duration
 // of the write), so building the frame in place introduces no aliasing hazard.
 func (s *ndjsonStream) Write(ctx context.Context, msg Message) (int64, error) {
-	if err := ctx.Err(); err != nil {
+	if err := s.writeMu.lockCtx(ctx); err != nil {
 		return 0, err
 	}
-
-	s.writeMu.Lock()
 	defer s.writeMu.Unlock()
-	if err := ctx.Err(); err != nil {
-		return 0, err
-	}
 
 	return s.composeAndWrite(func(buf []byte) []byte {
 		return appendMessage(buf, msg)
@@ -410,14 +432,10 @@ func (s *ndjsonStream) composeAndWrite(appendBody func(buf []byte) []byte) (int6
 // writeCall implements frameWriter: it frames a call envelope from its concrete
 // fields without boxing a wire value into the Message interface.
 func (s *ndjsonStream) writeCall(ctx context.Context, id ID, method string, params RawMessage) (int64, error) {
-	if err := ctx.Err(); err != nil {
+	if err := s.writeMu.lockCtx(ctx); err != nil {
 		return 0, err
 	}
-	s.writeMu.Lock()
 	defer s.writeMu.Unlock()
-	if err := ctx.Err(); err != nil {
-		return 0, err
-	}
 	return s.composeAndWrite(func(buf []byte) []byte {
 		return appendCallFields(buf, id, method, params)
 	})
@@ -425,14 +443,10 @@ func (s *ndjsonStream) writeCall(ctx context.Context, id ID, method string, para
 
 // writeNotification implements frameWriter for a notification envelope.
 func (s *ndjsonStream) writeNotification(ctx context.Context, method string, params RawMessage) (int64, error) {
-	if err := ctx.Err(); err != nil {
+	if err := s.writeMu.lockCtx(ctx); err != nil {
 		return 0, err
 	}
-	s.writeMu.Lock()
 	defer s.writeMu.Unlock()
-	if err := ctx.Err(); err != nil {
-		return 0, err
-	}
 	return s.composeAndWrite(func(buf []byte) []byte {
 		return appendNotificationFields(buf, method, params)
 	})
@@ -440,14 +454,10 @@ func (s *ndjsonStream) writeNotification(ctx context.Context, method string, par
 
 // writeResponse implements frameWriter for a response envelope.
 func (s *ndjsonStream) writeResponse(ctx context.Context, id ID, result RawMessage, err error) (int64, error) {
-	if cerr := ctx.Err(); cerr != nil {
-		return 0, cerr
-	}
-	s.writeMu.Lock()
-	defer s.writeMu.Unlock()
-	if err := ctx.Err(); err != nil {
+	if err := s.writeMu.lockCtx(ctx); err != nil {
 		return 0, err
 	}
+	defer s.writeMu.Unlock()
 	return s.composeAndWrite(func(buf []byte) []byte {
 		return appendResponseFields(buf, id, result, err)
 	})
@@ -458,15 +468,10 @@ func (s *ndjsonStream) writeResponse(ctx context.Context, id ID, result RawMessa
 // array) and emits the payload and its delimiter with one conn.Write,
 // preserving the single-write framing guarantee.
 func (s *ndjsonStream) WriteFrame(ctx context.Context, data []byte) (int64, error) {
-	if err := ctx.Err(); err != nil {
+	if err := s.writeMu.lockCtx(ctx); err != nil {
 		return 0, err
 	}
-
-	s.writeMu.Lock()
 	defer s.writeMu.Unlock()
-	if err := ctx.Err(); err != nil {
-		return 0, err
-	}
 
 	buf := append(s.wbuf[:0], data...)
 	buf = append(buf, '\n')
@@ -524,22 +529,44 @@ func readContentLength(r *bufio.Reader) (length, consumed int, err error) {
 	return length, consumed, nil
 }
 
+// maxHeaderLine bounds one header line, its line end included. A peer cannot
+// grow the reader's memory with a header line that never ends: a line longer
+// than this is [ErrInvalidHeader], found without buffering more than the bound.
+// 8 KiB holds any Content-Length or Content-Type line with room to spare.
+const maxHeaderLine = 8 << 10
+
 // readHeaderLine reads a single header line terminated by '\n', returning the
 // raw line including its line terminator. It returns [io.ErrUnexpectedEOF] when
-// the connection ends before the line terminator at a clean boundary, and
-// [io.EOF] when the connection is closed before any header byte is read.
+// the connection ends inside the line, [io.EOF] when the connection is closed
+// before any header byte is read, and [ErrInvalidHeader] once the line exceeds
+// [maxHeaderLine]. The returned slice may alias the reader's buffer and is valid
+// only until the next read.
 func readHeaderLine(r *bufio.Reader) ([]byte, error) {
-	line, err := r.ReadBytes('\n')
-	if err != nil {
-		if err == io.EOF {
-			if len(line) == 0 {
+	var line []byte
+	for {
+		chunk, err := r.ReadSlice('\n')
+		if len(line)+len(chunk) > maxHeaderLine {
+			return nil, ErrInvalidHeader
+		}
+		switch err {
+		case nil:
+			if line == nil {
+				return chunk, nil
+			}
+			return append(line, chunk...), nil
+		case bufio.ErrBufferFull:
+			// The line continues past the reader's buffer: keep what was read and
+			// go on, the bound above stopping a line that never ends.
+			line = append(line, chunk...)
+		case io.EOF:
+			if len(line)+len(chunk) == 0 {
 				return nil, io.EOF
 			}
 			return nil, io.ErrUnexpectedEOF
+		default:
+			return nil, err
 		}
-		return nil, err
 	}
-	return line, nil
 }
 
 // isBlankLine reports whether line is the header-terminating blank line: either

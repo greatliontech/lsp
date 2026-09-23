@@ -1,11 +1,12 @@
 # uri
 
-[![test][test-badge]][test]
-[![pkg.go.dev][pkg.go.dev-badge]][pkg.go.dev]
-[![Go module][module-badge]][module]
-[![codecov.io][codecov-badge]][codecov]
+Forked from `go.lsp.dev/uri` v1.0.1; see the [module README](../README.md).
 
-Package uri is a canonical `vscode-uri` parser and formatter for Go.
+Package uri is a canonical `vscode-uri` parser and formatter for Go, with one
+deliberate difference: the scheme is lower-cased (RFC 3986 case
+normalisation), so `FILE:///A` is `file:///A`, where `vscode-uri` keeps the
+scheme's case. Decoding text (`UnmarshalText`, and so JSON) keeps a string the
+package cannot canonicalise verbatim instead of failing.
 
 ## Canonical escaping
 
@@ -40,17 +41,5 @@ parse-history-only casing such as `file://SERVER/...` authorities or
 `FsPath`.
 
 Performance notes and reproducible benchmark commands are in
-[docs/perf.md](docs/perf.md). Conformance vectors are regenerated from the
-pinned Node dependency in [tools/genvectors](tools/genvectors/README.md).
-
-
-<!-- badge links -->
-[test]: https://github.com/go-language-server/uri/actions/workflows/test.yaml
-[pkg.go.dev]: https://pkg.go.dev/go.lsp.dev/uri
-[module]: https://github.com/go-language-server/uri/releases/latest
-[codecov]: https://app.codecov.io/gh/go-language-server/uri
-
-[test-badge]: https://img.shields.io/github/actions/workflow/status/go-language-server/uri/test.yaml?branch=main&style=for-the-badge&label=TEST&logo=github
-[pkg.go.dev-badge]: https://img.shields.io/badge/pkg.go.dev-doc-00add8?style=for-the-badge&logo=go
-[module-badge]: https://img.shields.io/github/release/go-language-server/uri.svg?color=00add8&label=MODULE&style=for-the-badge&logo=go
-[codecov-badge]: https://img.shields.io/codecov/c/github/go-language-server/uri/main?logo=codecov&style=for-the-badge
+[docs/perf.md](docs/perf.md). The conformance vectors in
+`testdata/vectors.json` were generated from `vscode-uri`.

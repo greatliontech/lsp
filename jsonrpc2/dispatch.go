@@ -45,7 +45,7 @@ func (c *conn) setupRequest(ctx context.Context, rv *Request, bc *batchCollector
 	if c.preempter != nil {
 		result, perr := c.preempter.Preempt(ir, &ir.request)
 		if !errors.Is(perr, ErrNotHandled) && (result != nil || perr != nil) {
-			c.updateInFlight(func(s *inFlightState) { s.incoming++ })
+			c.updateInFlight(func(s *inFlightState) { s.register(ir) })
 			c.completeRequest(ir, bc, result, perr)
 			return nil, true
 		}
@@ -53,12 +53,8 @@ func (c *conn) setupRequest(ctx context.Context, rv *Request, bc *batchCollector
 
 	var shutErr error
 	c.updateInFlight(func(s *inFlightState) {
-		s.incoming++
+		s.register(ir)
 		if rv.isCall {
-			if s.incomingByID == nil {
-				s.incomingByID = make(map[ID]*incomingRequest)
-			}
-			s.incomingByID[rv.id] = ir
 			shutErr = s.shuttingDown(ErrServerClosing)
 		}
 	})
@@ -86,14 +82,13 @@ func (c *conn) completeRequest(ir *incomingRequest, bc *batchCollector, result a
 
 // runHandler invokes the handler and answers the request from its return
 // values, performing the request-scoped cleanup through defers so that a
-// panic cannot leak the in-flight counter or the incomingByID entry and
-// deadlock a later Close.
+// panic cannot leak the request's registration and deadlock a later Close.
 //
 // Defers run last-in-first-out: the recover defer (registered last) runs
 // first and answers an unanswered call, then the soft release frees the read
 // loop (or the batch dispatch loop), then afterHandle decrements the
-// in-flight counter. The caller owns the pool put, after its final read of
-// ir's release flags.
+// registration. The caller owns the pool put, after its final read of ir's
+// release flags.
 func (c *conn) runHandler(ir *incomingRequest, bc *batchCollector) {
 	defer c.afterHandle(ir)
 	// release(true) is the soft release that frees the read loop in the
@@ -111,7 +106,7 @@ func (c *conn) runHandler(ir *incomingRequest, bc *batchCollector) {
 			if ir.isCall && ir.replied.done.CompareAndSwap(false, true) {
 				_ = c.sendResponse(ir, ir.id, bc, nil, Errorf(InternalError, "jsonrpc2: handler panicked: %v", r))
 			}
-			c.fail(fmt.Errorf("jsonrpc2: handler for %q panicked: %v", ir.request.method, r))
+			c.terminate(fmt.Errorf("jsonrpc2: handler for %q panicked: %v", ir.request.method, r))
 		}
 	}()
 
@@ -120,7 +115,7 @@ func (c *conn) runHandler(ir *incomingRequest, bc *batchCollector) {
 		// A notification has no response; a handler error is a connection-level
 		// failure.
 		if err != nil {
-			c.fail(err)
+			c.terminate(err)
 		}
 		return
 	}
@@ -243,12 +238,6 @@ func (c *conn) sendResponse(ctx context.Context, id ID, bc *batchCollector, resu
 			resp.result = raw
 		}
 	}
-	// The id may be reused by the peer as soon as the response is sent, so drop it
-	// from the incoming map before writing.
-	c.updateInFlight(func(s *inFlightState) {
-		delete(s.incomingByID, id)
-	})
-
 	if bc != nil {
 		bc.add(ctx, resp)
 		return nil
@@ -256,16 +245,22 @@ func (c *conn) sendResponse(ctx context.Context, id ID, bc *batchCollector, resu
 	return c.writeResponse(ctx, resp.id, resp.result, resp.err)
 }
 
-// afterHandle releases the per-request resources and decrements the in-flight
-// counter so the connection can progress toward idle.
+// afterHandle releases the per-request resources and drops the request's
+// registration so the connection can progress toward idle. The registration is
+// the request itself, so a later request reusing its id is unaffected.
 func (c *conn) afterHandle(ir *incomingRequest) {
 	ir.cancel()
 	c.updateInFlight(func(s *inFlightState) {
-		if ir.isCall {
-			delete(s.incomingByID, ir.id)
-		}
-		s.incoming--
+		delete(s.running, ir)
 	})
+}
+
+// register records ir as running until afterHandle drops it.
+func (s *inFlightState) register(ir *incomingRequest) {
+	if s.running == nil {
+		s.running = make(map[*incomingRequest]struct{})
+	}
+	s.running[ir] = struct{}{}
 }
 
 // writeInvalid answers a malformed batch member with a null-id error response,
@@ -278,19 +273,4 @@ func (c *conn) writeInvalid(ctx context.Context, bc *batchCollector, err *Error)
 		return
 	}
 	_ = c.writeResponse(ctx, resp.id, resp.result, resp.err)
-}
-
-// fail records err as the connection's terminating error and closes the stream
-// so the read goroutine unwinds. It is used for handler-returned connection
-// errors.
-func (c *conn) fail(err error) {
-	c.updateInFlight(func(s *inFlightState) {
-		if s.writeErr == nil {
-			s.writeErr = err
-		}
-		if s.closer != nil {
-			s.closeErr = s.closer.Close()
-			s.closer = nil
-		}
-	})
 }

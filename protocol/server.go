@@ -5,7 +5,6 @@ package protocol
 
 import (
 	"context"
-	"strings"
 
 	"github.com/greatliontech/lsp/jsonrpc2"
 )
@@ -88,7 +87,6 @@ type Server interface {
 	DidChangeWatchedFiles(ctx context.Context, params *DidChangeWatchedFilesParams) error
 	ExecuteCommand(ctx context.Context, params *ExecuteCommandParams) (LSPAny, error)
 	TextDocumentContent(ctx context.Context, params *TextDocumentContentParams) (*TextDocumentContentResult, error)
-	Request(ctx context.Context, method string, params any) (any, error)
 }
 
 // ServerDispatcher returns a [Server] that dispatches LSP requests across conn.
@@ -97,30 +95,31 @@ func ServerDispatcher(conn jsonrpc2.Conn) Server {
 }
 
 // ServerHandler returns a [jsonrpc2.Handler] that routes incoming requests to
-// server, falling back to [Server.Request] for non-standard methods.
+// server (typed dispatch), falling back to handler for methods outside the
+// meta-model's client-to-server set. A call for a method outside the meta-model
+// is made with [Call] or [Send].
 //
-//nolint:unparam,revive // handler is part of the stable signature; intentionally unused
+// A call whose context is already cancelled is answered [ErrRequestCancelled]
+// without running the method; a notification whose context is already
+// cancelled is dropped, since a cancelled context is this end shutting down. A call whose params do not decode is answered
+// with ParseError; a notification whose params do not decode is dropped and
+// reported to the connection's error observer ([jsonrpc2.ReportError]).
+//
+// The fallback handler receives the original borrowed [jsonrpc2.Request]. Like
+// any jsonrpc2 handler, it must copy the method/params or call
+// [jsonrpc2.Request.Clone] before retaining request data past its return.
 func ServerHandler(server Server, handler jsonrpc2.Handler) jsonrpc2.Handler {
 	return func(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		if ctx.Err() != nil {
-			return nil, ErrRequestCancelled
+			return cancelledAtDispatch(req)
 		}
 
 		result, handled, err := serverDispatch(ctx, server, req)
 		if handled || err != nil {
-			return result, err
+			return result, dropUndecodable(ctx, req, err)
 		}
 
-		// Non-standard requests route to Server.Request; params are passed through
-		// as an opaque LSPAny so custom methods stay fully general. Copy the
-		// borrowed method before invoking user code.
-		method := strings.Clone(req.Method())
-		var params LSPAny
-		if err := Unmarshal(req.Params(), &params); err != nil {
-			return nil, replyParseError(err)
-		}
-
-		return server.Request(ctx, method, params)
+		return handler(ctx, req)
 	}
 }
 
@@ -129,10 +128,6 @@ func ServerHandler(server Server, handler jsonrpc2.Handler) jsonrpc2.Handler {
 //
 //nolint:gocognit,funlen,gocyclo,cyclop,maintidx
 func serverDispatch(ctx context.Context, server Server, req *jsonrpc2.Request) (result any, handled bool, err error) {
-	if ctx.Err() != nil {
-		return nil, true, ErrRequestCancelled
-	}
-
 	switch req.Method() {
 	case MethodInitialize: // request
 		var params InitializeParams
@@ -1338,15 +1333,6 @@ func (s *server) ExecuteCommand(ctx context.Context, params *ExecuteCommandParam
 func (s *server) TextDocumentContent(ctx context.Context, params *TextDocumentContentParams) (*TextDocumentContentResult, error) {
 	var result *TextDocumentContentResult
 	if err := Call(ctx, s.Conn, MethodWorkspaceTextDocumentContent, params, &result); err != nil {
-		return nil, err
-	}
-
-	return result, nil
-}
-
-func (s *server) Request(ctx context.Context, method string, params any) (any, error) {
-	var result any
-	if err := Call(ctx, s.Conn, method, params, &result); err != nil {
 		return nil, err
 	}
 

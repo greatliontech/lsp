@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"net"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -684,51 +685,6 @@ func TestServerRequestPropagatesError(t *testing.T) {
 	}
 }
 
-// TestServerRequestPassThrough covers Server.Request, the escape hatch for
-// non-standard methods: it issues a Call on the supplied method and returns the
-// decoded result.
-func TestServerRequestPassThrough(t *testing.T) {
-	t.Parallel()
-
-	conn := &fakeConn{}
-	conn.setResult(LSPAny(`{"custom":1}`), nil)
-	srv := ServerDispatcher(conn)
-
-	got, err := srv.Request(t.Context(), "$/customServerMethod", LSPAny(`{"x":1}`))
-	if err != nil {
-		t.Fatalf("Request: %v", err)
-	}
-	method, _, calls, _ := conn.snapshot()
-	if method != "$/customServerMethod" {
-		t.Errorf("method = %q, want $/customServerMethod", method)
-	}
-	if calls != 1 {
-		t.Errorf("Call count = %d, want 1", calls)
-	}
-	if got == nil {
-		t.Error("Request result is nil, want decoded value")
-	}
-}
-
-// TestServerRequestPassThroughError covers Server.Request's error branch: a Call
-// failure is returned verbatim with a nil result.
-func TestServerRequestPassThroughError(t *testing.T) {
-	t.Parallel()
-
-	wantErr := errors.New("boom")
-	conn := &fakeConn{}
-	conn.setResult(nil, wantErr)
-	srv := ServerDispatcher(conn)
-
-	got, err := srv.Request(t.Context(), "$/customServerMethod", LSPAny(`{"x":1}`))
-	if !errors.Is(err, wantErr) {
-		t.Fatalf("err = %v, want %v", err, wantErr)
-	}
-	if got != nil {
-		t.Errorf("result = %+v, want nil on error", got)
-	}
-}
-
 // dispatchRecordingServer records which Server method the production dispatch
 // path invoked. Each method signals a buffered channel so the routing test can
 // confirm the request reached the intended handler. It embeds UnimplementedServer
@@ -1131,8 +1087,8 @@ func newServerHandlerConnPair(ctx context.Context, t *testing.T, srv Server, fal
 	t.Helper()
 
 	callerEnd, servedEnd := net.Pipe()
-	caller = jsonrpc2.NewConn(jsonrpc2.NewStream(callerEnd), jsonrpc2.WithCodec(lspCodec{}))
-	served = jsonrpc2.NewConn(jsonrpc2.NewStream(servedEnd), jsonrpc2.WithCodec(lspCodec{}))
+	caller = jsonrpc2.NewConn(jsonrpc2.NewStream(callerEnd), jsonrpc2.WithCodec(Codec{}))
+	served = jsonrpc2.NewConn(jsonrpc2.NewStream(servedEnd), jsonrpc2.WithCodec(Codec{}))
 	caller.Go(ctx, jsonrpc2.MethodNotFoundHandler)
 	served.Go(ctx, ServerHandler(srv, fallback))
 
@@ -1260,17 +1216,19 @@ func TestServerDispatchRouting(t *testing.T) {
 	}
 }
 
-// TestServerHandlerNonStandardMethodRoutesToRequest covers the ServerHandler
-// fall-through: a method not in the standard set is decoded as opaque LSPAny and
-// routed to Server.Request.
-func TestServerHandlerNonStandardMethodRoutesToRequest(t *testing.T) {
+// TestServerHandlerNonStandardMethodReachesFallback covers the ServerHandler
+// fall-through: a method outside the meta-model reaches the fallback handler.
+func TestServerHandlerNonStandardMethodReachesFallback(t *testing.T) {
 	t.Parallel()
 
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
 
-	srv := newRequestRoutingServer()
-	caller, served := newServerHandlerConnPair(ctx, t, srv, jsonrpc2.MethodNotFoundHandler)
+	fallback := make(chan string, 1)
+	caller, served := newServerHandlerConnPair(ctx, t, UnimplementedServer{}, func(_ context.Context, req *jsonrpc2.Request) (any, error) {
+		fallback <- strings.Clone(req.Method())
+		return LSPAny(`{"ok":true}`), nil
+	})
 	defer closeJSONRPCConns(t, caller, served)
 
 	const method = "$/customServerRequest"
@@ -1278,35 +1236,17 @@ func TestServerHandlerNonStandardMethodRoutesToRequest(t *testing.T) {
 	if _, err := caller.Call(ctx, method, jsonrpc2.RawMessage(`{"x":1}`), &got); err != nil {
 		t.Fatalf("Call(%s): %v", method, err)
 	}
+	if string(got) != `{"ok":true}` {
+		t.Errorf("result = %s, want the fallback's", got)
+	}
 	select {
-	case gotMethod := <-srv.done:
+	case gotMethod := <-fallback:
 		if gotMethod != method {
-			t.Errorf("Request method = %q, want %q", gotMethod, method)
+			t.Errorf("fallback method = %q, want %q", gotMethod, method)
 		}
 	case <-ctx.Done():
-		t.Fatalf("Server.Request was not called: %v", ctx.Err())
+		t.Fatalf("the fallback was not called: %v", ctx.Err())
 	}
-}
-
-// requestRoutingServer records the method passed to Server.Request, the
-// non-standard-method escape hatch in ServerHandler.
-type requestRoutingServer struct {
-	UnimplementedServer
-
-	done chan string
-}
-
-func newRequestRoutingServer() *requestRoutingServer {
-	return &requestRoutingServer{done: make(chan string, 1)}
-}
-
-func (s *requestRoutingServer) Request(_ context.Context, method string, _ any) (any, error) {
-	select {
-	case s.done <- method:
-	default:
-	}
-
-	return LSPAny(`{"ok":true}`), nil
 }
 
 // TestServerDispatchCanceledContext asserts ServerHandler short-circuits to
@@ -1320,9 +1260,13 @@ func TestServerDispatchCanceledContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	_, err := handler(ctx, &jsonrpc2.Request{})
+	_, err := handler(ctx, requestOf(t, jsonrpc2.NewCall(jsonrpc2.NewNumberID(1), MethodShutdown, nil)))
 	if !errors.Is(err, ErrRequestCancelled) {
 		t.Fatalf("err = %v, want %v", err, ErrRequestCancelled)
+	}
+	// A notification with a cancelled context is dropped.
+	if res, err := handler(ctx, requestOf(t, jsonrpc2.NewNotification(MethodExit, nil))); res != nil || err != nil {
+		t.Fatalf("canceled notification = %v, %v; want it dropped", res, err)
 	}
 	if srv.called != "" {
 		t.Errorf("server was invoked (%q) for canceled context", srv.called)

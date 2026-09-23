@@ -123,18 +123,22 @@ func dvStringEnd(raw []byte, i int) (next int, err error) {
 	return next, err
 }
 
-// dvURI consumes a JSON string and parses it through github.com/greatliontech/lsp/uri so URI
-// fields store the canonical vscode-uri representation instead of a raw cast.
+// dvFieldError names the struct member whose value failed to decode:
+// "Diagnostic.code: cannot unmarshal true into integer|string".
+func dvFieldError(field string, err error) error {
+	return fmt.Errorf("%s: %w", field, err)
+}
+
+// dvURI consumes a JSON string and decodes it with [uri.Canonicalize], so URI
+// fields store the canonical representation, or the string verbatim when the
+// uri package cannot canonicalise it: one odd URI from the peer must not fail
+// the whole message.
 func dvURI(raw []byte, i int) (uri.URI, int, error) {
 	s, n, err := dvString(raw, i)
 	if err != nil {
 		return "", n, err
 	}
-	u, err := uri.Parse(s)
-	if err != nil {
-		return "", n, err
-	}
-	return u, n, nil
+	return uri.Canonicalize(s), n, nil
 }
 
 // dvStringSlow handles strings containing escapes, multibyte UTF-8, control

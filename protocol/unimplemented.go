@@ -327,10 +327,6 @@ func (UnimplementedServer) TextDocumentContent(context.Context, *TextDocumentCon
 	return nil, errNotImplemented
 }
 
-func (UnimplementedServer) Request(context.Context, string, any) (any, error) {
-	return nil, errNotImplemented
-}
-
 // UnimplementedClient is an embeddable default implementation of the [Client]
 // interface. Each un-overridden request method returns [errNotImplemented]
 // together with the zero value of its result, and each un-overridden

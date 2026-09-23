@@ -183,11 +183,57 @@ func TestRenderPlainFieldDecodesURIInline(t *testing.T) {
 	}
 	g := &Generator{}
 	var b strings.Builder
-	g.renderPlainField(&b, c, generatedURIType, "x.URI")
+	g.renderPlainField(&b, c, generatedURIType, "x.URI", "uri")
 	got := b.String()
 	for _, want := range []string{"dvURI(raw, i)", "x.URI = v"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("renderPlainField(uri.URI) missing %q:\n%s", want, got)
 		}
+	}
+}
+
+func TestUnionShapeNamesArmsInMetaModelTerms(t *testing.T) {
+	for want, arms := range map[string][]string{
+		"integer|string":                  {"Integer", "String"},
+		"boolean|uinteger|decimal":        {"Boolean", "Uinteger", "Decimal"},
+		"Location|Location[]":             {"*Location", "LocationSlice"},
+		"string|MarkedStringWithLanguage": {"String", "*MarkedStringWithLanguage"},
+		"string[]|InlayHintLabelPart[]":   {"StringSlice", "InlayHintLabelPartSlice"},
+	} {
+		u := &unionDecl{Name: "Shared"}
+		for _, a := range arms {
+			u.Members = append(u.Members, &unionMember{GoType: a})
+		}
+		if got := unionShape(u); got != want {
+			t.Fatalf("unionShape(%v) = %q, want %q", arms, got, want)
+		}
+	}
+}
+
+func TestUnionMemberDecodeErrorsCarryTheMemberPath(t *testing.T) {
+	c := &byteDecCtx{
+		aliasType:    map[string]string{},
+		covered:      map[string]bool{},
+		unions:       map[string]*unionDecl{"ProgressToken": {Name: "ProgressToken"}},
+		unionCanon:   map[string]string{},
+		sliceElemSet: map[string]bool{},
+		curStruct:    "Diagnostic",
+	}
+	g := &Generator{}
+	var b strings.Builder
+	g.renderPlainField(&b, c, "ProgressToken", "x.Code", "code")
+	if want := `dvFieldError("Diagnostic.code", err)`; !strings.Contains(b.String(), want) {
+		t.Fatalf("renderPlainField(union) missing %q:\n%s", want, b.String())
+	}
+	b.Reset()
+	emitBoxedUnionField(&b, c, &renderedField{Name: "Code", JSONName: "code"}, "\t", "unmarshalProgressTokenValueBoxed", "x.Code", "scalarBoxes, capN")
+	if want := `dvFieldError("Diagnostic.code", err)`; !strings.Contains(b.String(), want) {
+		t.Fatalf("emitBoxedUnionField missing %q:\n%s", want, b.String())
+	}
+	if got := c.memberError("ProgressToken", "code"); got != `dvFieldError("Diagnostic.code", err)` {
+		t.Fatalf("memberError(union) = %s", got)
+	}
+	if got := c.memberError("Range", "range"); got != "err" {
+		t.Fatalf("memberError(struct) = %s, want err", got)
 	}
 }

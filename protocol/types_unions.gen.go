@@ -112,7 +112,7 @@ func unmarshalDeclarationValue(raw jsontext.Value, val *Declaration) error {
 		*val = v
 		return nil
 	}
-	return fmt.Errorf("cannot unmarshal %s into Declaration", raw)
+	return fmt.Errorf("cannot unmarshal %s into Location|Location[]", raw)
 }
 
 // InlineValue Inline value information can be provided by different means:
@@ -206,7 +206,7 @@ func unmarshalInlineValueValue(raw jsontext.Value, val *InlineValue) error {
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into InlineValue", raw)
+	return fmt.Errorf("cannot unmarshal %s into InlineValueText|InlineValueVariableLookup|InlineValueEvaluatableExpression", raw)
 }
 
 // DocumentDiagnosticReport The result of a document diagnostic pull request. A report can
@@ -254,7 +254,7 @@ func unmarshalDocumentDiagnosticReportValue(raw jsontext.Value, val *DocumentDia
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into DocumentDiagnosticReport", raw)
+	return fmt.Errorf("cannot unmarshal %s into RelatedFullDocumentDiagnosticReport|RelatedUnchangedDocumentDiagnosticReport", raw)
 }
 
 // PrepareRenameResult is defined by the LSP specification.
@@ -342,7 +342,7 @@ func unmarshalPrepareRenameResultValue(raw jsontext.Value, val *PrepareRenameRes
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into PrepareRenameResult", raw)
+	return fmt.Errorf("cannot unmarshal %s into Range|PrepareRenamePlaceholder|PrepareRenameDefaultBehavior", raw)
 }
 
 // ProgressToken is defined by the LSP specification.
@@ -379,7 +379,7 @@ func unmarshalProgressTokenValue(raw jsontext.Value, val *ProgressToken) error {
 		*val = String(v)
 		return nil
 	}
-	return fmt.Errorf("cannot unmarshal %s into ProgressToken", raw)
+	return fmt.Errorf("cannot unmarshal %s into integer|string", raw)
 }
 
 // WorkspaceDocumentDiagnosticReport A workspace diagnostic document report.
@@ -423,7 +423,7 @@ func unmarshalWorkspaceDocumentDiagnosticReportValue(raw jsontext.Value, val *Wo
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into WorkspaceDocumentDiagnosticReport", raw)
+	return fmt.Errorf("cannot unmarshal %s into WorkspaceFullDocumentDiagnosticReport|WorkspaceUnchangedDocumentDiagnosticReport", raw)
 }
 
 // TextDocumentContentChangeEvent An event describing a change to a text document. If only a text is provided
@@ -490,7 +490,7 @@ func unmarshalTextDocumentContentChangeEventValue(raw jsontext.Value, val *TextD
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into TextDocumentContentChangeEvent", raw)
+	return fmt.Errorf("cannot unmarshal %s into TextDocumentContentChangePartial|TextDocumentContentChangeWholeDocument", raw)
 }
 
 // MarkedString MarkedString can be used to render human readable text. It is either a markdown string
@@ -554,7 +554,7 @@ func unmarshalMarkedStringValue(raw jsontext.Value, val *MarkedString) error {
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into MarkedString", raw)
+	return fmt.Errorf("cannot unmarshal %s into string|MarkedStringWithLanguage", raw)
 }
 
 // DocumentFilter A document filter describes a top level text document or
@@ -669,7 +669,7 @@ func unmarshalDocumentFilterValue(raw jsontext.Value, val *DocumentFilter) error
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into DocumentFilter", raw)
+	return fmt.Errorf("cannot unmarshal %s into TextDocumentFilterLanguage|TextDocumentFilterScheme|TextDocumentFilterPattern|NotebookCellTextDocumentFilter", raw)
 }
 
 // GlobPattern The glob pattern. Either a string pattern or a relative pattern.
@@ -723,7 +723,7 @@ func unmarshalGlobPatternValue(raw jsontext.Value, val *GlobPattern) error {
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into GlobPattern", raw)
+	return fmt.Errorf("cannot unmarshal %s into Pattern|RelativePattern", raw)
 }
 
 // TextDocumentFilter A document filter denotes a document by different properties like
@@ -826,7 +826,7 @@ func unmarshalTextDocumentFilterValue(raw jsontext.Value, val *TextDocumentFilte
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into TextDocumentFilter", raw)
+	return fmt.Errorf("cannot unmarshal %s into TextDocumentFilterLanguage|TextDocumentFilterScheme|TextDocumentFilterPattern", raw)
 }
 
 // NotebookDocumentFilter A notebook document filter denotes a notebook document by
@@ -918,7 +918,7 @@ func unmarshalNotebookDocumentFilterValue(raw jsontext.Value, val *NotebookDocum
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into NotebookDocumentFilter", raw)
+	return fmt.Errorf("cannot unmarshal %s into NotebookDocumentFilterNotebookType|NotebookDocumentFilterScheme|NotebookDocumentFilterPattern", raw)
 }
 
 // CompletionResult is one of: CompletionItemSlice, *CompletionList.
@@ -970,7 +970,7 @@ func unmarshalCompletionResultValue(raw jsontext.Value, val *CompletionResult) e
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into CompletionResult", raw)
+	return fmt.Errorf("cannot unmarshal %s into CompletionItem[]|CompletionList", raw)
 }
 
 // DeclarationResult is one of: *Location, LocationSlice, DeclarationLinkSlice.
@@ -1059,7 +1059,7 @@ func unmarshalDeclarationResultValue(raw jsontext.Value, val *DeclarationResult)
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into DeclarationResult", raw)
+	return fmt.Errorf("cannot unmarshal %s into Location|Location[]|DeclarationLink[]", raw)
 }
 
 // DefinitionResult is one of: *Location, LocationSlice, DefinitionLinkSlice.
@@ -1148,7 +1148,7 @@ func unmarshalDefinitionResultValue(raw jsontext.Value, val *DefinitionResult) e
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into DefinitionResult", raw)
+	return fmt.Errorf("cannot unmarshal %s into Location|Location[]|DefinitionLink[]", raw)
 }
 
 // DocumentSymbolResult is one of: SymbolInformationSlice, DocumentSymbolSlice.
@@ -1214,7 +1214,7 @@ func unmarshalDocumentSymbolResultValue(raw jsontext.Value, val *DocumentSymbolR
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into DocumentSymbolResult", raw)
+	return fmt.Errorf("cannot unmarshal %s into SymbolInformation[]|DocumentSymbol[]", raw)
 }
 
 // InlineCompletionResult is one of: *InlineCompletionList, InlineCompletionItemSlice.
@@ -1266,7 +1266,7 @@ func unmarshalInlineCompletionResultValue(raw jsontext.Value, val *InlineComplet
 		*val = v
 		return nil
 	}
-	return fmt.Errorf("cannot unmarshal %s into InlineCompletionResult", raw)
+	return fmt.Errorf("cannot unmarshal %s into InlineCompletionList|InlineCompletionItem[]", raw)
 }
 
 // SemanticTokensDeltaResult is one of: *SemanticTokens, *SemanticTokensDelta.
@@ -1332,7 +1332,7 @@ func unmarshalSemanticTokensDeltaResultValue(raw jsontext.Value, val *SemanticTo
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into SemanticTokensDeltaResult", raw)
+	return fmt.Errorf("cannot unmarshal %s into SemanticTokens|SemanticTokensDelta", raw)
 }
 
 // WorkspaceSymbolResult is one of: SymbolInformationSlice, WorkspaceSymbolSlice.
@@ -1398,7 +1398,7 @@ func unmarshalWorkspaceSymbolResultValue(raw jsontext.Value, val *WorkspaceSymbo
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into WorkspaceSymbolResult", raw)
+	return fmt.Errorf("cannot unmarshal %s into SymbolInformation[]|WorkspaceSymbol[]", raw)
 }
 
 // DocumentChange is one of: *TextDocumentEdit, *CreateFile, *RenameFile, *DeleteFile.
@@ -1470,7 +1470,7 @@ func unmarshalDocumentChangeValue(raw jsontext.Value, val *DocumentChange) error
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into DocumentChange", raw)
+	return fmt.Errorf("cannot unmarshal %s into TextDocumentEdit|CreateFile|RenameFile|DeleteFile", raw)
 }
 
 // InlayHintLabel is one of: String, InlayHintLabelPartSlice.
@@ -1507,7 +1507,7 @@ func unmarshalInlayHintLabelValue(raw jsontext.Value, val *InlayHintLabel) error
 		*val = v
 		return nil
 	}
-	return fmt.Errorf("cannot unmarshal %s into InlayHintLabel", raw)
+	return fmt.Errorf("cannot unmarshal %s into string|InlayHintLabelPart[]", raw)
 }
 
 // InlayHintTooltip is one of: String, *MarkupContent.
@@ -1559,7 +1559,7 @@ func unmarshalInlayHintTooltipValue(raw jsontext.Value, val *InlayHintTooltip) e
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into InlayHintTooltip", raw)
+	return fmt.Errorf("cannot unmarshal %s into string|MarkupContent", raw)
 }
 
 // InlineCompletionItemInsertText is one of: String, *StringValue.
@@ -1601,7 +1601,7 @@ func unmarshalInlineCompletionItemInsertTextValue(raw jsontext.Value, val *Inlin
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into InlineCompletionItemInsertText", raw)
+	return fmt.Errorf("cannot unmarshal %s into string|StringValue", raw)
 }
 
 // DidChangeConfigurationRegistrationOptionsSection is one of: String, StringSlice.
@@ -1638,7 +1638,7 @@ func unmarshalDidChangeConfigurationRegistrationOptionsSectionValue(raw jsontext
 		*val = v
 		return nil
 	}
-	return fmt.Errorf("cannot unmarshal %s into DidChangeConfigurationRegistrationOptionsSection", raw)
+	return fmt.Errorf("cannot unmarshal %s into string|string[]", raw)
 }
 
 // CompletionItemTextEdit is one of: *TextEdit, *InsertReplaceEdit.
@@ -1704,7 +1704,7 @@ func unmarshalCompletionItemTextEditValue(raw jsontext.Value, val *CompletionIte
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into CompletionItemTextEdit", raw)
+	return fmt.Errorf("cannot unmarshal %s into TextEdit|InsertReplaceEdit", raw)
 }
 
 // HoverContents is one of: *MarkupContent, String, *MarkedStringWithLanguage, MarkedStringSlice.
@@ -1786,7 +1786,7 @@ func unmarshalHoverContentsValue(raw jsontext.Value, val *HoverContents) error {
 		*val = v
 		return nil
 	}
-	return fmt.Errorf("cannot unmarshal %s into HoverContents", raw)
+	return fmt.Errorf("cannot unmarshal %s into MarkupContent|string|MarkedStringWithLanguage|MarkedString[]", raw)
 }
 
 // WorkspaceSymbolLocation is one of: *Location, *LocationUriOnly.
@@ -1852,7 +1852,7 @@ func unmarshalWorkspaceSymbolLocationValue(raw jsontext.Value, val *WorkspaceSym
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into WorkspaceSymbolLocation", raw)
+	return fmt.Errorf("cannot unmarshal %s into Location|LocationUriOnly", raw)
 }
 
 // SemanticTokensOptionsFull is one of: Boolean, *SemanticTokensFullDelta.
@@ -1897,7 +1897,7 @@ func unmarshalSemanticTokensOptionsFullValue(raw jsontext.Value, val *SemanticTo
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into SemanticTokensOptionsFull", raw)
+	return fmt.Errorf("cannot unmarshal %s into boolean|SemanticTokensFullDelta", raw)
 }
 
 // TextDocumentEditElement is one of: *TextEdit, *AnnotatedTextEdit, *SnippetTextEdit.
@@ -1985,7 +1985,7 @@ func unmarshalTextDocumentEditElementValue(raw jsontext.Value, val *TextDocument
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into TextDocumentEditElement", raw)
+	return fmt.Errorf("cannot unmarshal %s into TextEdit|AnnotatedTextEdit|SnippetTextEdit", raw)
 }
 
 // NotebookSelector is one of: *NotebookDocumentFilterWithNotebook, *NotebookDocumentFilterWithCells.
@@ -2051,7 +2051,7 @@ func unmarshalNotebookSelectorValue(raw jsontext.Value, val *NotebookSelector) e
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into NotebookSelector", raw)
+	return fmt.Errorf("cannot unmarshal %s into NotebookDocumentFilterWithNotebook|NotebookDocumentFilterWithCells", raw)
 }
 
 // TextDocumentSync is one of: *TextDocumentSyncOptions, TextDocumentSyncKind.
@@ -2096,7 +2096,7 @@ func unmarshalTextDocumentSyncValue(raw jsontext.Value, val *TextDocumentSync) e
 		*val = v
 		return nil
 	}
-	return fmt.Errorf("cannot unmarshal %s into TextDocumentSync", raw)
+	return fmt.Errorf("cannot unmarshal %s into TextDocumentSyncOptions|TextDocumentSyncKind", raw)
 }
 
 // NotebookDocumentSync is one of: *NotebookDocumentSyncOptions, *NotebookDocumentSyncRegistrationOptions.
@@ -2162,7 +2162,7 @@ func unmarshalNotebookDocumentSyncValue(raw jsontext.Value, val *NotebookDocumen
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into NotebookDocumentSync", raw)
+	return fmt.Errorf("cannot unmarshal %s into NotebookDocumentSyncOptions|NotebookDocumentSyncRegistrationOptions", raw)
 }
 
 // HoverProvider is one of: Boolean, *HoverOptions.
@@ -2207,7 +2207,7 @@ func unmarshalHoverProviderValue(raw jsontext.Value, val *HoverProvider) error {
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into HoverProvider", raw)
+	return fmt.Errorf("cannot unmarshal %s into boolean|HoverOptions", raw)
 }
 
 // DeclarationProvider is one of: Boolean, *DeclarationOptions, *DeclarationRegistrationOptions.
@@ -2274,7 +2274,7 @@ func unmarshalDeclarationProviderValue(raw jsontext.Value, val *DeclarationProvi
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into DeclarationProvider", raw)
+	return fmt.Errorf("cannot unmarshal %s into boolean|DeclarationOptions|DeclarationRegistrationOptions", raw)
 }
 
 // DefinitionProvider is one of: Boolean, *DefinitionOptions.
@@ -2319,7 +2319,7 @@ func unmarshalDefinitionProviderValue(raw jsontext.Value, val *DefinitionProvide
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into DefinitionProvider", raw)
+	return fmt.Errorf("cannot unmarshal %s into boolean|DefinitionOptions", raw)
 }
 
 // TypeDefinitionProvider is one of: Boolean, *TypeDefinitionOptions, *TypeDefinitionRegistrationOptions.
@@ -2386,7 +2386,7 @@ func unmarshalTypeDefinitionProviderValue(raw jsontext.Value, val *TypeDefinitio
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into TypeDefinitionProvider", raw)
+	return fmt.Errorf("cannot unmarshal %s into boolean|TypeDefinitionOptions|TypeDefinitionRegistrationOptions", raw)
 }
 
 // ImplementationProvider is one of: Boolean, *ImplementationOptions, *ImplementationRegistrationOptions.
@@ -2453,7 +2453,7 @@ func unmarshalImplementationProviderValue(raw jsontext.Value, val *Implementatio
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into ImplementationProvider", raw)
+	return fmt.Errorf("cannot unmarshal %s into boolean|ImplementationOptions|ImplementationRegistrationOptions", raw)
 }
 
 // ReferencesProvider is one of: Boolean, *ReferenceOptions.
@@ -2498,7 +2498,7 @@ func unmarshalReferencesProviderValue(raw jsontext.Value, val *ReferencesProvide
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into ReferencesProvider", raw)
+	return fmt.Errorf("cannot unmarshal %s into boolean|ReferenceOptions", raw)
 }
 
 // DocumentHighlightProvider is one of: Boolean, *DocumentHighlightOptions.
@@ -2543,7 +2543,7 @@ func unmarshalDocumentHighlightProviderValue(raw jsontext.Value, val *DocumentHi
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into DocumentHighlightProvider", raw)
+	return fmt.Errorf("cannot unmarshal %s into boolean|DocumentHighlightOptions", raw)
 }
 
 // DocumentSymbolProvider is one of: Boolean, *DocumentSymbolOptions.
@@ -2588,7 +2588,7 @@ func unmarshalDocumentSymbolProviderValue(raw jsontext.Value, val *DocumentSymbo
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into DocumentSymbolProvider", raw)
+	return fmt.Errorf("cannot unmarshal %s into boolean|DocumentSymbolOptions", raw)
 }
 
 // CodeActionProvider is one of: Boolean, *CodeActionOptions.
@@ -2633,7 +2633,7 @@ func unmarshalCodeActionProviderValue(raw jsontext.Value, val *CodeActionProvide
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into CodeActionProvider", raw)
+	return fmt.Errorf("cannot unmarshal %s into boolean|CodeActionOptions", raw)
 }
 
 // ColorProvider is one of: Boolean, *DocumentColorOptions, *DocumentColorRegistrationOptions.
@@ -2700,7 +2700,7 @@ func unmarshalColorProviderValue(raw jsontext.Value, val *ColorProvider) error {
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into ColorProvider", raw)
+	return fmt.Errorf("cannot unmarshal %s into boolean|DocumentColorOptions|DocumentColorRegistrationOptions", raw)
 }
 
 // WorkspaceSymbolProvider is one of: Boolean, *WorkspaceSymbolOptions.
@@ -2745,7 +2745,7 @@ func unmarshalWorkspaceSymbolProviderValue(raw jsontext.Value, val *WorkspaceSym
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into WorkspaceSymbolProvider", raw)
+	return fmt.Errorf("cannot unmarshal %s into boolean|WorkspaceSymbolOptions", raw)
 }
 
 // DocumentFormattingProvider is one of: Boolean, *DocumentFormattingOptions.
@@ -2790,7 +2790,7 @@ func unmarshalDocumentFormattingProviderValue(raw jsontext.Value, val *DocumentF
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into DocumentFormattingProvider", raw)
+	return fmt.Errorf("cannot unmarshal %s into boolean|DocumentFormattingOptions", raw)
 }
 
 // DocumentRangeFormattingProvider is one of: Boolean, *DocumentRangeFormattingOptions.
@@ -2835,7 +2835,7 @@ func unmarshalDocumentRangeFormattingProviderValue(raw jsontext.Value, val *Docu
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into DocumentRangeFormattingProvider", raw)
+	return fmt.Errorf("cannot unmarshal %s into boolean|DocumentRangeFormattingOptions", raw)
 }
 
 // RenameProvider is one of: Boolean, *RenameOptions.
@@ -2880,7 +2880,7 @@ func unmarshalRenameProviderValue(raw jsontext.Value, val *RenameProvider) error
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into RenameProvider", raw)
+	return fmt.Errorf("cannot unmarshal %s into boolean|RenameOptions", raw)
 }
 
 // FoldingRangeProvider is one of: Boolean, *FoldingRangeOptions, *FoldingRangeRegistrationOptions.
@@ -2947,7 +2947,7 @@ func unmarshalFoldingRangeProviderValue(raw jsontext.Value, val *FoldingRangePro
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into FoldingRangeProvider", raw)
+	return fmt.Errorf("cannot unmarshal %s into boolean|FoldingRangeOptions|FoldingRangeRegistrationOptions", raw)
 }
 
 // SelectionRangeProvider is one of: Boolean, *SelectionRangeOptions, *SelectionRangeRegistrationOptions.
@@ -3014,7 +3014,7 @@ func unmarshalSelectionRangeProviderValue(raw jsontext.Value, val *SelectionRang
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into SelectionRangeProvider", raw)
+	return fmt.Errorf("cannot unmarshal %s into boolean|SelectionRangeOptions|SelectionRangeRegistrationOptions", raw)
 }
 
 // CallHierarchyProvider is one of: Boolean, *CallHierarchyOptions, *CallHierarchyRegistrationOptions.
@@ -3081,7 +3081,7 @@ func unmarshalCallHierarchyProviderValue(raw jsontext.Value, val *CallHierarchyP
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into CallHierarchyProvider", raw)
+	return fmt.Errorf("cannot unmarshal %s into boolean|CallHierarchyOptions|CallHierarchyRegistrationOptions", raw)
 }
 
 // LinkedEditingRangeProvider is one of: Boolean, *LinkedEditingRangeOptions, *LinkedEditingRangeRegistrationOptions.
@@ -3148,7 +3148,7 @@ func unmarshalLinkedEditingRangeProviderValue(raw jsontext.Value, val *LinkedEdi
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into LinkedEditingRangeProvider", raw)
+	return fmt.Errorf("cannot unmarshal %s into boolean|LinkedEditingRangeOptions|LinkedEditingRangeRegistrationOptions", raw)
 }
 
 // SemanticTokensProvider is one of: *SemanticTokensOptions, *SemanticTokensRegistrationOptions.
@@ -3214,7 +3214,7 @@ func unmarshalSemanticTokensProviderValue(raw jsontext.Value, val *SemanticToken
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into SemanticTokensProvider", raw)
+	return fmt.Errorf("cannot unmarshal %s into SemanticTokensOptions|SemanticTokensRegistrationOptions", raw)
 }
 
 // MonikerProvider is one of: Boolean, *MonikerOptions, *MonikerRegistrationOptions.
@@ -3281,7 +3281,7 @@ func unmarshalMonikerProviderValue(raw jsontext.Value, val *MonikerProvider) err
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into MonikerProvider", raw)
+	return fmt.Errorf("cannot unmarshal %s into boolean|MonikerOptions|MonikerRegistrationOptions", raw)
 }
 
 // TypeHierarchyProvider is one of: Boolean, *TypeHierarchyOptions, *TypeHierarchyRegistrationOptions.
@@ -3348,7 +3348,7 @@ func unmarshalTypeHierarchyProviderValue(raw jsontext.Value, val *TypeHierarchyP
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into TypeHierarchyProvider", raw)
+	return fmt.Errorf("cannot unmarshal %s into boolean|TypeHierarchyOptions|TypeHierarchyRegistrationOptions", raw)
 }
 
 // InlineValueProvider is one of: Boolean, *InlineValueOptions, *InlineValueRegistrationOptions.
@@ -3415,7 +3415,7 @@ func unmarshalInlineValueProviderValue(raw jsontext.Value, val *InlineValueProvi
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into InlineValueProvider", raw)
+	return fmt.Errorf("cannot unmarshal %s into boolean|InlineValueOptions|InlineValueRegistrationOptions", raw)
 }
 
 // InlayHintProvider is one of: Boolean, *InlayHintOptions, *InlayHintRegistrationOptions.
@@ -3482,7 +3482,7 @@ func unmarshalInlayHintProviderValue(raw jsontext.Value, val *InlayHintProvider)
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into InlayHintProvider", raw)
+	return fmt.Errorf("cannot unmarshal %s into boolean|InlayHintOptions|InlayHintRegistrationOptions", raw)
 }
 
 // DiagnosticProvider is one of: *DiagnosticOptions, *DiagnosticRegistrationOptions.
@@ -3548,7 +3548,7 @@ func unmarshalDiagnosticProviderValue(raw jsontext.Value, val *DiagnosticProvide
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into DiagnosticProvider", raw)
+	return fmt.Errorf("cannot unmarshal %s into DiagnosticOptions|DiagnosticRegistrationOptions", raw)
 }
 
 // InlineCompletionProvider is one of: Boolean, *InlineCompletionOptions.
@@ -3593,7 +3593,7 @@ func unmarshalInlineCompletionProviderValue(raw jsontext.Value, val *InlineCompl
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into InlineCompletionProvider", raw)
+	return fmt.Errorf("cannot unmarshal %s into boolean|InlineCompletionOptions", raw)
 }
 
 // CompletionItemDefaultsEditRange is one of: *Range, *EditRangeWithInsertReplace.
@@ -3659,7 +3659,7 @@ func unmarshalCompletionItemDefaultsEditRangeValue(raw jsontext.Value, val *Comp
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into CompletionItemDefaultsEditRange", raw)
+	return fmt.Errorf("cannot unmarshal %s into Range|EditRangeWithInsertReplace", raw)
 }
 
 // NotebookDocumentFilterNotebook is one of: String, *NotebookDocumentFilterNotebookType, *NotebookDocumentFilterScheme, *NotebookDocumentFilterPattern.
@@ -3755,7 +3755,7 @@ func unmarshalNotebookDocumentFilterNotebookValue(raw jsontext.Value, val *Noteb
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into NotebookDocumentFilterNotebook", raw)
+	return fmt.Errorf("cannot unmarshal %s into string|NotebookDocumentFilterNotebookType|NotebookDocumentFilterScheme|NotebookDocumentFilterPattern", raw)
 }
 
 // TextDocumentSyncOptionsSave is one of: Boolean, *SaveOptions.
@@ -3800,7 +3800,7 @@ func unmarshalTextDocumentSyncOptionsSaveValue(raw jsontext.Value, val *TextDocu
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into TextDocumentSyncOptionsSave", raw)
+	return fmt.Errorf("cannot unmarshal %s into boolean|SaveOptions", raw)
 }
 
 // WorkspaceOptionsTextDocumentContent is one of: *TextDocumentContentOptions, *TextDocumentContentRegistrationOptions.
@@ -3866,7 +3866,7 @@ func unmarshalWorkspaceOptionsTextDocumentContentValue(raw jsontext.Value, val *
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into WorkspaceOptionsTextDocumentContent", raw)
+	return fmt.Errorf("cannot unmarshal %s into TextDocumentContentOptions|TextDocumentContentRegistrationOptions", raw)
 }
 
 // ParameterInformationLabel is one of: String, ParameterInformationLabelTuple.
@@ -3903,7 +3903,7 @@ func unmarshalParameterInformationLabelValue(raw jsontext.Value, val *ParameterI
 		*val = v
 		return nil
 	}
-	return fmt.Errorf("cannot unmarshal %s into ParameterInformationLabel", raw)
+	return fmt.Errorf("cannot unmarshal %s into string|ParameterInformationLabelTuple", raw)
 }
 
 // ChangeNotifications is one of: String, Boolean.
@@ -3940,7 +3940,7 @@ func unmarshalChangeNotificationsValue(raw jsontext.Value, val *ChangeNotificati
 		*val = Boolean(v)
 		return nil
 	}
-	return fmt.Errorf("cannot unmarshal %s into ChangeNotifications", raw)
+	return fmt.Errorf("cannot unmarshal %s into string|boolean", raw)
 }
 
 // RelativePatternBaseURI is one of: *WorkspaceFolder, URI.
@@ -3992,7 +3992,7 @@ func unmarshalRelativePatternBaseURIValue(raw jsontext.Value, val *RelativePatte
 		*val = URI(v)
 		return nil
 	}
-	return fmt.Errorf("cannot unmarshal %s into RelativePatternBaseURI", raw)
+	return fmt.Errorf("cannot unmarshal %s into WorkspaceFolder|URI", raw)
 }
 
 // ClientSemanticTokensRequestOptionsRange is one of: Boolean, *SemanticTokensOptionsRange.
@@ -4030,7 +4030,7 @@ func unmarshalClientSemanticTokensRequestOptionsRangeValue(raw jsontext.Value, v
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into ClientSemanticTokensRequestOptionsRange", raw)
+	return fmt.Errorf("cannot unmarshal %s into boolean|SemanticTokensOptionsRange", raw)
 }
 
 // ClientSemanticTokensRequestOptionsFull is one of: Boolean, *ClientSemanticTokensRequestFullDelta.
@@ -4075,7 +4075,7 @@ func unmarshalClientSemanticTokensRequestOptionsFullValue(raw jsontext.Value, va
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into ClientSemanticTokensRequestOptionsFull", raw)
+	return fmt.Errorf("cannot unmarshal %s into boolean|ClientSemanticTokensRequestFullDelta", raw)
 }
 
 // FullDocumentDiagnosticReportOrUnchangedDocumentDiagnosticReport is one of: *FullDocumentDiagnosticReport, *UnchangedDocumentDiagnosticReport.
@@ -4119,7 +4119,7 @@ func unmarshalFullDocumentDiagnosticReportOrUnchangedDocumentDiagnosticReportVal
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into FullDocumentDiagnosticReportOrUnchangedDocumentDiagnosticReport", raw)
+	return fmt.Errorf("cannot unmarshal %s into FullDocumentDiagnosticReport|UnchangedDocumentDiagnosticReport", raw)
 }
 
 // CommandOrCodeAction is one of: *Command, *CodeAction.
@@ -4185,7 +4185,7 @@ func unmarshalCommandOrCodeActionValue(raw jsontext.Value, val *CommandOrCodeAct
 			}
 		}
 	}
-	return fmt.Errorf("cannot unmarshal %s into CommandOrCodeAction", raw)
+	return fmt.Errorf("cannot unmarshal %s into Command|CodeAction", raw)
 }
 
 // ImplementationResult is an alias for DefinitionResult: the two share one result shape.

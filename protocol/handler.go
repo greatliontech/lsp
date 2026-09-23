@@ -5,82 +5,179 @@ package protocol
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/greatliontech/lsp/jsonrpc2"
 )
 
 // CancelHandler returns a [jsonrpc2.Handler] that observes "$/cancelRequest"
-// notifications and cancels the in-flight request they name.
+// and passes every other message to handler. It is the LSP face of
+// [jsonrpc2.CancelHandler], whose registration it uses.
+//
+// Each inbound call is registered under its id before handler runs, so a cancel
+// read the instant handler releases the read loop finds it; its registration
+// lasts until handler returns. A "$/cancelRequest" cancels the context of the
+// registered call its id names; naming any other id does nothing. A call whose
+// context was cancelled this way and whose handler returns that context's
+// error ([context.Canceled], possibly wrapped) is answered with
+// [ErrRequestCancelled].
+//
+// A "$/cancelRequest" notification whose params do not decode, or whose id is
+// neither a number nor a string, is dropped and reported to the connection's
+// error observer ([jsonrpc2.ReportError]); the same request sent as a call is
+// answered with a parse error.
+//
+// CancelHandler itself never releases the read loop: the cancel is observed
+// where it is read, in wire order, provided the chain runs CancelHandler on the
+// read loop.
 func CancelHandler(handler jsonrpc2.Handler) jsonrpc2.Handler {
-	handler, canceller := jsonrpc2.CancelHandler(handler)
+	registered, canceller := jsonrpc2.CancelHandler(func(ctx context.Context, req *jsonrpc2.Request) (any, error) {
+		result, err := handler(ctx, req)
+		if err != nil && errors.Is(err, context.Canceled) && errors.Is(context.Cause(ctx), jsonrpc2.ErrCancelRequested) {
+			return nil, ErrRequestCancelled
+		}
+		return result, err
+	})
 
 	return func(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		if req.Method() != MethodCancelRequest {
-			// TODO(iancottrell): See if we can generate a reply for the request to be
-			// cancelled at the point of cancellation rather than waiting for gopls to
-			// naturally reply. To do that, we need to keep track of whether a reply has
-			// been sent already and be careful about racing between the two paths.
-			return handler(ctx, req)
+			return registered(ctx, req)
 		}
-
-		var params CancelParams
-		if err := Unmarshal(req.Params(), &params); err != nil {
-			return nil, replyParseError(err)
+		id, err := cancelID(req.Params())
+		if err != nil {
+			if req.IsCall() {
+				return nil, err
+			}
+			jsonrpc2.ReportError(ctx, err)
+			return nil, nil
 		}
-
-		switch id := params.ID.(type) {
-		case Integer:
-			canceller(jsonrpc2.NewNumberID(int64(id)))
-		case String:
-			canceller(jsonrpc2.NewStringID(string(id)))
-		default:
-			return nil, replyParseError(fmt.Errorf("malformed cancel id %v", params.ID))
-		}
-
+		canceller(id)
 		return nil, nil
 	}
 }
 
-// Handlers wraps handler with the standard LSP middleware chain: cancellation
-// and asynchronous dispatch.
+// cancelID decodes the id a $/cancelRequest names.
+func cancelID(raw jsonrpc2.RawMessage) (jsonrpc2.ID, error) {
+	var params CancelParams
+	if err := Unmarshal(raw, &params); err != nil {
+		return jsonrpc2.ID{}, replyParseError(err)
+	}
+	switch id := params.ID.(type) {
+	case Integer:
+		return jsonrpc2.NewNumberID(int64(id)), nil
+	case String:
+		return jsonrpc2.NewStringID(string(id)), nil
+	default:
+		return jsonrpc2.ID{}, replyParseError(fmt.Errorf("malformed cancel id %v", params.ID))
+	}
+}
+
+// Handlers wraps handler with the standard LSP middleware chain: "$/cancelRequest"
+// is observed on the read loop ([CancelHandler]), and every other message is
+// released as it arrives ([jsonrpc2.AsyncHandler]), so handlers run
+// concurrently and carry no mutual order. Each call is registered with the
+// cancel observer before it is released.
 func Handlers(handler jsonrpc2.Handler) jsonrpc2.Handler {
 	return CancelHandler(jsonrpc2.AsyncHandler(handler))
 }
 
-// Call invokes method on conn with params, decoding the response into result. If
-// ctx is canceled while the call is outstanding, a "$/cancelRequest" notification
-// is sent for the call's id.
+// Send writes a call for method with params to conn and returns once the call's
+// frame is written, without waiting for the response. ctx governs the send
+// alone; a send refused before its frame reaches the transport returns the
+// error, writes nothing (no "$/cancelRequest" either) and leaves nothing to
+// await.
+//
+// Cancelling the returned call while its response has not arrived, by its
+// Cancel or by the context given to its Await, returns at once and writes a
+// "$/cancelRequest" carrying the call's id, at most once. The notification is
+// written off the cancelling goroutine, so a stalled transport never holds the
+// canceller; it is best-effort, and a connection that ends first writes
+// nothing.
+//
+// Every request the [Server] and [Client] dispatchers make can be made this
+// way, with the method constant and params type the dispatcher uses; Await
+// decodes the result with conn's codec, which is [Codec] on the connections
+// [NewServer] and [NewClient] build.
+func Send(ctx context.Context, conn jsonrpc2.Conn, method string, params any) (jsonrpc2.Pending, error) {
+	call, err := conn.Send(ctx, method, params)
+	if err != nil {
+		return nil, err
+	}
+	call.OnCancel(func(id jsonrpc2.ID) {
+		go func() {
+			_ = conn.Notify(context.Background(), MethodCancelRequest, &CancelParams{ID: idToProgressToken(id)})
+		}()
+	})
+
+	return call, nil
+}
+
+// Call invokes method on conn with params, decoding the response into result.
+// It is [Send] followed by Await under ctx: if ctx is done while the call
+// awaits its response, Call returns ctx.Err() at once and a "$/cancelRequest"
+// is written for the call's id.
 func Call(ctx context.Context, conn jsonrpc2.Conn, method string, params, result any) error {
-	id, err := conn.Call(ctx, method, params, result)
-	if ctx.Err() != nil {
-		notifyCancel(ctx, conn, id)
+	call, err := Send(ctx, conn, method, params)
+	if err != nil {
+		return err
 	}
 
-	return err
+	return call.Await(ctx, result)
 }
 
-// notifyCancel sends a "$/cancelRequest" notification for id over a detached
-// context so the cancellation is delivered even though the caller's context is
-// already done.
-func notifyCancel(ctx context.Context, conn jsonrpc2.Conn, id jsonrpc2.ID) {
-	ctx = context.WithoutCancel(ctx)
-	// The notification is best-effort: the request may already have completed.
-	_ = conn.Notify(ctx, MethodCancelRequest, &CancelParams{ID: idToProgressToken(id)})
-}
-
-// idToProgressToken converts a jsonrpc2 request id into the [ProgressToken] union
-// carried by [CancelParams].
+// idToProgressToken converts a request id into the [ProgressToken] union carried
+// by [CancelParams]. Ids this end allocates lie in the LSP integer range
+// ([jsonrpc2.MaxID]), so a numeric id converts without narrowing.
 func idToProgressToken(id jsonrpc2.ID) ProgressToken {
 	if n, ok := id.Number(); ok {
-		return Integer(n) //nolint:gosec // LSP request IDs are within the int32 range
+		return Integer(n) //nolint:gosec // bounded by jsonrpc2.MaxID
 	}
 	s, _ := id.StringValue()
 
 	return String(s)
 }
 
-// replyParseError returns a parse error wrapping err.
+// cancelledAtDispatch is typed dispatch's outcome for a message whose context
+// is already cancelled: a call is answered [ErrRequestCancelled] without
+// running the method; a notification is dropped, because a cancelled context
+// is this end's own shutdown (a cancelled connection context, or Close racing
+// a released notification) and must not end the connection as a failure.
+func cancelledAtDispatch(req *jsonrpc2.Request) (any, error) {
+	if !req.IsCall() {
+		return nil, nil
+	}
+
+	return nil, ErrRequestCancelled
+}
+
+// paramsError is the error typed dispatch returns for params that do not
+// decode. It is a [jsonrpc2.ErrParse]: a call is answered with ParseError. For a
+// notification, typed dispatch drops the message and reports the error to the
+// connection's error observer instead of returning it.
+type paramsError struct {
+	err error
+}
+
+// Error implements error.
+func (e *paramsError) Error() string { return jsonrpc2.ErrParse.Error() + ": " + e.err.Error() }
+
+// Unwrap exposes [jsonrpc2.ErrParse] and the decode error.
+func (e *paramsError) Unwrap() []error { return []error{jsonrpc2.ErrParse, e.err} }
+
+// replyParseError returns the parse error for params that do not decode.
 func replyParseError(err error) error {
-	return fmt.Errorf("%w: %w", jsonrpc2.ErrParse, err)
+	return &paramsError{err: err}
+}
+
+// dropUndecodable turns a notification's params decode failure into a dropped
+// message reported to the error observer; every other outcome passes through.
+func dropUndecodable(ctx context.Context, req *jsonrpc2.Request, err error) error {
+	var pe *paramsError
+	if err != nil && !req.IsCall() && errors.As(err, &pe) {
+		jsonrpc2.ReportError(ctx, fmt.Errorf("protocol: dropped %s notification: %w", req.Method(), err))
+		return nil
+	}
+
+	return err
 }

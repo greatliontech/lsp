@@ -1,6 +1,6 @@
 # Migration notes for the canonical vscode-uri rewrite
 
-This branch is an intentional behavior rewrite of `go.lsp.dev/uri`. It replaces
+The `uri` package is an intentional behavior rewrite. It replaces
 the previous `net/url`-backed behavior with canonical `vscode-uri` semantics
 while keeping the public representation as immutable comparable `type URI
 string`.

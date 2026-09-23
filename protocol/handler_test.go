@@ -251,9 +251,16 @@ func TestClientHandlerCanceledContextShortCircuits(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	_, err := handler(ctx, &jsonrpc2.Request{})
+	call := requestOf(t, jsonrpc2.NewCall(jsonrpc2.NewNumberID(1), MethodWindowShowMessageRequest, jsonrpc2.RawMessage(`{"type":1,"message":"m"}`)))
+	_, err := handler(ctx, call)
 	if !errors.Is(err, ErrRequestCancelled) {
 		t.Fatalf("ClientHandler canceled error = %v, want %v", err, ErrRequestCancelled)
+	}
+	// A notification with a cancelled context is dropped: the cancellation is
+	// this end's shutdown, not a failure.
+	note := requestOf(t, jsonrpc2.NewNotification(MethodWindowLogMessage, jsonrpc2.RawMessage(`{"type":1,"message":"m"}`)))
+	if res, err := handler(ctx, note); res != nil || err != nil {
+		t.Fatalf("ClientHandler canceled notification = %v, %v; want it dropped", res, err)
 	}
 	if fallbackCalled {
 		t.Fatal("fallback handler was called for canceled context")
@@ -267,8 +274,8 @@ func newClientHandlerConnPair(ctx context.Context, t *testing.T, client Client, 
 	t.Helper()
 
 	callerEnd, servedEnd := net.Pipe()
-	caller = jsonrpc2.NewConn(jsonrpc2.NewStream(callerEnd), jsonrpc2.WithCodec(lspCodec{}))
-	served = jsonrpc2.NewConn(jsonrpc2.NewStream(servedEnd), jsonrpc2.WithCodec(lspCodec{}))
+	caller = jsonrpc2.NewConn(jsonrpc2.NewStream(callerEnd), jsonrpc2.WithCodec(Codec{}))
+	served = jsonrpc2.NewConn(jsonrpc2.NewStream(servedEnd), jsonrpc2.WithCodec(Codec{}))
 	caller.Go(ctx, jsonrpc2.MethodNotFoundHandler)
 	served.Go(ctx, ClientHandler(client, fallback))
 

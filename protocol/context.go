@@ -11,6 +11,7 @@ import (
 type (
 	ctxLogger struct{}
 	ctxClient struct{}
+	ctxServer struct{}
 )
 
 // nopLogger is the logger returned by [LoggerFromContext] when the context
@@ -46,4 +47,17 @@ func ClientFromContext(ctx context.Context) (Client, bool) {
 	client, ok := ctx.Value(ctxClient{}).(Client)
 
 	return client, ok
+}
+
+// WithServer returns a copy of ctx carrying the [Server] dispatcher.
+func WithServer(ctx context.Context, server Server) context.Context {
+	return context.WithValue(ctx, ctxServer{}, server)
+}
+
+// ServerFromContext extracts the [Server] dispatcher stored by [WithServer]. The
+// boolean reports whether a server was present.
+func ServerFromContext(ctx context.Context) (Server, bool) {
+	server, ok := ctx.Value(ctxServer{}).(Server)
+
+	return server, ok
 }

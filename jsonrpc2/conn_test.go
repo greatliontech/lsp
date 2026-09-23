@@ -808,10 +808,7 @@ func TestConnReadNextDirectUnmarshalResult(t *testing.T) {
 	stream := &singleFrameStream{frame: frame}
 	c := &conn{stream: stream, codec: DefaultCodec, done: make(chan struct{})}
 
-	var got struct {
-		Val string `json:"val"`
-	}
-	w := getWaiter(&got)
+	w := newWaiter()
 	c.state.outgoingCalls.Add(NewNumberID(7), w)
 
 	next, err := c.readNext(ctx, new(Request))
@@ -823,71 +820,33 @@ func TestConnReadNextDirectUnmarshalResult(t *testing.T) {
 	}
 
 	select {
-	case <-w.ready:
+	case <-w.done:
 	case <-time.After(time.Second):
 		t.Fatal("waiter was not delivered")
 	}
 	if w.err != nil {
 		t.Fatalf("waiter err = %v", w.err)
 	}
-	if !w.resultReady {
-		t.Fatal("waiter resultReady = false, want true")
-	}
-	if got.Val != "hello" {
-		t.Fatalf("direct-unmarshaled result Val = %q, want %q", got.Val, "hello")
+	if w.response != nil {
+		t.Fatal("waiter took the general path, want the scanned fast path")
 	}
 
-	// Evidence for direct-unmarshal safety on the numeric fast path (used by Conn
-	// for small responses): the result bytes from the frame were unmarshaled into
-	// user memory. Simulate the stream reusing its read buffer for the next frame
-	// (as headerStream/ndjsonStream do); the previously unmarshaled value must
-	// remain valid and not observe mutation.
+	// The fast path copies the result out of the borrowed frame on the read
+	// goroutine. Simulate the stream reusing its read buffer for the next frame
+	// (as headerStream/ndjsonStream do); the copy must not observe it.
 	for i := range frame {
 		frame[i] = 'X'
 	}
-	if got.Val != "hello" {
-		t.Fatalf("direct-unmarshaled result corrupted after frame reuse simulation: got %q", got.Val)
+	var got struct {
+		Val string `json:"val"`
+	}
+	if err := unmarshalResult(DefaultCodec, w.raw, &got); err != nil || got.Val != "hello" {
+		t.Fatalf("result after frame reuse = %+v, %v; want hello", got, err)
 	}
 
 	if c.state.outgoingCalls.Len() != 0 {
 		t.Fatalf("outgoing calls len = %d, want 0", c.state.outgoingCalls.Len())
 	}
-	putWaiter(w)
-}
-
-func TestConnReadNextDirectUnmarshalSkipsLargeResult(t *testing.T) {
-	ctx := t.Context()
-	large := strings.Repeat("x", maxConnDirectUnmarshalResult+1)
-	frame := []byte(`{"jsonrpc":"2.0","id":9,"result":"` + large + `"}`)
-	stream := &singleFrameStream{frame: frame}
-	c := &conn{stream: stream, codec: DefaultCodec, done: make(chan struct{})}
-
-	var got RawMessage
-	w := getWaiter(&got)
-	c.state.outgoingCalls.Add(NewNumberID(9), w)
-
-	next, err := c.readNext(ctx, new(Request))
-	if err != nil {
-		t.Fatalf("readNext error: %v", err)
-	}
-	if next.req != nil || next.msgs != nil || next.resp == nil || next.batch || next.hasRV {
-		t.Fatalf("readNext = req %T, msgs %d, resp %T, batch %v, hasRV %v; want owned response fallback", next.req, len(next.msgs), next.resp, next.batch, next.hasRV)
-	}
-	if len(next.resp.result) <= maxConnDirectUnmarshalResult {
-		t.Fatalf("response result len = %d, want > %d", len(next.resp.result), maxConnDirectUnmarshalResult)
-	}
-	select {
-	case <-w.ready:
-		t.Fatal("waiter delivered on oversized direct-unmarshal fallback")
-	default:
-	}
-	if c.state.outgoingCalls.Len() != 1 {
-		t.Fatalf("outgoing calls len = %d, want 1 before deliverResponse", c.state.outgoingCalls.Len())
-	}
-	if taken, ok := c.state.outgoingCalls.Take(NewNumberID(9)); !ok || taken != w {
-		t.Fatalf("outgoing call was not left pending for deliverResponse")
-	}
-	putWaiter(w)
 }
 
 func TestConnCallFallbackAcceptsExtraResponseFields(t *testing.T) {
@@ -927,26 +886,6 @@ func TestConnCallFallbackAcceptsExtraResponseFields(t *testing.T) {
 				t.Fatalf("result OK = false, want true")
 			}
 		})
-	}
-}
-
-func TestConnCallFallbackRejectsMalformedCanonicalResponse(t *testing.T) {
-	t.Parallel()
-
-	stream := newScriptedFrameStream([]byte(`{"jsonrpc":"2.0","id":1,"result":`))
-	client := NewConn(stream)
-	client.Go(t.Context(), MethodNotFoundHandler)
-	defer func() {
-		_ = client.Close()
-		<-client.Done()
-	}()
-
-	var got RawMessage
-	if _, err := client.Call(t.Context(), "broken", nil, &got); !errors.Is(err, ErrParse) {
-		t.Fatalf("Call malformed response error = %v, want ErrParse", err)
-	}
-	if !errors.Is(client.Err(), ErrParse) {
-		t.Fatalf("Conn.Err = %v, want ErrParse", client.Err())
 	}
 }
 

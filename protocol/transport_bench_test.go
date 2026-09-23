@@ -17,7 +17,7 @@ import (
 const benchTransportMethod = "bench/publishDiagnostics"
 
 // BenchmarkTransportCall measures a full client->server->client round trip
-// over the real jsonrpc2 header stream with the production lspCodec: request
+// over the real jsonrpc2 header stream with the production Codec: request
 // encode, frame, decode, dispatch, response encode with a corpus-sized
 // publishDiagnostics payload, frame, and decode. It is the Phase-3 M5
 // transport baseline: allocs/op spans both peers and the wire.
@@ -32,8 +32,8 @@ func BenchmarkTransportCall(b *testing.B) {
 	defer cancel()
 
 	cliEnd, srvEnd := net.Pipe()
-	clientConn := jsonrpc2.NewConn(jsonrpc2.NewStream(cliEnd), jsonrpc2.WithCodec(lspCodec{}))
-	serverConn := jsonrpc2.NewConn(jsonrpc2.NewStream(srvEnd), jsonrpc2.WithCodec(lspCodec{}))
+	clientConn := jsonrpc2.NewConn(jsonrpc2.NewStream(cliEnd), jsonrpc2.WithCodec(Codec{}))
+	serverConn := jsonrpc2.NewConn(jsonrpc2.NewStream(srvEnd), jsonrpc2.WithCodec(Codec{}))
 
 	serverHandler := func(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		if req.Method() == benchTransportMethod {

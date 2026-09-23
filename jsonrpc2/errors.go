@@ -103,14 +103,20 @@ const (
 	// connections.
 	ErrIdleTimeout = constError("timed out waiting for new connections")
 
-	// ErrClientClosing is returned for an outgoing [Conn.Call] or [Conn.Notify]
-	// once the connection is shutting down: the local end has called Close, or
-	// the read or write side of the stream has failed.
+	// ErrClientClosing is returned for an outgoing [Conn.Call], [Conn.Send] or
+	// [Conn.Notify] once the connection is shutting down: the local end has
+	// called Close, or the connection has ended. [Conn.Close] also ends every
+	// call awaiting a response with it.
 	ErrClientClosing = constError("jsonrpc2: client is closing")
 
 	// ErrServerClosing is the error written in response to an incoming call that
 	// arrives, or is still queued, once the connection is shutting down.
 	ErrServerClosing = constError("jsonrpc2: server is closing")
+
+	// ErrIDsExhausted ends a connection whose next request id would pass
+	// [MaxID]. It is reported by the send that found no id left, returned by
+	// every call then awaiting a response, and reported by [Conn.Err].
+	ErrIDsExhausted = constError("jsonrpc2: request ids exhausted")
 )
 
 // toWireError maps an arbitrary error onto the [*Error] that should be written

@@ -6,6 +6,7 @@ package genlsp
 import (
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -31,6 +32,25 @@ type byteDecCtx struct {
 	unionCanon   map[string]string // union name (incl. aliases) -> canonical decl name
 	unionDecls   []string          // canonical union decl names, emission order
 	wrapByName   map[string]string // named slice wrapper -> element type name
+
+	// curStruct is the struct whose byte walker is being emitted; a union
+	// member's decode error names it with the member ("Diagnostic.code").
+	curStruct string
+}
+
+// memberError is the error expression a failed whole-value decode of a member
+// of type t returns: a union's failure is wrapped with the member's path.
+func (c *byteDecCtx) memberError(t, jsonName string) string {
+	if c.unions[t] != nil {
+		return "dvFieldError(" + c.fieldPath(jsonName) + ", err)"
+	}
+	return "err"
+}
+
+// fieldPath names a member of the struct being emitted, as a Go string
+// literal, for a decode error.
+func (c *byteDecCtx) fieldPath(jsonName string) string {
+	return strconv.Quote(c.curStruct + "." + jsonName)
 }
 
 // unionValueFn names the whole-value decode function for a union type name,
@@ -451,6 +471,7 @@ func (g *Generator) renderByteWalkerMethod(b *strings.Builder, c *byteDecCtx, s 
 	b.WriteString("\t\t_ = key\n")
 	b.WriteString("\t\tswitch {\n")
 	fields := flattenJSONFields(c.structs, s, map[string]bool{})
+	c.curStruct = s.Name
 	for fi := range fields {
 		f := &fields[fi]
 		fmt.Fprintf(b, "\t\tcase keyEquals(key, %s):\n", goJSONNameLiteral(f.JSONName))
@@ -469,47 +490,47 @@ func (g *Generator) renderByteWalkerMethod(b *strings.Builder, c *byteDecCtx, s 
 	b.WriteString("\t}\n}\n\n")
 }
 
-func renderDiagnosticBoxedFieldCase(b *strings.Builder, _ *byteDecCtx, f *renderedField) bool {
+func renderDiagnosticBoxedFieldCase(b *strings.Builder, c *byteDecCtx, f *renderedField) bool {
 	const ind = "\t\t\t"
 	switch f.Name {
 	case "Code":
-		emitBoxedUnionField(b, ind, "unmarshalProgressTokenValueBoxed", "x.Code", "scalarBoxes, capN")
+		emitBoxedUnionField(b, c, f, ind, "unmarshalProgressTokenValueBoxed", "x.Code", "scalarBoxes, capN")
 		return true
 	case "Message":
-		emitBoxedUnionField(b, ind, "unmarshalInlayHintTooltipValueBoxed", "x.Message", "scalarBoxes, markupBoxes, capN")
+		emitBoxedUnionField(b, c, f, ind, "unmarshalInlayHintTooltipValueBoxed", "x.Message", "scalarBoxes, markupBoxes, capN")
 		return true
 	default:
 		return false
 	}
 }
 
-func renderWorkspaceSymbolBoxedFieldCase(b *strings.Builder, _ *byteDecCtx, f *renderedField) bool {
+func renderWorkspaceSymbolBoxedFieldCase(b *strings.Builder, c *byteDecCtx, f *renderedField) bool {
 	const ind = "\t\t\t"
 	if f.Name != "Location" {
 		return false
 	}
-	emitBoxedUnionField(b, ind, "unmarshalWorkspaceSymbolLocationValueBoxed", "x.Location", "locationBoxes, locationURIOnlyBoxes, capN")
+	emitBoxedUnionField(b, c, f, ind, "unmarshalWorkspaceSymbolLocationValueBoxed", "x.Location", "locationBoxes, locationURIOnlyBoxes, capN")
 	return true
 }
 
-func renderCompletionItemBoxedFieldCase(b *strings.Builder, _ *byteDecCtx, f *renderedField) bool {
+func renderCompletionItemBoxedFieldCase(b *strings.Builder, c *byteDecCtx, f *renderedField) bool {
 	const ind = "\t\t\t"
 	switch f.Name {
 	case "Documentation":
-		emitBoxedUnionField(b, ind, "unmarshalInlayHintTooltipValueBoxed", "x.Documentation", "scalarBoxes, markupBoxes, capN")
+		emitBoxedUnionField(b, c, f, ind, "unmarshalInlayHintTooltipValueBoxed", "x.Documentation", "scalarBoxes, markupBoxes, capN")
 		return true
 	case "TextEdit":
-		emitBoxedUnionField(b, ind, "unmarshalCompletionItemTextEditValueBoxed", "x.TextEdit", "textEditBoxes, insertReplaceBoxes, capN")
+		emitBoxedUnionField(b, c, f, ind, "unmarshalCompletionItemTextEditValueBoxed", "x.TextEdit", "textEditBoxes, insertReplaceBoxes, capN")
 		return true
 	default:
 		return false
 	}
 }
 
-func emitBoxedUnionField(b *strings.Builder, ind, fn, dst, boxes string) {
+func emitBoxedUnionField(b *strings.Builder, c *byteDecCtx, f *renderedField, ind, fn, dst, boxes string) {
 	fmt.Fprintf(b, "%sval, n, err := dvValue(raw, i)\n", ind)
 	fmt.Fprintf(b, "%sif err != nil {\n%s\treturn n, err\n%s}\n", ind, ind, ind)
-	fmt.Fprintf(b, "%sif err := %s(val, &%s, %s); err != nil {\n%s\treturn i, err\n%s}\n%si = n\n", ind, fn, dst, boxes, ind, ind, ind)
+	fmt.Fprintf(b, "%sif err := %s(val, &%s, %s); err != nil {\n%s\treturn i, dvFieldError(%s, err)\n%s}\n%si = n\n", ind, fn, dst, boxes, ind, c.fieldPath(f.JSONName), ind, ind)
 }
 
 // renderByteFieldCase emits the decode statements for one member case. The
@@ -523,7 +544,7 @@ func (g *Generator) renderByteFieldCase(b *strings.Builder, c *byteDecCtx, f *re
 		base := strings.TrimSuffix(strings.TrimPrefix(t, "Optional["), "]")
 		b.WriteString("\t\t\tif n, ok := dvNull(raw, i); ok {\n")
 		fmt.Fprintf(b, "\t\t\t\t%s.Clear()\n\t\t\t\ti = n\n\t\t\t} else {\n", dst)
-		g.renderScalarInto(b, c, "\t\t\t\t", base, func(expr string) string {
+		g.renderScalarInto(b, c, "\t\t\t\t", base, f.JSONName, func(expr string) string {
 			return fmt.Sprintf("%s.Set(%s)", dst, expr)
 		})
 		b.WriteString("\t\t\t}\n")
@@ -539,17 +560,17 @@ func (g *Generator) renderByteFieldCase(b *strings.Builder, c *byteDecCtx, f *re
 			b.WriteString("\t\t\t\tval, n, err := dvValue(raw, i)\n")
 			b.WriteString("\t\t\t\tif err != nil {\n\t\t\t\t\treturn n, err\n\t\t\t\t}\n")
 			fmt.Fprintf(b, "\t\t\t\tvar v %s\n", base)
-			fmt.Fprintf(b, "\t\t\t\tif err := %s; err != nil {\n\t\t\t\t\treturn i, err\n\t\t\t\t}\n", byteValueDecode(c, base, "val", "&v"))
+			fmt.Fprintf(b, "\t\t\t\tif err := %s; err != nil {\n\t\t\t\t\treturn i, %s\n\t\t\t\t}\n", byteValueDecode(c, base, "val", "&v"), c.memberError(base, f.JSONName))
 			fmt.Fprintf(b, "\t\t\t\t%s = %s{set: true, value: v}\n\t\t\t\ti = n\n", dst, t)
 		}
 		b.WriteString("\t\t\t}\n")
 	default:
-		g.renderPlainField(b, c, t, dst)
+		g.renderPlainField(b, c, t, dst, f.JSONName)
 	}
 }
 
 // renderPlainField handles non-wrapper field types.
-func (g *Generator) renderPlainField(b *strings.Builder, c *byteDecCtx, t, dst string) {
+func (g *Generator) renderPlainField(b *strings.Builder, c *byteDecCtx, t, dst, jsonName string) {
 	const ind = "\t\t\t"
 	switch {
 	case t == "DiagnosticTags":
@@ -585,7 +606,7 @@ func (g *Generator) renderPlainField(b *strings.Builder, c *byteDecCtx, t, dst s
 	case c.unions[t] != nil:
 		fmt.Fprintf(b, "%sval, n, err := dvValue(raw, i)\n", ind)
 		fmt.Fprintf(b, "%sif err != nil {\n%s\treturn n, err\n%s}\n", ind, ind, ind)
-		fmt.Fprintf(b, "%sif err := %s(val, &%s); err != nil {\n%s\treturn i, err\n%s}\n%si = n\n", ind, c.unionValueFn(t), dst, ind, ind, ind)
+		fmt.Fprintf(b, "%sif err := %s(val, &%s); err != nil {\n%s\treturn i, dvFieldError(%s, err)\n%s}\n%si = n\n", ind, c.unionValueFn(t), dst, ind, c.fieldPath(jsonName), ind, ind)
 	case strings.HasPrefix(t, "[]"):
 		g.renderSliceField(b, c, t[2:], dst)
 	default:
@@ -685,7 +706,7 @@ func castV(c *byteDecCtx, t string) string {
 
 // renderScalarInto emits a scalar decode whose result feeds assign (used for
 // Optional fields). Falls back to decodeWith when the base is not scalar.
-func (g *Generator) renderScalarInto(b *strings.Builder, c *byteDecCtx, ind, base string, assign func(expr string) string) {
+func (g *Generator) renderScalarInto(b *strings.Builder, c *byteDecCtx, ind, base, jsonName string, assign func(expr string) string) {
 	if expr, ok := g.byteInlineDecode(c, base); ok {
 		fmt.Fprintf(b, "%sv, n, err := %s\n", ind, expr)
 		fmt.Fprintf(b, "%sif err != nil {\n%s\treturn n, err\n%s}\n", ind, ind, ind)
@@ -695,7 +716,7 @@ func (g *Generator) renderScalarInto(b *strings.Builder, c *byteDecCtx, ind, bas
 	fmt.Fprintf(b, "%sval, n, err := dvValue(raw, i)\n", ind)
 	fmt.Fprintf(b, "%sif err != nil {\n%s\treturn n, err\n%s}\n", ind, ind, ind)
 	fmt.Fprintf(b, "%svar v %s\n", ind, base)
-	fmt.Fprintf(b, "%sif err := %s; err != nil {\n%s\treturn i, err\n%s}\n", ind, byteValueDecode(c, base, "val", "&v"), ind, ind)
+	fmt.Fprintf(b, "%sif err := %s; err != nil {\n%s\treturn i, %s\n%s}\n", ind, byteValueDecode(c, base, "val", "&v"), ind, c.memberError(base, jsonName), ind)
 	fmt.Fprintf(b, "%s%s\n%si = n\n", ind, assign("v"), ind)
 }
 

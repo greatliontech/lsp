@@ -31,8 +31,7 @@ type Codec interface {
 // DefaultCodec is the [Codec] used for payloads when a connection is not given an
 // explicit codec. It is backed by the encoding/json/v2 experiment
 // (github.com/go-json-experiment/json) and is overridable by assigning a
-// different [Codec]; the opt-in codec/sonic and codec/goccy packages provide
-// drop-in alternatives.
+// different [Codec].
 var DefaultCodec Codec = JSONCodec{}
 
 // jsonV2Options is the fixed option set for the default codec. HTML-sensitive

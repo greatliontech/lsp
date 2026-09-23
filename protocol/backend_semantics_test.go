@@ -41,7 +41,7 @@ func TestLSPCodecRawMessageLifetime(t *testing.T) {
 	want := append([]byte(nil), data...)
 
 	var raw jsonrpc2.RawMessage
-	if err := (lspCodec{}).Unmarshal(data, &raw); err != nil {
+	if err := (Codec{}).Unmarshal(data, &raw); err != nil {
 		t.Fatalf("Unmarshal RawMessage: %v", err)
 	}
 	for i := range data {
@@ -56,7 +56,7 @@ func TestLSPCodecRawMessagePassthrough(t *testing.T) {
 	t.Parallel()
 
 	raw := jsonrpc2.RawMessage(`{"k":<unescaped>,"n":1}`)
-	got, err := (lspCodec{}).Marshal(raw)
+	got, err := (Codec{}).Marshal(raw)
 	if err != nil {
 		t.Fatalf("Marshal RawMessage: %v", err)
 	}
@@ -64,7 +64,7 @@ func TestLSPCodecRawMessagePassthrough(t *testing.T) {
 		t.Fatalf("Marshal RawMessage = %q, want verbatim %q", got, raw)
 	}
 
-	got, err = (lspCodec{}).Marshal(jsonrpc2.RawMessage(nil))
+	got, err = (Codec{}).Marshal(jsonrpc2.RawMessage(nil))
 	if err != nil {
 		t.Fatalf("Marshal nil RawMessage: %v", err)
 	}

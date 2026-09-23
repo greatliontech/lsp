@@ -657,15 +657,17 @@ func ParseRequests(data []byte) ([]*ParsedMessage, error) {
 }
 
 // parseOneRequest scans one request object span and classifies it as a call or
-// notification. A response object (no method) is reported as an invalid request,
-// since [ParseRequests] is a request-side entry point.
+// notification. A response object (no method), and an object carrying a method
+// beside a result or error, is reported as an invalid request, since
+// [ParseRequests] is a request-side entry point.
 func parseOneRequest(data []byte, batch bool) *ParsedMessage {
 	var f fields
 	end, ok := scanObject(data, &f)
 	if !ok || skipSpace(data, end) != len(data) {
 		return &ParsedMessage{Err: ErrParse, Batch: batch}
 	}
-	if !f.hasMethod {
+	if !f.hasMethod || f.hasResult || f.hasError {
+		// A response, or a method beside a result or error, is not a request.
 		return &ParsedMessage{Err: ErrInvalidRequest, Batch: batch}
 	}
 	msg, err := f.toRequest()

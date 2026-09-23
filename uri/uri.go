@@ -17,13 +17,16 @@ const (
 	fileURIPathStart      = len(schemeFile + "://")
 )
 
-// URI is an immutable, comparable, canonical vscode-uri-compatible URI string.
+// URI is an immutable, comparable, canonical URI string.
 //
 // Constructor functions store the canonical encoded representation, equivalent to
-// vscode-uri's URI.parse(input).toString() result for representable Go input.
-// Decoded component accessors are derived from that canonical representation,
-// so parse-history-only casing such as uppercase drive letters or authority
-// hosts is intentionally not retained.
+// vscode-uri's URI.parse(input).toString() result for representable Go input,
+// with one deliberate difference: the scheme is lower-cased (RFC 3986 case
+// normalisation), so FILE:///A is file:///A, where vscode-uri keeps the
+// scheme's case and makes FILE a scheme other than file. Decoded component
+// accessors are derived from the canonical representation, so
+// parse-history-only casing such as an uppercase scheme, drive letter or
+// authority host is intentionally not retained.
 type URI string
 
 // Components contains decoded URI components.
@@ -38,6 +41,19 @@ type Components struct {
 // Parse parses s with vscode-uri non-strict semantics.
 func Parse(s string) (URI, error) {
 	return parse(s, false)
+}
+
+// Canonicalize returns the canonical form of s under non-strict parsing, or s
+// verbatim when the package cannot canonicalise it: a scheme holding a byte
+// outside A-Z, a-z, 0-9, '+', '-', '.', '_', or no authority and a path
+// starting with "//". [Parse] of such a verbatim value reports why it is not
+// canonical. Canonicalize is how URIs received on the wire are decoded.
+func Canonicalize(s string) URI {
+	u, err := Parse(s)
+	if err != nil {
+		return URI(s)
+	}
+	return u
 }
 
 // ParseStrict parses s with vscode-uri strict semantics.
@@ -175,7 +191,7 @@ func parse(s string, strict bool) (URI, error) {
 
 func newURI(c *Components, strict bool, op, input string) (URI, error) {
 	components := *c
-	components.Scheme = schemeFix(components.Scheme, strict)
+	components.Scheme = lowerASCII(schemeFix(components.Scheme, strict))
 	components.Path = referenceResolution(components.Scheme, components.Path)
 	if err := validateComponents(&components, strict, op, input); err != nil {
 		return "", err
@@ -220,6 +236,9 @@ func validateRawScheme(s string, raw *rawParts, strict bool) error {
 }
 
 func rawPartsAreCanonical(s string, raw *rawParts) bool {
+	if raw.scheme != lowerASCII(raw.scheme) {
+		return false
+	}
 	if raw.hasQuery && raw.query == "" || raw.hasFragment && raw.fragment == "" {
 		return false
 	}
@@ -382,4 +401,22 @@ func validScheme(s string) bool {
 		return false
 	}
 	return true
+}
+
+// lowerASCII lower-cases the ASCII letters of s, leaving every other byte as
+// is. Scheme case normalisation is ASCII-only: a scheme holding any other byte
+// is invalid whatever its case.
+func lowerASCII(s string) string {
+	for i := 0; i < len(s); i++ {
+		if c := s[i]; c >= 'A' && c <= 'Z' {
+			b := []byte(s)
+			for j := i; j < len(b); j++ {
+				if b[j] >= 'A' && b[j] <= 'Z' {
+					b[j] += 'a' - 'A'
+				}
+			}
+			return string(b)
+		}
+	}
+	return s
 }

@@ -1,4 +1,4 @@
-# go.lsp.dev/jsonrpc2 project gitattributes file
+# github.com/greatliontech/lsp/jsonrpc2 project gitattributes file
 #  https://github.com/github-linguist/linguist/blob/main/docs/overrides.md
 
 # To prevent CRLF breakages on Windows for fragile files, like testdata.

@@ -20,7 +20,7 @@ func newJSONRPCTestStreams(t *testing.T) (jsonrpc2.Conn, jsonrpc2.Stream) {
 	t.Helper()
 
 	serverEnd, clientEnd := net.Pipe()
-	serverConn := jsonrpc2.NewConn(jsonrpc2.NewStream(serverEnd), jsonrpc2.WithCodec(lspCodec{}))
+	serverConn := jsonrpc2.NewConn(jsonrpc2.NewStream(serverEnd), jsonrpc2.WithCodec(Codec{}))
 	clientStream := jsonrpc2.NewStream(clientEnd)
 	t.Cleanup(func() {
 		if err := clientStream.Close(); err != nil {
@@ -140,11 +140,19 @@ func TestCancelHandlerMalformedCancelIDCallReturnsParseError(t *testing.T) {
 	}
 }
 
-func TestCancelHandlerMalformedCancelIDNotificationFailsConnection(t *testing.T) {
+func TestCancelHandlerMalformedCancelIDNotificationDropped(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
 
-	serverConn, clientStream := newJSONRPCTestStreams(t)
+	serverEnd, clientEnd := net.Pipe()
+	reported := make(chan error, 1)
+	serverConn := jsonrpc2.NewConn(jsonrpc2.NewStream(serverEnd), jsonrpc2.WithCodec(Codec{}),
+		jsonrpc2.WithErrorObserver(func(err error) { reported <- err }))
+	clientStream := jsonrpc2.NewStream(clientEnd)
+	t.Cleanup(func() {
+		_ = clientStream.Close()
+		_ = serverConn.Close()
+	})
 	serverConn.Go(ctx, Handlers(jsonrpc2.MethodNotFoundHandler))
 
 	if _, err := clientStream.Write(ctx, jsonrpc2.NewNotification(
@@ -153,14 +161,28 @@ func TestCancelHandlerMalformedCancelIDNotificationFailsConnection(t *testing.T)
 	)); err != nil {
 		t.Fatalf("write malformed cancel notification: %v", err)
 	}
-
 	select {
-	case <-serverConn.Done():
+	case err := <-reported:
+		if !errors.Is(err, jsonrpc2.ErrParse) {
+			t.Fatalf("reported %v, want wrapping %v", err, jsonrpc2.ErrParse)
+		}
 	case <-ctx.Done():
-		t.Fatalf("server connection did not fail for malformed cancel notification: %v", ctx.Err())
+		t.Fatalf("the malformed cancel notification was not reported: %v", ctx.Err())
 	}
-	if err := serverConn.Err(); !errors.Is(err, jsonrpc2.ErrParse) {
-		t.Fatalf("server connection error = %v, want wrapping %v", err, jsonrpc2.ErrParse)
+
+	// The connection goes on with the next frame.
+	if _, err := clientStream.Write(ctx, jsonrpc2.NewCall(jsonrpc2.NewNumberID(1), "after", nil)); err != nil {
+		t.Fatalf("write call: %v", err)
+	}
+	msg, _, err := clientStream.Read(ctx)
+	if err != nil {
+		t.Fatalf("read answer: %v", err)
+	}
+	if resp, ok := msg.(*jsonrpc2.Response); !ok || !errors.Is(resp.Err(), jsonrpc2.ErrMethodNotFound) {
+		t.Fatalf("answer = %#v, want MethodNotFound for the call after the dropped notification", msg)
+	}
+	if err := serverConn.Err(); err != nil {
+		t.Fatalf("server connection error = %v, want none", err)
 	}
 }
 
@@ -177,20 +199,14 @@ type fallbackRecordingServer struct {
 	standardHits int
 }
 
-func (s *fallbackRecordingServer) Request(_ context.Context, method string, params any) (any, error) {
+// fallback is the chain's fallback for methods outside the meta-model. It
+// receives the borrowed request and clones what it retains.
+func (s *fallbackRecordingServer) fallback(_ context.Context, req *jsonrpc2.Request) (any, error) {
+	owned := req.Clone()
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.records = append(s.records, fallbackRecord{method: owned.Method(), params: LSPAny(owned.Params())})
 
-	record := fallbackRecord{method: method}
-	if p, ok := params.(LSPAny); ok {
-		// Store the LSPAny as received from production ServerHandler. This avoids
-		// hiding aliasing problems behind a test-double copy.
-		record.params = p
-	}
-	s.records = append(s.records, record)
-
-	// Server.Request contract: (nil, nil) is the valid "no result, no error"
-	// fallback return.
 	return nil, nil
 }
 
@@ -209,7 +225,9 @@ func TestServerHandlerCustomFallbackRetainsOwnedMethodAndParams(t *testing.T) {
 
 	serverEnd, clientEnd := net.Pipe()
 	server := &fallbackRecordingServer{}
-	_, serverConn, _ := NewServer(ctx, server, jsonrpc2.NewStream(serverEnd))
+	_, serverConn, _ := NewServer(ctx, server, jsonrpc2.NewStream(serverEnd), WithHandlerChain(func(jsonrpc2.Handler) jsonrpc2.Handler {
+		return Handlers(ServerHandler(server, server.fallback))
+	}))
 	clientStream := jsonrpc2.NewStream(clientEnd)
 	t.Cleanup(func() {
 		if err := clientStream.Close(); err != nil {

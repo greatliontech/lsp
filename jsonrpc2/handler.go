@@ -89,15 +89,25 @@ func MethodNotFoundHandler(ctx context.Context, req *Request) (any, error) {
 	return nil, fmt.Errorf("%q: %w", req.Method(), ErrMethodNotFound)
 }
 
+// ErrCancelRequested is the cause ([context.Cause]) recorded on a call's
+// handler context when the canceller of [CancelHandler] cancels it.
+const ErrCancelRequested = constError("jsonrpc2: request cancelled by its canceller")
+
 // CancelHandler wraps handler to support cancellation by request id. It
 // returns the wrapped handler and a canceller that, when called with the id of
-// an in-flight call, cancels the context passed to that call's handler.
+// an in-flight call, cancels the context passed to that call's handler with
+// cause [ErrCancelRequested].
 //
-// The canceller is safe for concurrent use and is a no-op for an id that is
-// not currently being handled.
+// A call is registered under its id before handler runs, so a canceller call
+// made the instant handler releases the read loop finds it, and stays
+// registered until handler returns: strictly before the connection writes the
+// answer, so a later call reusing the id (legal only once the answer is
+// written) is never deregistered by it. Notifications pass through
+// unregistered. The canceller is safe for concurrent use and is a no-op for an
+// id that is not currently being handled.
 func CancelHandler(handler Handler) (h Handler, canceller func(id ID)) {
 	var mu sync.Mutex
-	handling := make(map[ID]context.CancelFunc)
+	handling := make(map[ID]context.CancelCauseFunc)
 
 	h = func(ctx context.Context, req *Request) (any, error) {
 		if !req.IsCall() {
@@ -105,7 +115,7 @@ func CancelHandler(handler Handler) (h Handler, canceller func(id ID)) {
 		}
 
 		id := req.ID()
-		cancelCtx, cancel := context.WithCancel(ctx)
+		cancelCtx, cancel := context.WithCancelCause(ctx)
 
 		mu.Lock()
 		handling[id] = cancel
@@ -116,7 +126,7 @@ func CancelHandler(handler Handler) (h Handler, canceller func(id ID)) {
 			mu.Lock()
 			delete(handling, id)
 			mu.Unlock()
-			cancel()
+			cancel(nil)
 		}()
 
 		return handler(cancelCtx, req)
@@ -127,7 +137,7 @@ func CancelHandler(handler Handler) (h Handler, canceller func(id ID)) {
 		cancel, found := handling[id]
 		mu.Unlock()
 		if found {
-			cancel()
+			cancel(ErrCancelRequested)
 		}
 	}
 
@@ -164,6 +174,20 @@ func Async(ctx context.Context) {
 		r.release(false)
 	}
 }
+
+// ReportError reports err to the error observer of the connection whose
+// handler context ctx is (or derives from): the hook installed with
+// [WithErrorObserver] for failures the connection survives. Without an
+// observer, or on a context no connection serves, the report is discarded.
+func ReportError(ctx context.Context, err error) {
+	if observe, ok := ctx.Value(observerKey{}).(func(error)); ok && err != nil {
+		observe(err)
+	}
+}
+
+// observerKey is the context key under which a connection's error observer
+// rides on its handler contexts.
+type observerKey struct{}
 
 // asyncKey is the context key under which a request's [releaser] is stored.
 type asyncKey struct{}

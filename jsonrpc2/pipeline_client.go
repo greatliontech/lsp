@@ -17,6 +17,11 @@ import (
 
 // PipelineClient is the pipelined client mode.
 //
+// It is outside the LSP binding's contract (docs/specs/binding.md): LSP peers
+// use [Conn]. Its call table, ids and shutdown are its own; the [Pending] its
+// Send returns is the same as Conn's, but the binding's rules on ids,
+// cancellation and the connection's end are not promised for it.
+//
 // It supports concurrent client-driven calls and notifications, but it does not
 // dispatch server-initiated requests. The response reader is client-only: for
 // frame-capable streams it scans borrowed response views and unmarshals the
@@ -118,6 +123,35 @@ func (c *PipelineClient) Call(ctx context.Context, method string, params, result
 		putPipelineWaiter(w)
 		return id, ctx.Err()
 	}
+}
+
+// Send implements [Conn]. The call's frame is written directly, never queued
+// behind pipelined calls, so Send returns once it is on the transport.
+func (c *PipelineClient) Send(ctx context.Context, method string, params any) (Pending, error) {
+	raw, err := marshalParams(c.codec, params)
+	if err != nil {
+		return nil, fmt.Errorf("jsonrpc2: marshaling call parameters: %w", err)
+	}
+
+	p := &pendingCall{table: c, codec: c.codec}
+	p.w.done = make(chan struct{})
+	w := &pipelineWaiter{ready: make(chan struct{}, 1), call: &p.w}
+
+	c.mu.Lock()
+	if shutErr := c.shuttingDownLocked(); shutErr != nil {
+		c.mu.Unlock()
+		return nil, shutErr
+	}
+	p.id = NewNumberID(c.seq.Add(1))
+	c.calls.Add(p.id, w)
+	c.mu.Unlock()
+
+	if err := c.writeCall(ctx, p.id, method, raw); err != nil {
+		c.afterWrite(ctx, err)
+		c.retireCall(p.id)
+		return nil, err
+	}
+	return p, nil
 }
 
 // Notify implements [Conn].
@@ -544,6 +578,10 @@ func (c *PipelineClient) deliverNumberResponse(id int64, result RawMessage, resp
 }
 
 func (c *PipelineClient) deliverWaiter(w *pipelineWaiter, result RawMessage, respErr error) {
+	if w.call != nil {
+		w.call.deliverResult(result, respErr)
+		return
+	}
 	if respErr != nil {
 		w.deliver(respErr)
 		return
@@ -700,9 +738,18 @@ type pipelineWaiter struct {
 	ready  chan struct{}
 	result any
 	err    error
+
+	// call, when non-nil, is the waiter of a call made by Send: the outcome is
+	// forwarded to it, and this waiter is never pooled.
+	call *waiter
 }
 
 func (w *pipelineWaiter) deliver(err error) {
+	if w.call != nil {
+		w.call.err = err
+		w.call.signal()
+		return
+	}
 	w.err = err
 	w.ready <- struct{}{}
 }

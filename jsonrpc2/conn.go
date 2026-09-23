@@ -27,16 +27,40 @@ import (
 // is started by [Conn.Go]. The same Conn may be used concurrently for outgoing
 // [Conn.Call] and [Conn.Notify] from many goroutines.
 type Conn interface {
-	// Call invokes method on the peer and waits for the response.
+	// Call invokes method on the peer and waits for the response. It is
+	// [Conn.Send] followed by [Pending.Await] under the same ctx and obeys their
+	// rules.
 	//
 	// params is marshaled with the connection's [Codec] before being sent; a nil
 	// params sends no parameters. The response result is unmarshaled into result,
-	// which may be nil to discard it. The returned [ID] is unique to this
-	// connection and is the id under which the call was sent.
+	// which may be nil to discard it. The returned [ID] is the id under which the
+	// call was sent; it is the zero ID when no id was allocated (the params did
+	// not encode, or the connection refused the send).
 	//
 	// Call returns the error response sent by the peer, the local marshaling or
-	// write error, or ctx.Err() if ctx is canceled before the response arrives.
+	// write error, the error that ended the connection, or ctx.Err() if ctx is
+	// done before the response arrives. A response that arrives before the
+	// cancellation takes effect is returned instead of ctx.Err().
 	Call(ctx context.Context, method string, params, result any) (ID, error)
+
+	// Send writes a call for method to the peer and returns once the call's
+	// frame is written, without waiting for the response. The returned
+	// [Pending] carries the id the call was sent under and yields its outcome.
+	//
+	// params is marshaled with the connection's [Codec]; a nil params sends no
+	// parameters. ctx governs the send alone: a send whose ctx is done before
+	// the frame reaches the transport writes nothing and returns ctx.Err(). A
+	// send that is refused (the params do not encode, ctx is done, or the
+	// connection is closing) returns an error and a nil Pending, and nothing is
+	// left to await. A transport write that fails ends the connection and is
+	// reported.
+	//
+	// Any send begun after Send returns is written after the call's frame. The
+	// response is registered before the frame is written, so a response that
+	// arrives before the caller awaits is kept. Send never waits for a
+	// response, so a handler that has not released the read loop may send a
+	// call; its response is delivered once the handler returns or releases.
+	Send(ctx context.Context, method string, params any) (Pending, error)
 
 	// Notify invokes method on the peer without waiting for a response.
 	//
@@ -67,21 +91,22 @@ type Conn interface {
 	// release, since it never waits for a response. See [Handler] for the full
 	// reentrancy contract.
 	//
-	// [Conn.Close] is the authoritative teardown. Canceling ctx is observed only
-	// between frames: the read loop checks ctx before it starts the next frame, so
-	// a cancellation requests a graceful stop at the next frame boundary, but a
-	// reader already blocked mid-frame (waiting on the peer) is not interrupted by
-	// ctx-cancel. Close, by contrast, closes the underlying stream and so unblocks
-	// a reader parked in the middle of a frame. To guarantee prompt termination,
-	// call Close rather than relying on ctx cancellation. A termination caused by
-	// canceling ctx is treated as a clean shutdown and is not reported by
-	// [Conn.Err].
+	// Canceling ctx ends the connection as [Conn.Close] does, without the wait:
+	// calls awaiting a response end with [ErrClientClosing], running handlers
+	// are cancelled, and the underlying stream is closed, which unblocks a read
+	// loop waiting on the peer. The termination is a clean shutdown and is not
+	// reported by [Conn.Err]; [Conn.Done] closes once the handlers return.
 	Go(ctx context.Context, handler Handler)
 
-	// Close stops accepting new work, waits for in-flight calls and handlers to
-	// drain, closes the underlying stream, and blocks until the connection has
-	// fully terminated (the read goroutine has exited). It reports the stream's
-	// close error. After Close returns, [Conn.Done] is already closed.
+	// Close ends the connection. It stops accepting new work (sends after it
+	// begins return [ErrClientClosing] and answers are no longer written), ends
+	// every call awaiting a response with ErrClientClosing, cancels the context
+	// of every running handler, closes the underlying stream (which unblocks a
+	// write stuck in it), waits for the running handlers to return, and blocks
+	// until the connection has fully terminated (the read goroutine has
+	// exited). It is therefore bounded by the handlers honouring their context.
+	// It reports the stream's close error.
+	// After Close returns, [Conn.Done] is already closed.
 	Close() error
 
 	// Done returns a channel that is closed when the connection has fully
@@ -117,6 +142,16 @@ func WithPreempter(p Preempter) Option {
 	}
 }
 
+// WithErrorObserver installs observe as the connection's error observer: the
+// hook for failures the connection survives. A handler reports such a failure
+// with [ReportError]; without an observer the report is discarded. observe may
+// be called from any goroutine that runs a handler and must not block.
+func WithErrorObserver(observe func(error)) Option {
+	return func(cn *conn) {
+		cn.observe = observe
+	}
+}
+
 // NewConn creates a connection over stream. The connection does not start
 // reading until [Conn.Go] is called.
 func NewConn(stream Stream, opts ...Option) Conn {
@@ -144,7 +179,8 @@ type conn struct {
 	stream    Stream
 	fw        frameWriter // stream's concrete-write extension, resolved once; nil if unsupported
 	codec     Codec
-	preempter Preempter // optional, consulted before the handler
+	preempter Preempter   // optional, consulted before the handler
+	observe   func(error) // optional error observer, reached through ReportError
 
 	// handler dispatches every incoming request. It is set once in Go, before
 	// the read goroutine starts, and is nil only on client-only connections
@@ -152,7 +188,7 @@ type conn struct {
 	handler Handler
 
 	done chan struct{} // closed when the connection is fully terminated
-	seq  atomic.Int64  // last allocated outgoing call id
+	seq  atomic.Int64  // last allocated outgoing call id; advanced under stateMu
 
 	stateMu sync.Mutex
 }
@@ -161,31 +197,39 @@ type conn struct {
 // single source of truth for idle detection and shutdown and is mutated only
 // inside conn.updateInFlight while holding conn.stateMu.
 type inFlightState struct {
-	readErr  error // set when the read goroutine exits
-	writeErr error // set when a write fails for a non-canceled reason
+	readErr error // set when the read goroutine exits
+	failErr error // set when the connection is ended by a failure: a broken write, a handler panic or notification error, id exhaustion
 
 	// closer shuts down the stream. It is invoked once, when the connection is
-	// idle and shutting down, then set to nil and its result recorded in closeErr.
+	// idle and shutting down (or at once when a failure ends it), then set to
+	// nil and its result recorded in closeErr.
 	closer   io.Closer
 	closeErr error
 
-	incomingByID map[ID]*incomingRequest // outstanding incoming calls, keyed by id
+	// running holds every incoming request from its registration until its
+	// handling ends. It is keyed by the request itself, never by its wire id:
+	// the peer may reuse an id as soon as its answer is written, and a request
+	// arriving under the reused id must stay registered (and cancellable) for
+	// its whole run, whatever the earlier request's bookkeeping does.
+	running map[*incomingRequest]struct{}
 
 	outgoingCalls denseCallSlots // outstanding generated numeric calls
 
-	incoming    int  // incoming requests not yet fully processed
 	connClosing bool // Close has been called
 	reading     bool // the read goroutine is running
+
+	// stopWatch drops the watch on the context given to Go; nil before Go.
+	stopWatch func() bool
 }
 
 // idle reports whether no work is in flight. The read goroutine may still be
 // running, but nothing else is operating on behalf of the connection.
 func (s *inFlightState) idle() bool {
-	return s.outgoingCalls.Len() == 0 && s.incoming == 0
+	return s.outgoingCalls.Len() == 0 && len(s.running) == 0
 }
 
 // shuttingDown reports the error that should reject new work, or nil. It wraps
-// errClosing with the read or write error when the stream itself has broken.
+// errClosing with the read error or the failure when the connection has ended.
 func (s *inFlightState) shuttingDown(errClosing error) error {
 	if s.connClosing {
 		return errClosing
@@ -193,55 +237,45 @@ func (s *inFlightState) shuttingDown(errClosing error) error {
 	if s.readErr != nil {
 		return fmt.Errorf("%w: %w", errClosing, s.readErr)
 	}
-	if s.writeErr != nil {
-		return fmt.Errorf("%w: %w", errClosing, s.writeErr)
+	if s.failErr != nil {
+		return fmt.Errorf("%w: %w", errClosing, s.failErr)
 	}
 	return nil
 }
 
+// endWork ends every call awaiting a response with err and cancels the context
+// of every running handler. It is the common step of every way the connection
+// ends: the read side stopping, a failure, and Close.
+func (s *inFlightState) endWork(err error) {
+	s.outgoingCalls.Drain(func(id ID, w *waiter) {
+		w.deliver(&Response{id: id, err: err})
+	})
+	for r := range s.running {
+		r.cancel()
+	}
+}
+
 // waiter is the rendezvous for one outgoing call. It is registered in the
 // numeric outgoing call slots before the call is written and retired (exactly
-// once) by whichever of the read goroutine or the canceling Call wins the
-// lock-guarded removal. waiters are pooled; a waiter is only returned to the
-// pool after it has been removed from the slots, so the peer can never deliver
-// to a recycled waiter.
+// once) by whichever of the read goroutine, the connection's end, or a
+// cancellation wins the lock-guarded removal; the winner fixes the outcome and
+// closes done.
 type waiter struct {
-	result any
-	err    error
-	ready  chan struct{} // buffered, capacity 1
+	// raw is the response result the read goroutine copies out of the borrowed
+	// frame on the scanned fast path.
+	raw RawMessage
+	err error
 
-	// response is set for the general DecodeMessage path. resultReady is set for
-	// the borrowed-frame fast path after the read goroutine has unmarshaled the
-	// response result directly into result.
-	response    *Response
-	resultReady bool
+	// response is set for the general DecodeMessage path and when the
+	// connection ends.
+	response *Response
+
+	done chan struct{} // closed once the outcome is fixed
 }
 
-// waiterPool recycles waiters to cut a per-call allocation.
-var waiterPool = sync.Pool{
-	New: func() any {
-		return &waiter{ready: make(chan struct{}, 1)}
-	},
-}
-
-func getWaiter(result any) *waiter {
-	w := waiterPool.Get().(*waiter)
-	w.result = result
-	return w
-}
-
-func putWaiter(w *waiter) {
-	// Drain a delivered-but-unread response so the channel is empty for reuse.
-	select {
-	case <-w.ready:
-	default:
-	}
-	w.response = nil
-	w.result = nil
-	w.resultReady = false
-	w.err = nil
-	waiterPool.Put(w)
-}
+// nullResult is the shared null literal a null response result is recorded
+// as; it is never written.
+var nullResult = RawMessage("null")
 
 // incomingRequest tracks an incoming request while it is handled. It is itself
 // the per-request [context.Context] passed to the handler: cancellation (by the
@@ -390,6 +424,9 @@ func (c *conn) updateInFlight(f func(s *inFlightState)) {
 			// The read goroutine has stopped (or never started) and nothing is in
 			// flight: the connection is fully terminated.
 			close(c.done)
+			if s.stopWatch != nil {
+				s.stopWatch()
+			}
 		}
 		// Otherwise the read goroutine is still blocked in Read; closing the stream
 		// above unblocks it, and its exit will run updateInFlight again with
@@ -397,98 +434,233 @@ func (c *conn) updateInFlight(f func(s *inFlightState)) {
 	}
 }
 
-// Call implements [Conn].
-func (c *conn) Call(ctx context.Context, method string, params, result any) (ID, error) {
-	// Marshal before allocating the call id so a local marshal failure returns a
-	// zero ID (no call was sent) and does not burn a sequence number — matching
-	// SyncClient.Call.
+// MaxID is the largest request id a connection allocates: the upper bound of
+// the LSP integer type, 2^31 - 1. Ids count up from 1; a connection whose next
+// id would pass MaxID ends with [ErrIDsExhausted] instead of allocating it.
+const MaxID = 1<<31 - 1
+
+// sendCall encodes params, allocates the call's id, registers w as its waiter
+// and writes the call frame. It reports whether w was registered; when the
+// returned error is non-nil and registered is true, the caller must retire the
+// waiter. No id is allocated for a call whose params fail to encode or that
+// the connection refuses before registering it.
+func (c *conn) sendCall(ctx context.Context, method string, params any, w *waiter) (id ID, registered bool, err error) {
 	raw, err := marshalParams(c.codec, params)
 	if err != nil {
-		return ID{}, fmt.Errorf("jsonrpc2: marshaling call parameters: %w", err)
+		return ID{}, false, fmt.Errorf("jsonrpc2: marshaling call parameters: %w", err)
 	}
 
-	id := NewNumberID(c.seq.Add(1))
-
-	w := getWaiter(result)
-
-	var shutErr error
+	var (
+		shutErr   error
+		exhausted bool
+	)
 	c.updateInFlight(func(s *inFlightState) {
 		if shutErr = s.shuttingDown(ErrClientClosing); shutErr != nil {
 			return
 		}
+		// The id is allocated under the state lock, together with the waiter's
+		// registration, so the exhaustion check and the allocation are one step.
+		next := c.seq.Load() + 1
+		if next > MaxID {
+			exhausted = true
+			return
+		}
+		c.seq.Store(next)
+		id = NewNumberID(next)
 		s.outgoingCalls.Add(id, w)
 	})
+	if exhausted {
+		c.terminate(ErrIDsExhausted)
+		return ID{}, false, ErrIDsExhausted
+	}
 	if shutErr != nil {
-		putWaiter(w)
-		return id, shutErr
+		return ID{}, false, shutErr
 	}
 
 	if err := c.writeCall(ctx, id, method, raw); err != nil {
-		// The write failed, so the peer will never answer. If we win the removal we
-		// own the waiter; otherwise the read goroutine retired it on a read-side
-		// failure and is committed to delivering once, so wait before pooling.
-		c.retireCallWaiter(id, w)
-		return id, err
+		return id, true, err
 	}
-
-	select {
-	case <-w.ready:
-		// The read goroutine delivered the response and removed the waiter from the
-		// slot table, so we own it again.
-		return id, c.finishCallWaiter(w, result)
-
-	case <-ctx.Done():
-		// The caller gave up. If we win the lock-guarded removal we own the waiter
-		// and the read goroutine will never deliver to it. Otherwise the read
-		// goroutine already removed it from the slots and is committed to delivering
-		// exactly once, so wait for that delivery before pooling the waiter; pooling
-		// it early would let a reused waiter receive this call's late response.
-		c.retireCallWaiter(id, w)
-		return id, ctx.Err()
-	}
+	return id, true, nil
 }
 
-// finishCallWaiter returns the delivered call outcome and returns w to the pool.
-func (c *conn) finishCallWaiter(w *waiter, result any) error {
-	resp, waitErr, resultReady := w.response, w.err, w.resultReady
-	putWaiter(w)
-	if waitErr != nil {
-		return waitErr
+// Call implements [Conn]: it is Send followed by Await.
+func (c *conn) Call(ctx context.Context, method string, params, result any) (ID, error) {
+	p, err := c.send(ctx, method, params)
+	if err != nil {
+		return p.id, err
 	}
-	if resp == nil {
-		return nil
-	}
-	if resp.err != nil {
-		return resp.err
-	}
-	if resultReady {
-		return nil
-	}
-	if err := unmarshalResult(c.codec, resp.result, result); err != nil {
-		return fmt.Errorf("jsonrpc2: unmarshaling result: %w", err)
-	}
-	return nil
-}
-
-// retireCallWaiter retires id from outgoing calls before returning w to the pool.
-func (c *conn) retireCallWaiter(id ID, w *waiter) {
-	if c.retireCall(id) {
-		putWaiter(w)
-		return
-	}
-	<-w.ready
-	putWaiter(w)
+	return p.id, p.Await(ctx, result)
 }
 
 // retireCall removes the outgoing call id from the numeric slots if it is still
-// present, reporting whether this call performed the removal. It is the
-// lock-guarded hand-off that makes waiter pooling safe: only the goroutine that
-// removes the entry owns the waiter afterwards.
+// present, reporting whether this call performed the removal. Only the
+// goroutine that removes the entry may fix the call's outcome.
 func (c *conn) retireCall(id ID) (removed bool) {
 	c.updateInFlight(func(s *inFlightState) {
 		_, removed = s.outgoingCalls.Take(id)
 	})
 	return removed
+}
+
+// Send implements [Conn].
+func (c *conn) Send(ctx context.Context, method string, params any) (Pending, error) {
+	p, err := c.send(ctx, method, params)
+	if err != nil {
+		return nil, err
+	}
+	return p, nil
+}
+
+// send sends a call and returns its pending state. On an error the call is
+// retired and nothing is left to await; p.id still reports the id allocated,
+// if any.
+func (c *conn) send(ctx context.Context, method string, params any) (*pendingCall, error) {
+	// The waiter is a value field, so a call costs one allocation for its state
+	// and one for its done channel.
+	p := &pendingCall{table: c, codec: c.codec}
+	p.w.done = make(chan struct{})
+	id, registered, err := c.sendCall(ctx, method, params, &p.w)
+	p.id = id
+	if err != nil {
+		if registered {
+			c.retireCall(id)
+		}
+		return p, err
+	}
+	return p, nil
+}
+
+// Pending is a call that has been sent and whose outcome is not yet consumed.
+// It is returned by [Conn.Send] once the call's frame is written.
+//
+// Its outcome is exactly one of: the response result, the peer's error
+// response, the cancellation, or the error that ended the connection. A
+// response that arrives before the caller awaits is kept. A Pending that is
+// neither awaited nor cancelled holds its response until the connection ends,
+// when it ends with the connection's error; it never holds [Conn.Close].
+//
+// A Pending is safe for concurrent use.
+type Pending interface {
+	// ID reports the id the call was sent under.
+	ID() ID
+
+	// Done returns a channel that is closed once the outcome is fixed: the
+	// response arrived, the call was cancelled, or the connection ended.
+	Done() <-chan struct{}
+
+	// Await waits for the outcome and returns it, unmarshaling a result into
+	// result (which may be nil to discard it) with the connection's [Codec].
+	// ctx bounds the wait: when ctx is done first, Await cancels the call as
+	// Cancel does and returns ctx.Err(); if the response arrived first, Await
+	// returns the response. Await may be called more than once and returns the
+	// same outcome each time.
+	Await(ctx context.Context, result any) error
+
+	// Cancel abandons the call. If its response has not arrived and the
+	// connection has not ended, Cancel drops the pending call so that a later
+	// response is discarded, makes Await return [context.Canceled], and reports
+	// true; it reports true at most once per call. Otherwise it changes
+	// nothing and reports false, and Await returns the outcome already fixed.
+	Cancel() bool
+
+	// OnCancel registers notify to run once, with the call's id, when the call
+	// is cancelled while its response has not arrived: by Cancel or by the
+	// context given to Await. It runs on the cancelling goroutine and must not
+	// block. Register it before the Pending is shared; a later registration
+	// replaces the earlier one.
+	OnCancel(notify func(id ID))
+}
+
+// callTable is the owner of a sent call's registration: the connection (or
+// client) whose outgoing call slots hold its waiter.
+type callTable interface {
+	// retireCall removes id from the table, reporting whether this call
+	// performed the removal and so owns the outcome.
+	retireCall(id ID) bool
+}
+
+// pendingCall is the [Pending] of every sent call: [Conn.Send]'s, and
+// [PipelineClient.Send]'s.
+type pendingCall struct {
+	table    callTable
+	codec    Codec
+	id       ID
+	w        waiter
+	mu       sync.Mutex
+	onCancel func(ID)
+}
+
+// ID implements [Pending].
+func (p *pendingCall) ID() ID { return p.id }
+
+// Done implements [Pending].
+func (p *pendingCall) Done() <-chan struct{} { return p.w.done }
+
+// Await implements [Pending].
+func (p *pendingCall) Await(ctx context.Context, result any) error {
+	select {
+	case <-p.w.done:
+	case <-ctx.Done():
+		if !p.cancel(ctx.Err()) {
+			// The response or the connection's end fixed the outcome first.
+			<-p.w.done
+		}
+	}
+	return p.outcome(result)
+}
+
+// Cancel implements [Pending].
+func (p *pendingCall) Cancel() bool { return p.cancel(context.Canceled) }
+
+// cancel retires the call with cause as its outcome if it is still awaiting a
+// response, reporting whether it did. The lock-guarded removal makes it the
+// single writer of the outcome when it wins.
+func (p *pendingCall) cancel(cause error) bool {
+	if !p.table.retireCall(p.id) {
+		return false
+	}
+	p.w.err = cause
+	close(p.w.done)
+	p.mu.Lock()
+	notify := p.onCancel
+	p.mu.Unlock()
+	if notify != nil {
+		notify(p.id)
+	}
+	return true
+}
+
+// OnCancel implements [Pending].
+func (p *pendingCall) OnCancel(notify func(id ID)) {
+	p.mu.Lock()
+	p.onCancel = notify
+	p.mu.Unlock()
+}
+
+// outcome decodes the fixed outcome into result.
+func (p *pendingCall) outcome(result any) error {
+	w := &p.w
+	if w.err != nil {
+		return w.err
+	}
+	data := w.raw
+	if resp := w.response; resp != nil {
+		if resp.err != nil {
+			return resp.err
+		}
+		data = resp.result
+	}
+	// The result bytes are the call's own copy, made once when the response
+	// was read, so a raw destination takes them as they are instead of being
+	// copied again. Only the shared null literal is copied.
+	if dst, ok := result.(*RawMessage); ok && len(data) > 0 && &data[0] != &nullResult[0] {
+		*dst = data
+		return nil
+	}
+	if err := unmarshalResult(p.codec, data, result); err != nil {
+		return fmt.Errorf("jsonrpc2: unmarshaling result: %w", err)
+	}
+	return nil
 }
 
 // Notify implements [Conn].
@@ -587,20 +759,34 @@ func (c *conn) write(ctx context.Context, msg Message) error {
 	})
 }
 
-// afterWrite records a broken-writer error in the in-flight state. A failure
-// that cannot be attributed to context cancellation means the writer is broken;
-// since responses for incoming calls can no longer be delivered, those calls are
-// canceled so the connection can drain toward idle.
+// afterWrite ends the connection on a failed write. A send refused before its
+// frame reached the transport (its context done) wrote nothing and leaves the
+// connection intact; any other failure means the transport is broken and the
+// frame boundary may be lost, so the connection ends: calls awaiting a
+// response return err and running handlers are cancelled.
 func (c *conn) afterWrite(ctx context.Context, err error) {
-	if err == nil || ctx.Err() != nil {
+	if err == nil {
 		return
 	}
+	if ctx.Err() != nil && (errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)) {
+		return
+	}
+	c.terminate(err)
+}
+
+// terminate ends the connection on a failure: it records err as the
+// connection's terminating error (the first one wins), ends every call awaiting
+// a response with err, cancels every running handler, and closes the stream so
+// the read goroutine unwinds.
+func (c *conn) terminate(err error) {
 	c.updateInFlight(func(s *inFlightState) {
-		if s.writeErr == nil {
-			s.writeErr = err
-			for _, r := range s.incomingByID {
-				r.cancel()
-			}
+		if s.failErr == nil {
+			s.failErr = err
+		}
+		s.endWork(err)
+		if s.closer != nil {
+			s.closeErr = s.closer.Close()
+			s.closer = nil
 		}
 	})
 }
@@ -608,8 +794,15 @@ func (c *conn) afterWrite(ctx context.Context, err error) {
 // Go implements [Conn].
 func (c *conn) Go(ctx context.Context, handler Handler) {
 	c.handler = handler
+	if c.observe != nil {
+		ctx = context.WithValue(ctx, observerKey{}, c.observe)
+	}
 	c.updateInFlight(func(s *inFlightState) {
 		s.reading = true
+		// Cancelling ctx ends the connection as Close does, even while the read
+		// loop is blocked in a read that only closing the transport can end.
+		// The watch is dropped once the connection has terminated.
+		s.stopWatch = context.AfterFunc(ctx, c.shutdown)
 	})
 	go c.readIncoming(ctx)
 }
@@ -637,6 +830,12 @@ func (c *conn) readIncoming(ctx context.Context) {
 		if err != nil {
 			break
 		}
+		if next.invalid != nil {
+			// A well-framed body that is not one JSON-RPC message is answered
+			// with a null-id error and skipped; the frame boundary is intact.
+			c.writeInvalid(ctx, nil, next.invalid)
+			continue
+		}
 		if next.resp != nil {
 			c.deliverResponse(next.resp)
 			continue
@@ -660,40 +859,39 @@ func (c *conn) readIncoming(ctx context.Context) {
 		s.reading = false
 		s.readErr = err
 		// With the reader stopped, outstanding outgoing calls can never be
-		// answered; retire them with the terminating error.
-		s.outgoingCalls.Drain(func(id ID, w *waiter) {
-			w.deliver(&Response{id: id, err: err})
-		})
+		// answered and no answer can be written usefully: end the calls with the
+		// terminating error and cancel the running handlers.
+		s.endWork(err)
 	})
 }
 
-// deliver signals the waiter with resp. The ready channel has capacity one and
-// the waiter is delivered to exactly once (guarded by the outgoing call slots),
-// so the send never blocks.
+// deliver fixes the waiter's outcome as resp. The waiter is delivered to
+// exactly once, guarded by the outgoing call slots.
 func (w *waiter) deliver(resp *Response) {
 	w.response = resp
-	w.ready <- struct{}{}
+	w.signal()
 }
 
-// deliverResult unmarshals a borrowed-frame result directly into the caller's
-// destination before the next read can invalidate result. It is used only after
-// the response has been removed from outgoingCalls, so the waiter is delivered
-// exactly once and can safely carry the outcome back to Call.
-func (w *waiter) deliverResult(codec Codec, result RawMessage, respErr error) {
+// signal publishes the outcome already stored in w. The waiter is signalled
+// exactly once, by whichever goroutine removed it from the outgoing call slots.
+func (w *waiter) signal() { close(w.done) }
+
+// deliverResult copies a borrowed-frame result out of the frame before the
+// next read can invalidate it, and fixes it as the waiter's outcome. It is used
+// only after the response has been removed from outgoingCalls, so the waiter is
+// delivered exactly once. Decoding into the caller's value happens on the
+// awaiting goroutine, off the read loop.
+func (w *waiter) deliverResult(result RawMessage, respErr error) {
 	if respErr != nil {
 		w.err = respErr
-		w.ready <- struct{}{}
-		return
+	} else if isNullLiteral(result) {
+		// A null result needs no copy: the shared literal is only ever read,
+		// and a raw destination receives its own copy when the caller decodes.
+		w.raw = nullResult
+	} else {
+		w.raw = cloneBytes(result)
 	}
-	if w.result != nil {
-		if err := unmarshalResult(codec, result, w.result); err != nil {
-			w.err = fmt.Errorf("jsonrpc2: unmarshaling result: %w", err)
-			w.ready <- struct{}{}
-			return
-		}
-	}
-	w.resultReady = true
-	w.ready <- struct{}{}
+	w.signal()
 }
 
 // deliverResponse routes an incoming response to its waiting call. The lookup
@@ -720,7 +918,7 @@ func (c *conn) deliverNumberResponse(idNum int64, result RawMessage, respErr err
 		w, _ = s.outgoingCalls.Take(id)
 	})
 	if w != nil {
-		w.deliverResult(c.codec, result, respErr)
+		w.deliverResult(result, respErr)
 	}
 	// An unmatched response (no pending call) is dropped: it answers a call that
 	// was already canceled or never made.
@@ -728,11 +926,29 @@ func (c *conn) deliverNumberResponse(idNum int64, result RawMessage, respErr err
 
 // Close implements [Conn].
 func (c *conn) Close() error {
-	c.updateInFlight(func(s *inFlightState) {
-		s.connClosing = true
-	})
+	c.shutdown()
 	<-c.done
 	return c.closeError()
+}
+
+// shutdown ends the connection without waiting for it to terminate: it is
+// Close's work, run by Close and when the context given to Go is cancelled.
+func (c *conn) shutdown() {
+	c.updateInFlight(func(s *inFlightState) {
+		s.connClosing = true
+		// Ending the connection is the caller's choice: waiting on a wedged peer
+		// serves nothing, so calls awaiting a response end now, handlers are
+		// asked to stop, and the stream closes at once. Closing it unblocks a
+		// Read or Write stuck in the transport (a peer that stopped reading or
+		// writing), so the read loop ends and a handler whose answer is stuck
+		// completes; termination then waits only for handlers to honour their
+		// context.
+		s.endWork(ErrClientClosing)
+		if s.closer != nil {
+			s.closeErr = s.closer.Close()
+			s.closer = nil
+		}
+	})
 }
 
 // closeError reports the stream's close error under the state lock.
@@ -763,8 +979,8 @@ func (c *conn) Err() error {
 	var err error
 	c.updateInFlight(func(s *inFlightState) {
 		switch {
-		case s.writeErr != nil:
-			err = s.writeErr
+		case s.failErr != nil:
+			err = s.failErr
 		case s.readErr != nil && !errors.Is(s.readErr, io.EOF):
 			err = s.readErr
 		default:

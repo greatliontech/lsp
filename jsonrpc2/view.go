@@ -237,7 +237,7 @@ func parseOneRequestView(data []byte, batch bool) ParsedMessageView {
 	if !ok || skipSpace(data, end) != len(data) {
 		return ParsedMessageView{Err: ErrParse, Batch: batch}
 	}
-	if !f.hasMethod {
+	if !f.hasMethod || f.hasResult || f.hasError {
 		return ParsedMessageView{Err: ErrInvalidRequest, Batch: batch}
 	}
 	view, err := f.toRequestView()

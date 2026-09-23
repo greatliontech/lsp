@@ -14,7 +14,7 @@ import (
 
 // The tests in this file pin the non-blocking robustness contracts:
 //
-//   - a handler panic cannot leak the in-flight counter / incomingByID entry and
+//   - a handler panic cannot leak the request's registration and
 //     deadlock a later Close, and the panicking call receives an internal-error
 //     response rather than hanging the caller;
 //   - a handler that returns the zero values for a call yields a deterministic
@@ -51,7 +51,7 @@ func TestHandlerPanicDoesNotLeak(t *testing.T) {
 	}
 
 	// Close must not deadlock: the panicking handler's cleanup must have
-	// decremented the in-flight counter and dropped the incomingByID entry.
+	// dropped the request's registration.
 	closed := make(chan struct{})
 	go func() {
 		_ = server.Close()
@@ -180,9 +180,8 @@ func TestGoContextCancelIsCleanClose(t *testing.T) {
 	client.Go(parent, MethodNotFoundHandler)
 	server.Go(goCtx, MethodNotFoundHandler)
 
-	// Cancel the server's read-loop context; the read loop stops at the next frame
-	// boundary. There is no in-flight frame, so the cancellation is observed and
-	// the connection drains to done.
+	// Cancel the server's read-loop context: the connection ends as Close does,
+	// closing the transport under the read loop blocked waiting on the peer.
 	cancel()
 
 	select {

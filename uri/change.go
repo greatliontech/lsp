@@ -47,12 +47,10 @@ func (u URI) MarshalText() ([]byte, error) {
 	return []byte(u.String()), nil
 }
 
-// UnmarshalText parses text as a URI using non-strict vscode-uri semantics.
+// UnmarshalText stores [Canonicalize] of text. It never returns an error, so
+// decoding a JSON document never fails on one URI the package cannot
+// canonicalise.
 func (u *URI) UnmarshalText(text []byte) error {
-	v, err := Parse(string(text))
-	if err != nil {
-		return err
-	}
-	*u = v
+	*u = Canonicalize(string(text))
 	return nil
 }

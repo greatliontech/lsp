@@ -13,7 +13,10 @@
 //
 // The RPC layer ([NewServer], [NewClient], the [Server] and [Client] interfaces,
 // and their dispatchers) runs over github.com/greatliontech/lsp/jsonrpc2, with union-aware payload
-// marshaling supplied through a jsonrpc2.Codec.
+// marshaling supplied by [Codec], a public value any connection can install.
+// The constructors take the inbound handler chain ([WithHandlerChain]) and an
+// error observer ([WithErrorObserver]); a call can be made in two steps with
+// [Send] and the returned call's Await.
 //
 // Generated URI and URI fields use github.com/greatliontech/lsp/uri.URI directly. The local
 // [URI] type remains as a package-local compatibility and sealed-union bridge

@@ -5,6 +5,7 @@ package jsonrpc2
 
 import (
 	"context"
+	stdjson "encoding/json"
 	"sync"
 )
 
@@ -25,27 +26,24 @@ type frameStream interface {
 	WriteFrame(ctx context.Context, data []byte) (int64, error)
 }
 
-// maxConnDirectUnmarshalResult bounds the Conn response fast path that
-// unmarshals a borrowed result on the read goroutine. Larger results fall back
-// to DecodeMessage so expensive payload decoding remains on the caller's
-// goroutine and cannot head-of-line block unrelated incoming frames.
-const maxConnDirectUnmarshalResult = 64 << 10
-
 type nextRead struct {
-	req   RequestMessage
-	msgs  []RequestMessage
-	resp  *Response
-	batch bool
-	hasRV bool
+	req     RequestMessage
+	msgs    []RequestMessage
+	resp    *Response
+	invalid *Error
+	batch   bool
+	hasRV   bool
 }
 
-// readNext reads the next frame and classifies it. On success exactly one of
-// req, msgs, resp, or hasRV is set: resp for a single response, req for a
-// single request on the v1 interface path, hasRV (filling *rv) for a single
-// request scanned into the caller's concrete value on the direct-return path,
-// and msgs for a batch of one or more requests with batch=true. A batch frame
-// containing only malformed entries still yields the slice so the dispatcher
-// can answer with error responses.
+// readNext reads the next frame and classifies it. On success at most one of
+// req, msgs, resp, invalid, or hasRV is set: resp for a single response, req
+// for a single request on the v1 interface path, hasRV (filling *rv) for a
+// single request scanned into the caller's concrete value on the direct-return
+// path, msgs for a batch of one or more members with batch=true, and invalid
+// for a well-framed body that is not one JSON-RPC message (answered with a
+// null-id error). None is set for a response already delivered on the scan
+// path. A batch frame containing only malformed entries still yields the slice
+// so the dispatcher can answer with error responses.
 //
 // When the stream does not support raw frames, readNext falls back to the
 // single-message [Stream.Read] and never reports a batch.
@@ -92,7 +90,8 @@ func (c *conn) classifyFrame(frame []byte, rv *Request) (nextRead, error) {
 func (c *conn) classifyBatchFrame(frame []byte) (nextRead, error) {
 	reqs, isBatch, err := parseBatch(frame)
 	if err != nil {
-		return nextRead{batch: true}, err
+		// The array itself is malformed: answer it as one malformed body.
+		return nextRead{invalid: malformedBody(frame)}, nil
 	}
 	// An empty array is answered with a single (unbracketed) error response, so
 	// it is routed through the non-batch path with a single synthetic member.
@@ -128,7 +127,7 @@ func (c *conn) deliverScannedNumberFields(f *fields) bool {
 		return false
 	}
 	id, ok := decodeID(f.id)
-	if !ok || !id.IsNumber() || len(f.result) > maxConnDirectUnmarshalResult {
+	if !ok || !id.IsNumber() {
 		return false
 	}
 	c.deliverNumberResponse(id.num, f.result, nil)
@@ -138,12 +137,25 @@ func (c *conn) deliverScannedNumberFields(f *fields) bool {
 func decodeFrameMessage(frame []byte) (nextRead, error) {
 	msg, err := DecodeMessage(frame)
 	if err != nil {
-		return nextRead{}, err
+		// The frame boundary is intact, so a body that is not one JSON-RPC
+		// message is answered and skipped rather than ending the connection. It
+		// resolves no pending call, even when it names an id.
+		return nextRead{invalid: malformedBody(frame)}, nil
 	}
 	if r, isResp := msg.(*Response); isResp {
 		return nextRead{resp: r}, nil
 	}
 	return nextRead{req: msg.(RequestMessage)}, nil
+}
+
+// malformedBody classifies a well-framed body that is not one JSON-RPC message:
+// [ErrParse] when it is not JSON (or has trailing content), [ErrInvalidRequest]
+// when it is JSON but not a request, a notification or a response.
+func malformedBody(body []byte) *Error {
+	if !stdjson.Valid(body) {
+		return ErrParse
+	}
+	return ErrInvalidRequest
 }
 
 func scanValidObject(frame []byte, f *fields) bool {
@@ -202,6 +214,12 @@ func (c *conn) dispatchBatch(ctx context.Context, msgs []RequestMessage) {
 	}
 
 	for _, req := range msgs {
+		if r, ok := req.(*batchReply); ok {
+			// A response inside a batch resolves its call as a single response
+			// would; it is never answered.
+			c.deliverResponse(r.resp)
+			continue
+		}
 		c.handleBatchMember(ctx, req, bc)
 	}
 
@@ -277,7 +295,12 @@ func parseBatch(frame []byte) (reqs []RequestMessage, isBatch bool, err error) {
 	}
 
 	out := make([]RequestMessage, 0, len(parsed))
-	for _, pm := range parsed {
+	spans, _ := scanArrayElements(frame, skipSpace(frame, 0))
+	for i, pm := range parsed {
+		if resp := batchResponse(spans[i]); resp != nil {
+			out = append(out, &batchReply{resp: resp})
+			continue
+		}
 		if pm.Err != nil {
 			out = append(out, invalidBatchMember(pm.Err))
 			continue
@@ -286,6 +309,37 @@ func parseBatch(frame []byte) (reqs []RequestMessage, isBatch bool, err error) {
 	}
 	return out, true, nil
 }
+
+// batchResponse decodes span as a response object, or returns nil when span is
+// not one. A response member is delivered to its pending call rather than
+// dispatched.
+func batchResponse(span []byte) *Response {
+	var f fields
+	end, ok := scanObject(span, &f)
+	if !ok || skipSpace(span, end) != len(span) || f.hasMethod {
+		return nil
+	}
+	msg, err := f.toResponse()
+	if err != nil {
+		return nil
+	}
+	return msg.(*Response)
+}
+
+// batchReply is a synthetic [RequestMessage] standing in for a response member
+// of an incoming batch. It is delivered to the call it answers and contributes
+// nothing to the batch's answer array.
+type batchReply struct {
+	resp *Response
+}
+
+func (*batchReply) Method() string { return "" }
+
+func (*batchReply) Params() RawMessage { return nil }
+
+func (*batchReply) jsonrpc2Message() {}
+
+func (*batchReply) jsonrpc2Request() {}
 
 // invalidBatchMember builds a placeholder call that carries no real id and is
 // answered with err. It lets a malformed batch member flow through the normal

@@ -1,7 +1,7 @@
 # genlsp testdata
 
 These files are the upstream LSP meta-model and its JSON Schema. The `genlsp`
-generator lowers `metaModel.json` into the `go.lsp.dev/protocol/lsp` package.
+generator lowers `metaModel.json` into the `github.com/greatliontech/lsp/protocol` package.
 
 ## Provenance
 
@@ -24,4 +24,5 @@ generator lowers `metaModel.json` into the `go.lsp.dev/protocol/lsp` package.
 ## Refreshing
 
 Re-download both files from the URLs above (pin to a tag or commit SHA when
-reproducibility matters), then run `make generate` from the repository root.
+reproducibility matters), then regenerate: `go generate ./protocol` from the repository root, or
+`make generate/offline` from `protocol/` to use the refreshed files.

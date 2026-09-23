@@ -671,6 +671,39 @@ func (g *Generator) renderUnion(b *strings.Builder, u *unionDecl) {
 	g.renderUnionDecoder(b, u)
 }
 
+// unionShape describes a union by its arms, in meta-model terms: scalar arms by
+// their base type name (integer, string, ...), other arms by type name, joined
+// with "|".
+func unionShape(u *unionDecl) string {
+	names := make([]string, len(u.Members))
+	for i, m := range u.Members {
+		names[i] = armName(m.GoType)
+	}
+	return strings.Join(names, "|")
+}
+
+// scalarArmNames maps the scalar wrapper arms to their meta-model base names.
+var scalarArmNames = map[string]string{
+	"String":   "string",
+	"Integer":  "integer",
+	"Uinteger": "uinteger",
+	"Decimal":  "decimal",
+	"Boolean":  "boolean",
+}
+
+// armName names one union arm in meta-model terms; a named slice arm
+// (LocationSlice) is its element's array (Location[]).
+func armName(goType string) string {
+	t := strings.TrimPrefix(goType, "*")
+	if elem, ok := strings.CutSuffix(t, "Slice"); ok && elem != "" {
+		return armName(elem) + "[]"
+	}
+	if n, ok := scalarArmNames[t]; ok {
+		return n
+	}
+	return t
+}
+
 func memberGoTypes(members []*unionMember) []string {
 	out := make([]string, len(members))
 	for i, m := range members {
@@ -726,7 +759,10 @@ func (g *Generator) renderUnionDecoder(b *strings.Builder, u *unionDecl) {
 		}
 	}
 	b.WriteString("\t}\n")
-	fmt.Fprintf(b, "\treturn fmt.Errorf(\"cannot unmarshal %%s into %s\", raw)\n", u.Name)
+	// The error names the union's shape, not its Go type: structurally equal
+	// unions share one Go type (Diagnostic.code decodes as ProgressToken), so the
+	// Go name would point at an unrelated meta-model type.
+	fmt.Fprintf(b, "\treturn fmt.Errorf(\"cannot unmarshal %%s into %s\", raw)\n", unionShape(u))
 	b.WriteString("}\n\n")
 }
 

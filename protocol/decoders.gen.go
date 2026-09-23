@@ -523,7 +523,7 @@ func (x *CallHierarchyIncomingCallsParams) unmarshalLSP(raw []byte, i int) (int,
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("CallHierarchyIncomingCallsParams.workDoneToken", err)
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
@@ -532,7 +532,7 @@ func (x *CallHierarchyIncomingCallsParams) unmarshalLSP(raw []byte, i int) (int,
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.PartialResultToken); err != nil {
-				return i, err
+				return i, dvFieldError("CallHierarchyIncomingCallsParams.partialResultToken", err)
 			}
 			i = n
 		case keyEquals(key, `item`):
@@ -857,7 +857,7 @@ func (x *CallHierarchyOutgoingCallsParams) unmarshalLSP(raw []byte, i int) (int,
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("CallHierarchyOutgoingCallsParams.workDoneToken", err)
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
@@ -866,7 +866,7 @@ func (x *CallHierarchyOutgoingCallsParams) unmarshalLSP(raw []byte, i int) (int,
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.PartialResultToken); err != nil {
-				return i, err
+				return i, dvFieldError("CallHierarchyOutgoingCallsParams.partialResultToken", err)
 			}
 			i = n
 		case keyEquals(key, `item`):
@@ -948,7 +948,7 @@ func (x *CallHierarchyPrepareParams) unmarshalLSP(raw []byte, i int) (int, error
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("CallHierarchyPrepareParams.workDoneToken", err)
 			}
 			i = n
 		default:
@@ -1106,7 +1106,7 @@ func (x *CancelParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.ID); err != nil {
-				return i, err
+				return i, dvFieldError("CancelParams.id", err)
 			}
 			i = n
 		default:
@@ -2467,7 +2467,7 @@ func (x *ClientSemanticTokensRequestOptions) unmarshalLSP(raw []byte, i int) (in
 				return n, err
 			}
 			if err := unmarshalClientSemanticTokensRequestOptionsRangeValue(val, &x.Range); err != nil {
-				return i, err
+				return i, dvFieldError("ClientSemanticTokensRequestOptions.range", err)
 			}
 			i = n
 		case keyEquals(key, `full`):
@@ -2476,7 +2476,7 @@ func (x *ClientSemanticTokensRequestOptions) unmarshalLSP(raw []byte, i int) (in
 				return n, err
 			}
 			if err := unmarshalClientSemanticTokensRequestOptionsFullValue(val, &x.Full); err != nil {
-				return i, err
+				return i, dvFieldError("ClientSemanticTokensRequestOptions.full", err)
 			}
 			i = n
 		default:
@@ -3579,7 +3579,7 @@ func (x *CodeActionParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("CodeActionParams.workDoneToken", err)
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
@@ -3588,7 +3588,7 @@ func (x *CodeActionParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.PartialResultToken); err != nil {
-				return i, err
+				return i, dvFieldError("CodeActionParams.partialResultToken", err)
 			}
 			i = n
 		case keyEquals(key, `textDocument`):
@@ -4137,7 +4137,7 @@ func (x *CodeLensParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("CodeLensParams.workDoneToken", err)
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
@@ -4146,7 +4146,7 @@ func (x *CodeLensParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.PartialResultToken); err != nil {
-				return i, err
+				return i, dvFieldError("CodeLensParams.partialResultToken", err)
 			}
 			i = n
 		case keyEquals(key, `textDocument`):
@@ -4605,7 +4605,7 @@ func (x *ColorPresentationParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("ColorPresentationParams.workDoneToken", err)
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
@@ -4614,7 +4614,7 @@ func (x *ColorPresentationParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.PartialResultToken); err != nil {
-				return i, err
+				return i, dvFieldError("ColorPresentationParams.partialResultToken", err)
 			}
 			i = n
 		case keyEquals(key, `textDocument`):
@@ -5047,7 +5047,7 @@ func (x *CompletionItem) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalInlayHintTooltipValue(val, &x.Documentation); err != nil {
-				return i, err
+				return i, dvFieldError("CompletionItem.documentation", err)
 			}
 			i = n
 		case keyEquals(key, `deprecated`):
@@ -5130,7 +5130,7 @@ func (x *CompletionItem) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalCompletionItemTextEditValue(val, &x.TextEdit); err != nil {
-				return i, err
+				return i, dvFieldError("CompletionItem.textEdit", err)
 			}
 			i = n
 		case keyEquals(key, `textEditText`):
@@ -5309,7 +5309,7 @@ func (x *CompletionItemDefaults) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalCompletionItemDefaultsEditRangeValue(val, &x.EditRange); err != nil {
-				return i, err
+				return i, dvFieldError("CompletionItemDefaults.editRange", err)
 			}
 			i = n
 		case keyEquals(key, `insertTextFormat`):
@@ -5840,7 +5840,7 @@ func (x *CompletionParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("CompletionParams.workDoneToken", err)
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
@@ -5849,7 +5849,7 @@ func (x *CompletionParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.PartialResultToken); err != nil {
-				return i, err
+				return i, dvFieldError("CompletionParams.partialResultToken", err)
 			}
 			i = n
 		case keyEquals(key, `context`):
@@ -6592,7 +6592,7 @@ func (x *DeclarationParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("DeclarationParams.workDoneToken", err)
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
@@ -6601,7 +6601,7 @@ func (x *DeclarationParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.PartialResultToken); err != nil {
-				return i, err
+				return i, dvFieldError("DeclarationParams.partialResultToken", err)
 			}
 			i = n
 		default:
@@ -6926,7 +6926,7 @@ func (x *DefinitionParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("DefinitionParams.workDoneToken", err)
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
@@ -6935,7 +6935,7 @@ func (x *DefinitionParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.PartialResultToken); err != nil {
-				return i, err
+				return i, dvFieldError("DefinitionParams.partialResultToken", err)
 			}
 			i = n
 		default:
@@ -7328,7 +7328,7 @@ func (x *Diagnostic) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.Code); err != nil {
-				return i, err
+				return i, dvFieldError("Diagnostic.code", err)
 			}
 			i = n
 		case keyEquals(key, `codeDescription`):
@@ -7355,7 +7355,7 @@ func (x *Diagnostic) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalInlayHintTooltipValue(val, &x.Message); err != nil {
-				return i, err
+				return i, dvFieldError("Diagnostic.message", err)
 			}
 			i = n
 		case keyEquals(key, `tags`):
@@ -8250,7 +8250,7 @@ func (x *DidChangeConfigurationRegistrationOptions) unmarshalLSP(raw []byte, i i
 				return n, err
 			}
 			if err := unmarshalDidChangeConfigurationRegistrationOptionsSectionValue(val, &x.Section); err != nil {
-				return i, err
+				return i, dvFieldError("DidChangeConfigurationRegistrationOptions.section", err)
 			}
 			i = n
 		default:
@@ -9254,7 +9254,7 @@ func (x *DocumentColorParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("DocumentColorParams.workDoneToken", err)
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
@@ -9263,7 +9263,7 @@ func (x *DocumentColorParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.PartialResultToken); err != nil {
-				return i, err
+				return i, dvFieldError("DocumentColorParams.partialResultToken", err)
 			}
 			i = n
 		case keyEquals(key, `textDocument`):
@@ -9427,7 +9427,7 @@ func (x *DocumentDiagnosticParams) unmarshalLSP(raw []byte, i int) (int, error) 
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("DocumentDiagnosticParams.workDoneToken", err)
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
@@ -9436,7 +9436,7 @@ func (x *DocumentDiagnosticParams) unmarshalLSP(raw []byte, i int) (int, error) 
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.PartialResultToken); err != nil {
-				return i, err
+				return i, dvFieldError("DocumentDiagnosticParams.partialResultToken", err)
 			}
 			i = n
 		case keyEquals(key, `textDocument`):
@@ -9740,7 +9740,7 @@ func (x *DocumentFormattingParams) unmarshalLSP(raw []byte, i int) (int, error) 
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("DocumentFormattingParams.workDoneToken", err)
 			}
 			i = n
 		case keyEquals(key, `textDocument`):
@@ -10115,7 +10115,7 @@ func (x *DocumentHighlightParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("DocumentHighlightParams.workDoneToken", err)
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
@@ -10124,7 +10124,7 @@ func (x *DocumentHighlightParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.PartialResultToken); err != nil {
-				return i, err
+				return i, dvFieldError("DocumentHighlightParams.partialResultToken", err)
 			}
 			i = n
 		default:
@@ -10535,7 +10535,7 @@ func (x *DocumentLinkParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("DocumentLinkParams.workDoneToken", err)
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
@@ -10544,7 +10544,7 @@ func (x *DocumentLinkParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.PartialResultToken); err != nil {
-				return i, err
+				return i, dvFieldError("DocumentLinkParams.partialResultToken", err)
 			}
 			i = n
 		case keyEquals(key, `textDocument`):
@@ -11175,7 +11175,7 @@ func (x *DocumentRangeFormattingParams) unmarshalLSP(raw []byte, i int) (int, er
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("DocumentRangeFormattingParams.workDoneToken", err)
 			}
 			i = n
 		case keyEquals(key, `textDocument`):
@@ -11351,7 +11351,7 @@ func (x *DocumentRangesFormattingParams) unmarshalLSP(raw []byte, i int) (int, e
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("DocumentRangesFormattingParams.workDoneToken", err)
 			}
 			i = n
 		case keyEquals(key, `textDocument`):
@@ -11764,7 +11764,7 @@ func (x *DocumentSymbolParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("DocumentSymbolParams.workDoneToken", err)
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
@@ -11773,7 +11773,7 @@ func (x *DocumentSymbolParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.PartialResultToken); err != nil {
-				return i, err
+				return i, dvFieldError("DocumentSymbolParams.partialResultToken", err)
 			}
 			i = n
 		case keyEquals(key, `textDocument`):
@@ -12151,7 +12151,7 @@ func (x *ExecuteCommandParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("ExecuteCommandParams.workDoneToken", err)
 			}
 			i = n
 		case keyEquals(key, `command`):
@@ -13189,7 +13189,7 @@ func (x *FileSystemWatcher) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalGlobPatternValue(val, &x.GlobPattern); err != nil {
-				return i, err
+				return i, dvFieldError("FileSystemWatcher.globPattern", err)
 			}
 			i = n
 		case keyEquals(key, `kind`):
@@ -13579,7 +13579,7 @@ func (x *FoldingRangeParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("FoldingRangeParams.workDoneToken", err)
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
@@ -13588,7 +13588,7 @@ func (x *FoldingRangeParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.PartialResultToken); err != nil {
-				return i, err
+				return i, dvFieldError("FoldingRangeParams.partialResultToken", err)
 			}
 			i = n
 		case keyEquals(key, `textDocument`):
@@ -14100,7 +14100,7 @@ func (x *Hover) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalHoverContentsValue(val, &x.Contents); err != nil {
-				return i, err
+				return i, dvFieldError("Hover.contents", err)
 			}
 			i = n
 		case keyEquals(key, `range`):
@@ -14337,7 +14337,7 @@ func (x *HoverParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("HoverParams.workDoneToken", err)
 			}
 			i = n
 		default:
@@ -14647,7 +14647,7 @@ func (x *ImplementationParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("ImplementationParams.workDoneToken", err)
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
@@ -14656,7 +14656,7 @@ func (x *ImplementationParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.PartialResultToken); err != nil {
-				return i, err
+				return i, dvFieldError("ImplementationParams.partialResultToken", err)
 			}
 			i = n
 		default:
@@ -14876,7 +14876,7 @@ func (x *InitializeParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("InitializeParams.workDoneToken", err)
 			}
 			i = n
 		case keyEquals(key, `workspaceFolders`):
@@ -15167,7 +15167,7 @@ func (x *InlayHint) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalInlayHintLabelValue(val, &x.Label); err != nil {
-				return i, err
+				return i, dvFieldError("InlayHint.label", err)
 			}
 			i = n
 		case keyEquals(key, `kind`):
@@ -15190,7 +15190,7 @@ func (x *InlayHint) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalInlayHintTooltipValue(val, &x.Tooltip); err != nil {
-				return i, err
+				return i, dvFieldError("InlayHint.tooltip", err)
 			}
 			i = n
 		case keyEquals(key, `paddingLeft`):
@@ -15374,7 +15374,7 @@ func (x *InlayHintLabelPart) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalInlayHintTooltipValue(val, &x.Tooltip); err != nil {
-				return i, err
+				return i, dvFieldError("InlayHintLabelPart.tooltip", err)
 			}
 			i = n
 		case keyEquals(key, `location`):
@@ -15535,7 +15535,7 @@ func (x *InlayHintParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("InlayHintParams.workDoneToken", err)
 			}
 			i = n
 		case keyEquals(key, `textDocument`):
@@ -15928,7 +15928,7 @@ func (x *InlineCompletionItem) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalInlineCompletionItemInsertTextValue(val, &x.InsertText); err != nil {
-				return i, err
+				return i, dvFieldError("InlineCompletionItem.insertText", err)
 			}
 			i = n
 		case keyEquals(key, `filterText`):
@@ -16171,7 +16171,7 @@ func (x *InlineCompletionParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("InlineCompletionParams.workDoneToken", err)
 			}
 			i = n
 		case keyEquals(key, `context`):
@@ -16619,7 +16619,7 @@ func (x *InlineValueParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("InlineValueParams.workDoneToken", err)
 			}
 			i = n
 		case keyEquals(key, `textDocument`):
@@ -17242,7 +17242,7 @@ func (x *LinkedEditingRangeParams) unmarshalLSP(raw []byte, i int) (int, error) 
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("LinkedEditingRangeParams.workDoneToken", err)
 			}
 			i = n
 		default:
@@ -18360,7 +18360,7 @@ func (x *MonikerParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("MonikerParams.workDoneToken", err)
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
@@ -18369,7 +18369,7 @@ func (x *MonikerParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.PartialResultToken); err != nil {
-				return i, err
+				return i, dvFieldError("MonikerParams.partialResultToken", err)
 			}
 			i = n
 		default:
@@ -18742,7 +18742,7 @@ func (x *NotebookCellTextDocumentFilter) unmarshalLSP(raw []byte, i int) (int, e
 				return n, err
 			}
 			if err := unmarshalNotebookDocumentFilterNotebookValue(val, &x.Notebook); err != nil {
-				return i, err
+				return i, dvFieldError("NotebookCellTextDocumentFilter.notebook", err)
 			}
 			i = n
 		case keyEquals(key, `language`):
@@ -19300,7 +19300,7 @@ func (x *NotebookDocumentFilterNotebookType) unmarshalLSP(raw []byte, i int) (in
 				return n, err
 			}
 			if err := unmarshalGlobPatternValue(val, &x.Pattern); err != nil {
-				return i, err
+				return i, dvFieldError("NotebookDocumentFilterNotebookType.pattern", err)
 			}
 			i = n
 		default:
@@ -19394,7 +19394,7 @@ func (x *NotebookDocumentFilterPattern) unmarshalLSP(raw []byte, i int) (int, er
 				return n, err
 			}
 			if err := unmarshalGlobPatternValue(val, &x.Pattern); err != nil {
-				return i, err
+				return i, dvFieldError("NotebookDocumentFilterPattern.pattern", err)
 			}
 			i = n
 		default:
@@ -19480,7 +19480,7 @@ func (x *NotebookDocumentFilterScheme) unmarshalLSP(raw []byte, i int) (int, err
 				return n, err
 			}
 			if err := unmarshalGlobPatternValue(val, &x.Pattern); err != nil {
-				return i, err
+				return i, dvFieldError("NotebookDocumentFilterScheme.pattern", err)
 			}
 			i = n
 		default:
@@ -19544,7 +19544,7 @@ func (x *NotebookDocumentFilterWithCells) unmarshalLSP(raw []byte, i int) (int, 
 				return n, err
 			}
 			if err := unmarshalNotebookDocumentFilterNotebookValue(val, &x.Notebook); err != nil {
-				return i, err
+				return i, dvFieldError("NotebookDocumentFilterWithCells.notebook", err)
 			}
 			i = n
 		case keyEquals(key, `cells`):
@@ -19615,7 +19615,7 @@ func (x *NotebookDocumentFilterWithNotebook) unmarshalLSP(raw []byte, i int) (in
 				return n, err
 			}
 			if err := unmarshalNotebookDocumentFilterNotebookValue(val, &x.Notebook); err != nil {
-				return i, err
+				return i, dvFieldError("NotebookDocumentFilterWithNotebook.notebook", err)
 			}
 			i = n
 		case keyEquals(key, `cells`):
@@ -20079,7 +20079,7 @@ func (x *ParameterInformation) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalParameterInformationLabelValue(val, &x.Label); err != nil {
-				return i, err
+				return i, dvFieldError("ParameterInformation.label", err)
 			}
 			i = n
 		case keyEquals(key, `documentation`):
@@ -20088,7 +20088,7 @@ func (x *ParameterInformation) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalInlayHintTooltipValue(val, &x.Documentation); err != nil {
-				return i, err
+				return i, dvFieldError("ParameterInformation.documentation", err)
 			}
 			i = n
 		default:
@@ -20152,7 +20152,7 @@ func (x *PartialResultParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.PartialResultToken); err != nil {
-				return i, err
+				return i, dvFieldError("PartialResultParams.partialResultToken", err)
 			}
 			i = n
 		default:
@@ -20359,7 +20359,7 @@ func (x *PrepareRenameParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("PrepareRenameParams.workDoneToken", err)
 			}
 			i = n
 		default:
@@ -20560,7 +20560,7 @@ func (x *ProgressParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.Token); err != nil {
-				return i, err
+				return i, dvFieldError("ProgressParams.token", err)
 			}
 			i = n
 		case keyEquals(key, `value`):
@@ -21114,7 +21114,7 @@ func (x *ReferenceParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("ReferenceParams.workDoneToken", err)
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
@@ -21123,7 +21123,7 @@ func (x *ReferenceParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.PartialResultToken); err != nil {
-				return i, err
+				return i, dvFieldError("ReferenceParams.partialResultToken", err)
 			}
 			i = n
 		case keyEquals(key, `context`):
@@ -21658,7 +21658,7 @@ func (x *RelativePattern) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalRelativePatternBaseURIValue(val, &x.BaseURI); err != nil {
-				return i, err
+				return i, dvFieldError("RelativePattern.baseUri", err)
 			}
 			i = n
 		case keyEquals(key, `pattern`):
@@ -22177,7 +22177,7 @@ func (x *RenameParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("RenameParams.workDoneToken", err)
 			}
 			i = n
 		case keyEquals(key, `newName`):
@@ -22764,7 +22764,7 @@ func (x *SelectionRangeParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("SelectionRangeParams.workDoneToken", err)
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
@@ -22773,7 +22773,7 @@ func (x *SelectionRangeParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.PartialResultToken); err != nil {
-				return i, err
+				return i, dvFieldError("SelectionRangeParams.partialResultToken", err)
 			}
 			i = n
 		case keyEquals(key, `textDocument`):
@@ -23255,7 +23255,7 @@ func (x *SemanticTokensDeltaParams) unmarshalLSP(raw []byte, i int) (int, error)
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("SemanticTokensDeltaParams.workDoneToken", err)
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
@@ -23264,7 +23264,7 @@ func (x *SemanticTokensDeltaParams) unmarshalLSP(raw []byte, i int) (int, error)
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.PartialResultToken); err != nil {
-				return i, err
+				return i, dvFieldError("SemanticTokensDeltaParams.partialResultToken", err)
 			}
 			i = n
 		case keyEquals(key, `textDocument`):
@@ -23639,7 +23639,7 @@ func (x *SemanticTokensOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalClientSemanticTokensRequestOptionsRangeValue(val, &x.Range); err != nil {
-				return i, err
+				return i, dvFieldError("SemanticTokensOptions.range", err)
 			}
 			i = n
 		case keyEquals(key, `full`):
@@ -23648,7 +23648,7 @@ func (x *SemanticTokensOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalSemanticTokensOptionsFullValue(val, &x.Full); err != nil {
-				return i, err
+				return i, dvFieldError("SemanticTokensOptions.full", err)
 			}
 			i = n
 		default:
@@ -23767,7 +23767,7 @@ func (x *SemanticTokensParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("SemanticTokensParams.workDoneToken", err)
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
@@ -23776,7 +23776,7 @@ func (x *SemanticTokensParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.PartialResultToken); err != nil {
-				return i, err
+				return i, dvFieldError("SemanticTokensParams.partialResultToken", err)
 			}
 			i = n
 		case keyEquals(key, `textDocument`):
@@ -23908,7 +23908,7 @@ func (x *SemanticTokensRangeParams) unmarshalLSP(raw []byte, i int) (int, error)
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("SemanticTokensRangeParams.workDoneToken", err)
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
@@ -23917,7 +23917,7 @@ func (x *SemanticTokensRangeParams) unmarshalLSP(raw []byte, i int) (int, error)
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.PartialResultToken); err != nil {
-				return i, err
+				return i, dvFieldError("SemanticTokensRangeParams.partialResultToken", err)
 			}
 			i = n
 		case keyEquals(key, `textDocument`):
@@ -24023,7 +24023,7 @@ func (x *SemanticTokensRegistrationOptions) unmarshalLSP(raw []byte, i int) (int
 				return n, err
 			}
 			if err := unmarshalClientSemanticTokensRequestOptionsRangeValue(val, &x.Range); err != nil {
-				return i, err
+				return i, dvFieldError("SemanticTokensRegistrationOptions.range", err)
 			}
 			i = n
 		case keyEquals(key, `full`):
@@ -24032,7 +24032,7 @@ func (x *SemanticTokensRegistrationOptions) unmarshalLSP(raw []byte, i int) (int
 				return n, err
 			}
 			if err := unmarshalSemanticTokensOptionsFullValue(val, &x.Full); err != nil {
-				return i, err
+				return i, dvFieldError("SemanticTokensRegistrationOptions.full", err)
 			}
 			i = n
 		case keyEquals(key, `id`):
@@ -24188,7 +24188,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalTextDocumentSyncValue(val, &x.TextDocumentSync); err != nil {
-				return i, err
+				return i, dvFieldError("ServerCapabilities.textDocumentSync", err)
 			}
 			i = n
 		case keyEquals(key, `notebookDocumentSync`):
@@ -24197,7 +24197,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalNotebookDocumentSyncValue(val, &x.NotebookDocumentSync); err != nil {
-				return i, err
+				return i, dvFieldError("ServerCapabilities.notebookDocumentSync", err)
 			}
 			i = n
 		case keyEquals(key, `completionProvider`):
@@ -24220,7 +24220,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalHoverProviderValue(val, &x.HoverProvider); err != nil {
-				return i, err
+				return i, dvFieldError("ServerCapabilities.hoverProvider", err)
 			}
 			i = n
 		case keyEquals(key, `signatureHelpProvider`):
@@ -24243,7 +24243,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalDeclarationProviderValue(val, &x.DeclarationProvider); err != nil {
-				return i, err
+				return i, dvFieldError("ServerCapabilities.declarationProvider", err)
 			}
 			i = n
 		case keyEquals(key, `definitionProvider`):
@@ -24252,7 +24252,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalDefinitionProviderValue(val, &x.DefinitionProvider); err != nil {
-				return i, err
+				return i, dvFieldError("ServerCapabilities.definitionProvider", err)
 			}
 			i = n
 		case keyEquals(key, `typeDefinitionProvider`):
@@ -24261,7 +24261,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalTypeDefinitionProviderValue(val, &x.TypeDefinitionProvider); err != nil {
-				return i, err
+				return i, dvFieldError("ServerCapabilities.typeDefinitionProvider", err)
 			}
 			i = n
 		case keyEquals(key, `implementationProvider`):
@@ -24270,7 +24270,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalImplementationProviderValue(val, &x.ImplementationProvider); err != nil {
-				return i, err
+				return i, dvFieldError("ServerCapabilities.implementationProvider", err)
 			}
 			i = n
 		case keyEquals(key, `referencesProvider`):
@@ -24279,7 +24279,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalReferencesProviderValue(val, &x.ReferencesProvider); err != nil {
-				return i, err
+				return i, dvFieldError("ServerCapabilities.referencesProvider", err)
 			}
 			i = n
 		case keyEquals(key, `documentHighlightProvider`):
@@ -24288,7 +24288,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalDocumentHighlightProviderValue(val, &x.DocumentHighlightProvider); err != nil {
-				return i, err
+				return i, dvFieldError("ServerCapabilities.documentHighlightProvider", err)
 			}
 			i = n
 		case keyEquals(key, `documentSymbolProvider`):
@@ -24297,7 +24297,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalDocumentSymbolProviderValue(val, &x.DocumentSymbolProvider); err != nil {
-				return i, err
+				return i, dvFieldError("ServerCapabilities.documentSymbolProvider", err)
 			}
 			i = n
 		case keyEquals(key, `codeActionProvider`):
@@ -24306,7 +24306,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalCodeActionProviderValue(val, &x.CodeActionProvider); err != nil {
-				return i, err
+				return i, dvFieldError("ServerCapabilities.codeActionProvider", err)
 			}
 			i = n
 		case keyEquals(key, `codeLensProvider`):
@@ -24343,7 +24343,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalColorProviderValue(val, &x.ColorProvider); err != nil {
-				return i, err
+				return i, dvFieldError("ServerCapabilities.colorProvider", err)
 			}
 			i = n
 		case keyEquals(key, `workspaceSymbolProvider`):
@@ -24352,7 +24352,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalWorkspaceSymbolProviderValue(val, &x.WorkspaceSymbolProvider); err != nil {
-				return i, err
+				return i, dvFieldError("ServerCapabilities.workspaceSymbolProvider", err)
 			}
 			i = n
 		case keyEquals(key, `documentFormattingProvider`):
@@ -24361,7 +24361,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalDocumentFormattingProviderValue(val, &x.DocumentFormattingProvider); err != nil {
-				return i, err
+				return i, dvFieldError("ServerCapabilities.documentFormattingProvider", err)
 			}
 			i = n
 		case keyEquals(key, `documentRangeFormattingProvider`):
@@ -24370,7 +24370,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalDocumentRangeFormattingProviderValue(val, &x.DocumentRangeFormattingProvider); err != nil {
-				return i, err
+				return i, dvFieldError("ServerCapabilities.documentRangeFormattingProvider", err)
 			}
 			i = n
 		case keyEquals(key, `documentOnTypeFormattingProvider`):
@@ -24385,7 +24385,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalRenameProviderValue(val, &x.RenameProvider); err != nil {
-				return i, err
+				return i, dvFieldError("ServerCapabilities.renameProvider", err)
 			}
 			i = n
 		case keyEquals(key, `foldingRangeProvider`):
@@ -24394,7 +24394,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalFoldingRangeProviderValue(val, &x.FoldingRangeProvider); err != nil {
-				return i, err
+				return i, dvFieldError("ServerCapabilities.foldingRangeProvider", err)
 			}
 			i = n
 		case keyEquals(key, `selectionRangeProvider`):
@@ -24403,7 +24403,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalSelectionRangeProviderValue(val, &x.SelectionRangeProvider); err != nil {
-				return i, err
+				return i, dvFieldError("ServerCapabilities.selectionRangeProvider", err)
 			}
 			i = n
 		case keyEquals(key, `executeCommandProvider`):
@@ -24418,7 +24418,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalCallHierarchyProviderValue(val, &x.CallHierarchyProvider); err != nil {
-				return i, err
+				return i, dvFieldError("ServerCapabilities.callHierarchyProvider", err)
 			}
 			i = n
 		case keyEquals(key, `linkedEditingRangeProvider`):
@@ -24427,7 +24427,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalLinkedEditingRangeProviderValue(val, &x.LinkedEditingRangeProvider); err != nil {
-				return i, err
+				return i, dvFieldError("ServerCapabilities.linkedEditingRangeProvider", err)
 			}
 			i = n
 		case keyEquals(key, `semanticTokensProvider`):
@@ -24436,7 +24436,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalSemanticTokensProviderValue(val, &x.SemanticTokensProvider); err != nil {
-				return i, err
+				return i, dvFieldError("ServerCapabilities.semanticTokensProvider", err)
 			}
 			i = n
 		case keyEquals(key, `monikerProvider`):
@@ -24445,7 +24445,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalMonikerProviderValue(val, &x.MonikerProvider); err != nil {
-				return i, err
+				return i, dvFieldError("ServerCapabilities.monikerProvider", err)
 			}
 			i = n
 		case keyEquals(key, `typeHierarchyProvider`):
@@ -24454,7 +24454,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalTypeHierarchyProviderValue(val, &x.TypeHierarchyProvider); err != nil {
-				return i, err
+				return i, dvFieldError("ServerCapabilities.typeHierarchyProvider", err)
 			}
 			i = n
 		case keyEquals(key, `inlineValueProvider`):
@@ -24463,7 +24463,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalInlineValueProviderValue(val, &x.InlineValueProvider); err != nil {
-				return i, err
+				return i, dvFieldError("ServerCapabilities.inlineValueProvider", err)
 			}
 			i = n
 		case keyEquals(key, `inlayHintProvider`):
@@ -24472,7 +24472,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalInlayHintProviderValue(val, &x.InlayHintProvider); err != nil {
-				return i, err
+				return i, dvFieldError("ServerCapabilities.inlayHintProvider", err)
 			}
 			i = n
 		case keyEquals(key, `diagnosticProvider`):
@@ -24481,7 +24481,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalDiagnosticProviderValue(val, &x.DiagnosticProvider); err != nil {
-				return i, err
+				return i, dvFieldError("ServerCapabilities.diagnosticProvider", err)
 			}
 			i = n
 		case keyEquals(key, `inlineCompletionProvider`):
@@ -24490,7 +24490,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalInlineCompletionProviderValue(val, &x.InlineCompletionProvider); err != nil {
-				return i, err
+				return i, dvFieldError("ServerCapabilities.inlineCompletionProvider", err)
 			}
 			i = n
 		case keyEquals(key, `workspace`):
@@ -25599,7 +25599,7 @@ func (x *SignatureHelpParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("SignatureHelpParams.workDoneToken", err)
 			}
 			i = n
 		case keyEquals(key, `context`):
@@ -25769,7 +25769,7 @@ func (x *SignatureInformation) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalInlayHintTooltipValue(val, &x.Documentation); err != nil {
-				return i, err
+				return i, dvFieldError("SignatureInformation.documentation", err)
 			}
 			i = n
 		case keyEquals(key, `parameters`):
@@ -27509,7 +27509,7 @@ func (x *TextDocumentFilterLanguage) unmarshalLSP(raw []byte, i int) (int, error
 				return n, err
 			}
 			if err := unmarshalGlobPatternValue(val, &x.Pattern); err != nil {
-				return i, err
+				return i, dvFieldError("TextDocumentFilterLanguage.pattern", err)
 			}
 			i = n
 		default:
@@ -27603,7 +27603,7 @@ func (x *TextDocumentFilterPattern) unmarshalLSP(raw []byte, i int) (int, error)
 				return n, err
 			}
 			if err := unmarshalGlobPatternValue(val, &x.Pattern); err != nil {
-				return i, err
+				return i, dvFieldError("TextDocumentFilterPattern.pattern", err)
 			}
 			i = n
 		default:
@@ -27689,7 +27689,7 @@ func (x *TextDocumentFilterScheme) unmarshalLSP(raw []byte, i int) (int, error) 
 				return n, err
 			}
 			if err := unmarshalGlobPatternValue(val, &x.Pattern); err != nil {
-				return i, err
+				return i, dvFieldError("TextDocumentFilterScheme.pattern", err)
 			}
 			i = n
 		default:
@@ -28283,7 +28283,7 @@ func (x *TextDocumentSyncOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalTextDocumentSyncOptionsSaveValue(val, &x.Save); err != nil {
-				return i, err
+				return i, dvFieldError("TextDocumentSyncOptions.save", err)
 			}
 			i = n
 		default:
@@ -28582,7 +28582,7 @@ func (x *TypeDefinitionParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("TypeDefinitionParams.workDoneToken", err)
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
@@ -28591,7 +28591,7 @@ func (x *TypeDefinitionParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.PartialResultToken); err != nil {
-				return i, err
+				return i, dvFieldError("TypeDefinitionParams.partialResultToken", err)
 			}
 			i = n
 		default:
@@ -29018,7 +29018,7 @@ func (x *TypeHierarchyPrepareParams) unmarshalLSP(raw []byte, i int) (int, error
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("TypeHierarchyPrepareParams.workDoneToken", err)
 			}
 			i = n
 		default:
@@ -29176,7 +29176,7 @@ func (x *TypeHierarchySubtypesParams) unmarshalLSP(raw []byte, i int) (int, erro
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("TypeHierarchySubtypesParams.workDoneToken", err)
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
@@ -29185,7 +29185,7 @@ func (x *TypeHierarchySubtypesParams) unmarshalLSP(raw []byte, i int) (int, erro
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.PartialResultToken); err != nil {
-				return i, err
+				return i, dvFieldError("TypeHierarchySubtypesParams.partialResultToken", err)
 			}
 			i = n
 		case keyEquals(key, `item`):
@@ -29255,7 +29255,7 @@ func (x *TypeHierarchySupertypesParams) unmarshalLSP(raw []byte, i int) (int, er
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("TypeHierarchySupertypesParams.workDoneToken", err)
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
@@ -29264,7 +29264,7 @@ func (x *TypeHierarchySupertypesParams) unmarshalLSP(raw []byte, i int) (int, er
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.PartialResultToken); err != nil {
-				return i, err
+				return i, dvFieldError("TypeHierarchySupertypesParams.partialResultToken", err)
 			}
 			i = n
 		case keyEquals(key, `item`):
@@ -29952,7 +29952,7 @@ func (x *WorkDoneProgressCancelParams) unmarshalLSP(raw []byte, i int) (int, err
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.Token); err != nil {
-				return i, err
+				return i, dvFieldError("WorkDoneProgressCancelParams.token", err)
 			}
 			i = n
 		default:
@@ -30016,7 +30016,7 @@ func (x *WorkDoneProgressCreateParams) unmarshalLSP(raw []byte, i int) (int, err
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.Token); err != nil {
-				return i, err
+				return i, dvFieldError("WorkDoneProgressCreateParams.token", err)
 			}
 			i = n
 		default:
@@ -30227,7 +30227,7 @@ func (x *WorkDoneProgressParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("WorkDoneProgressParams.workDoneToken", err)
 			}
 			i = n
 		default:
@@ -30680,7 +30680,7 @@ func (x *WorkspaceDiagnosticParams) unmarshalLSP(raw []byte, i int) (int, error)
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("WorkspaceDiagnosticParams.workDoneToken", err)
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
@@ -30689,7 +30689,7 @@ func (x *WorkspaceDiagnosticParams) unmarshalLSP(raw []byte, i int) (int, error)
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.PartialResultToken); err != nil {
-				return i, err
+				return i, dvFieldError("WorkspaceDiagnosticParams.partialResultToken", err)
 			}
 			i = n
 		case keyEquals(key, `identifier`):
@@ -31416,7 +31416,7 @@ func (x *WorkspaceFoldersServerCapabilities) unmarshalLSP(raw []byte, i int) (in
 				return n, err
 			}
 			if err := unmarshalChangeNotificationsValue(val, &x.ChangeNotifications); err != nil {
-				return i, err
+				return i, dvFieldError("WorkspaceFoldersServerCapabilities.changeNotifications", err)
 			}
 			i = n
 		default:
@@ -31614,7 +31614,7 @@ func (x *WorkspaceOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalWorkspaceOptionsTextDocumentContentValue(val, &x.TextDocumentContent); err != nil {
-				return i, err
+				return i, dvFieldError("WorkspaceOptions.textDocumentContent", err)
 			}
 			i = n
 		default:
@@ -31714,7 +31714,7 @@ func (x *WorkspaceSymbol) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalWorkspaceSymbolLocationValue(val, &x.Location); err != nil {
-				return i, err
+				return i, dvFieldError("WorkspaceSymbol.location", err)
 			}
 			i = n
 		case keyEquals(key, `data`):
@@ -31966,7 +31966,7 @@ func (x *WorkspaceSymbolParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.WorkDoneToken); err != nil {
-				return i, err
+				return i, dvFieldError("WorkspaceSymbolParams.workDoneToken", err)
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
@@ -31975,7 +31975,7 @@ func (x *WorkspaceSymbolParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				return n, err
 			}
 			if err := unmarshalProgressTokenValue(val, &x.PartialResultToken); err != nil {
-				return i, err
+				return i, dvFieldError("WorkspaceSymbolParams.partialResultToken", err)
 			}
 			i = n
 		case keyEquals(key, `query`):
@@ -32235,7 +32235,7 @@ func (x *Diagnostic) unmarshalLSPWithScalarBoxes(raw []byte, i int, capN int, sc
 				return n, err
 			}
 			if err := unmarshalProgressTokenValueBoxed(val, &x.Code, scalarBoxes, capN); err != nil {
-				return i, err
+				return i, dvFieldError("Diagnostic.code", err)
 			}
 			i = n
 		case keyEquals(key, `codeDescription`):
@@ -32262,7 +32262,7 @@ func (x *Diagnostic) unmarshalLSPWithScalarBoxes(raw []byte, i int, capN int, sc
 				return n, err
 			}
 			if err := unmarshalInlayHintTooltipValueBoxed(val, &x.Message, scalarBoxes, markupBoxes, capN); err != nil {
-				return i, err
+				return i, dvFieldError("Diagnostic.message", err)
 			}
 			i = n
 		case keyEquals(key, `tags`):
@@ -32365,7 +32365,7 @@ func (x *WorkspaceSymbol) unmarshalLSPWithLocationBoxes(raw []byte, i int, capN 
 				return n, err
 			}
 			if err := unmarshalWorkspaceSymbolLocationValueBoxed(val, &x.Location, locationBoxes, locationURIOnlyBoxes, capN); err != nil {
-				return i, err
+				return i, dvFieldError("WorkspaceSymbol.location", err)
 			}
 			i = n
 		case keyEquals(key, `data`):
@@ -32466,7 +32466,7 @@ func (x *CompletionItem) unmarshalLSPWithCompletionBoxes(raw []byte, i int, capN
 				return n, err
 			}
 			if err := unmarshalInlayHintTooltipValueBoxed(val, &x.Documentation, scalarBoxes, markupBoxes, capN); err != nil {
-				return i, err
+				return i, dvFieldError("CompletionItem.documentation", err)
 			}
 			i = n
 		case keyEquals(key, `deprecated`):
@@ -32549,7 +32549,7 @@ func (x *CompletionItem) unmarshalLSPWithCompletionBoxes(raw []byte, i int, capN
 				return n, err
 			}
 			if err := unmarshalCompletionItemTextEditValueBoxed(val, &x.TextEdit, textEditBoxes, insertReplaceBoxes, capN); err != nil {
-				return i, err
+				return i, dvFieldError("CompletionItem.textEdit", err)
 			}
 			i = n
 		case keyEquals(key, `textEditText`):

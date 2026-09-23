@@ -137,18 +137,27 @@ func TestIntegrationRoundTrip(t *testing.T) {
 	}
 
 	ts.mu.Lock()
-	gotURI := ts.didOpenURI
 	gotApplied := ts.applied
 	ts.mu.Unlock()
+
+	// The default chain releases every message, so the didOpen handler carries
+	// no order relative to the hover's: wait for it rather than assume it ran.
+	var gotURI uri.URI
+	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(time.Millisecond) {
+		ts.mu.Lock()
+		gotURI = ts.didOpenURI
+		ts.mu.Unlock()
+		if gotURI != "" {
+			break
+		}
+	}
 
 	// (3) server->client reentrancy.
 	if !gotApplied {
 		t.Error("server->client applyEdit did not round-trip (Applied=false)")
 	}
 
-	// (2) notification arrival. net.Pipe preserves ordering on a single stream,
-	// and the hover request that follows it has already completed, so the
-	// notification has been dispatched by now.
+	// (2) notification arrival.
 	if gotURI != wantURI {
 		t.Errorf("didOpen URI = %q, want %q", gotURI, wantURI)
 	}

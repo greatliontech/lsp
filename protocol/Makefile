@@ -1,124 +1,20 @@
-# -----------------------------------------------------------------------------
-# global
-
 .DEFAULT_GOAL := help
 
-# -----------------------------------------------------------------------------
-# go
-
-GO_VERSION ?= $(shell grep -rh "^go " --include="go.mod" . 2>/dev/null | cut -d' ' -f2 | sort | uniq -c | sort -nr | head -1 | xargs | cut -d' ' -f2 | grep . || echo unknown)
-GO_STABLE_VERSION = $(shell curl -sSL "https://go.dev/dl/?mode=json" | jq -r '[ .[] | select(.stable == true) ][0].version' | grep -oE '[0-9]+\.[0-9]+')
-GO_BUILDTAGS = osusergo,netgo,static
-GO_LDFLAGS = -s -w
-ifeq ($(GO_OS),linux)
-GO_LDFLAGS += "-extldflags=-static"
-endif
-GO_FLAGS ?= -tags='${GO_BUILDTAGS}' -ldflags='${GO_LDFLAGS}'
-
-GOEXPERIMENT := runtimefreegc,sizespecializedmalloc,runtimesecret
-ifeq ($(findstring ${GO_STABLE_VERSION},${GO_VERSION}),)
-GOEXPERIMENT := ${GOEXPERIMENT},simd,runtimesecret,mapsplitgroup
-endif
-export GOEXPERIMENT
-
-TOOLS_BIN = ${CURDIR}/bin
-TOOLS = $(shell go list tool)
-
-GO_TEST ?= ${TOOLS_BIN}/gotestsum --
-GO_TEST_PACKAGES = $(shell go list -f='{{if or .TestGoFiles .XTestGoFiles}}{{.ImportPath}}{{end}}' ./...)
-GO_TEST_FLAGS ?= -race -count=1
-GO_TEST_FUNC ?= .
-GO_COVERAGE_JUNITFILE_DIR ?= _test_results
-GO_BENCH_FLAGS ?= -benchmem
-GO_BENCH_FUNC ?= .
-GO_LINT_FLAGS ?=
-
-# -----------------------------------------------------------------------------
-# defines
-
-define install_tool
-for t in ${TOOLS}; do \
-	if [ -n '$1' ] && [ $$(basename $${t%%/v[0-9]*}) = '$1' ]; then \
-		echo "Install $$t ..." >&2; \
-		GOBIN=${TOOLS_BIN} CGO_ENABLED=0 go install -v -mod=readonly ${GO_FLAGS} "$${t}"; \
-	fi \
-done
-endef
-
-# -----------------------------------------------------------------------------
-# target
-
-##@ test, bench, coverage
+##@ test
 
 .PHONY: test
-test: bin/gotestsum
-test:  ## Runs package test including race condition.
-	${GO_TEST} ${GO_TEST_FLAGS} -run=${GO_TEST_FUNC} $(strip ${GO_FLAGS}) ${GO_TEST_PACKAGES}
-
-.PHONY: coverage
-coverage: GO_TEST=${TOOLS_BIN}/gotestsum --junitfile=${GO_COVERAGE_JUNITFILE_DIR}/tests.$(@F).xml --
-coverage: bin/gotestsum
-coverage:  ## Takes packages test coverage.
-	@mkdir -p ${GO_COVERAGE_JUNITFILE_DIR}
-	${GO_TEST} ${GO_TEST_FLAGS} -cover -covermode=atomic -coverpkg=./... -coverprofile=coverage.out $(strip ${GO_FLAGS}) ./...
-
-
-##@ fmt, lint
-
-.PHONY: fmt
-fmt: bin/goimports-rereviser bin/gofumpt
-fmt:  ## Run goimports-rereviser and gofumpt.
-	@${TOOLS_BIN}/goimports-rereviser -project-name=go.lsp.dev/jsonrpc2 -use-cache -cache-fast-skip -format -rm-unused -set-alias -recursive .
-	@${TOOLS_BIN}/gofumpt -extra -w .
-
-.PHONY: lint
-lint: lint/golangci-lint  ## Run all linters.
-
-.PHONY: lint/golangci-lint
-lint/golangci-lint: bin/golangci-lint
-lint/golangci-lint: .golangci.yaml  ## Run golangci-lint.
-	@${TOOLS_BIN}/golangci-lint run $(strip ${GO_LINT_FLAGS}) ./...
-
+test:  ## Run the package's tests.
+	go test ./...
 
 ##@ generate
 
 .PHONY: generate
-generate:  ## Regenerate the protocol package from metaModel.json and format it.
-	go run go.lsp.dev/protocol/internal/genlsp/cmd/genlsp -input internal/genlsp/testdata/metaModel.json -output . -pkg protocol
-	go tool gofumpt -extra -w .
+generate:  ## Regenerate the protocol package from the release/protocol/3.18.0 meta-model (fetched).
+	go generate .
 
-
-##@ tools
-
-.PHONY: tools
-tools: bin/''  ## Install tools
-
-tools/%: bin/%  ## install an individual dependent tool
-
-bin/%:
-	@$(call install_tool,$*)
-
-##@ clean
-
-.PHONY: clean
-clean:  ## Cleanups binaries and extra files in the package.
-	@rm -rf *.out *.test *.prof trace.txt ${TOOLS_BIN} ${GO_COVERAGE_JUNITFILE_DIR}
-
-
-##@ miscellaneous
-
-.PHONY: todo
-TODO:  ## Print the all of (TODO|BUG|XXX|FIXME|NOTE) in packages.
-	@grep -E '(TODO|BUG|XXX|FIXME)(\(.+\):|:)' $(shell find . -type f -name '*.go' -and -not -iwholename '*vendor*')
-
-.PHONY: nolint
-nolint:  ## Print the all of //nolint:... pragma in packages.
-	@grep -E -C 3 '//nolint.+' $(shell find . -type f -name '*.go' -and -not -iwholename '*vendor*' -and -not -iwholename '*internal*')
-
-.PHONY: env/%
-env/%: ## Print the value of MAKEFILE_VARIABLE. Use `make env/GO_FLAGS` or etc.
-	@echo $($*)
-
+.PHONY: generate/offline
+generate/offline:  ## Regenerate the protocol package from the meta-model in the tree, without network access.
+	go run ./internal/genlsp/cmd/genlsp -input internal/genlsp/testdata/metaModel.json -output . -pkg protocol
 
 ##@ help
 
