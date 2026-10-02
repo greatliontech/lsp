@@ -198,7 +198,10 @@ no reply to this end's calls is delivered. *Enforced by:*
 frame at once and continues concurrently; handlers still start in wire
 order. A released handler's request (method, params) and context stay
 valid until it returns; an unreleased handler's are valid only until it
-returns and must be copied to be retained. *Enforced by:*
+returns and must be copied to be retained — a derivation that asks the
+context for nothing (`context.WithValue`, `context.WithoutCancel`)
+shares its lifetime, and reading it past the handler's return is the
+retention this rule forbids. *Enforced by:*
 `TestAsyncRunsConcurrently`, `TestDirectAsyncClonesRequest`,
 `TestAsyncDoubleCallPanics`, `TestChainRoutesCancelToReleasedRequests`.
 
@@ -268,6 +271,16 @@ with. The handler context carries the dispatcher for the peer.
 `TestChainRoutesCancelToReleasedRequests`,
 `TestDefaultChainReleasesEveryMessage`,
 `TestHandlerContextCarriesPeerDispatcher`.
+
+**INV-W.** A request's context, and every cancellation-propagating
+derivation from it, ends when the request's handler returns. A context
+that was asked for — materialized by such a derivation, a watcher, a
+select on its Done — keeps answering for that request alone
+afterwards: such a request is never recycled, so a reader of a
+returned request's context, the runtime's cancellation propagation for
+a derived context among them, never observes another request's
+context and never fails. *Enforced by:*
+`TestWatchedRequestLeavesThePool`, `TestPooledRequestFieldReset`.
 
 ## 4. Payload codec
 

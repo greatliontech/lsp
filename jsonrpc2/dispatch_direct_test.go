@@ -5,11 +5,13 @@ package jsonrpc2
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	gocmp "github.com/google/go-cmp/cmp"
 )
@@ -377,3 +379,80 @@ func TestDirectBatch(t *testing.T) {
 		})
 	}
 }
+
+// TestWatchedRequestLeavesThePool pins INV-W: a request whose context was
+// materialized — here by a derivation, as the cancel observer's and a
+// handler's own derivations do — keeps its context once its handler returned
+// and is never recycled, so a watcher reading it later observes that request's
+// cancelled context, never another request's; its body is reset all the same.
+// A request whose context nobody asked for is recycled whole.
+func TestWatchedRequestLeavesThePool(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct {
+		watched bool
+	}{
+		"success: a watched request keeps its context and leaves the pool": {watched: true},
+		"success: an unwatched request is recycled whole":                  {watched: false},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			ir := getIncomingRequest()
+			parent := context.WithValue(t.Context(), ctxKeyT{}, "live")
+			ir.parent = parent
+			ir.id = NewNumberID(7)
+			ir.isCall = true
+			ir.request = Request{id: NewNumberID(7), method: "m", params: RawMessage(`1`), isCall: true}
+			var child context.Context
+			if tc.watched {
+				var cancel context.CancelFunc
+				child, cancel = context.WithCancel(ir)
+				defer cancel()
+			}
+			// The handler returned: the request's context is cancelled, then
+			// the request recycled, as dispatch does. A pooled request is the
+			// pool's from then on and is not read here (its reset is
+			// TestPooledRequestFieldReset's); a watched one is never pooled.
+			ir.cancel()
+			if pooled := putIncomingRequest(ir); pooled == tc.watched {
+				t.Fatalf("pooled = %v, watched = %v", pooled, tc.watched)
+			}
+			if !tc.watched {
+				return
+			}
+			if !strings.Contains(ir.request.method, "POISON") && (ir.request.method != "" || ir.request.params != nil || ir.isCall || ir.id != (ID{})) {
+				t.Errorf("the body was not reset: %+v", ir.request)
+			}
+			// The watched request answers for itself still: its parent, its
+			// cancellation, its values; the derived context ended with it.
+			if ir.parent != parent || ir.realCtx == nil {
+				t.Fatalf("a watched request lost its context: parent=%v realCtx=%v", ir.parent, ir.realCtx)
+			}
+			select {
+			case <-child.Done():
+			case <-time.After(5 * time.Second):
+				t.Fatal("the derived context did not end with the handler")
+			}
+			select {
+			case <-ir.Done():
+			default:
+				t.Fatal("the watched request's Done is open after its handler returned")
+			}
+			if !errors.Is(ir.Err(), context.Canceled) || ir.Value(ctxKeyT{}) != "live" {
+				t.Fatalf("the watched request answers for another: err=%v value=%v", ir.Err(), ir.Value(ctxKeyT{}))
+			}
+			// A later derivation from it ends at once, with its cancellation.
+			late, lateCancel := context.WithCancel(ir)
+			defer lateCancel()
+			select {
+			case <-late.Done():
+			case <-time.After(5 * time.Second):
+				t.Fatal("a context derived from the returned request did not end")
+			}
+		})
+	}
+}
+
+// ctxKeyT keys a value planted on a request's parent.
+type ctxKeyT struct{}
