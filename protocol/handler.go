@@ -170,8 +170,76 @@ func replyParseError(err error) error {
 	return &paramsError{err: err}
 }
 
-// dropUndecodable turns a notification's params decode failure into a dropped
-// message reported to the error observer; every other outcome passes through.
+// typedHandler is the handler both ends dispatch through, over the end's
+// typed dispatch: a call whose context is already cancelled is answered
+// RequestCancelled and such a notification dropped (cancelledAtDispatch); a
+// notification naming a request method of the end's own direction is dropped
+// before its handler runs and reported (dropRequestMethodNotification); the
+// typed dispatch runs, a notification whose params do not decode dropped and
+// reported (dropUndecodable); a method the end's direction does not know goes
+// to the fallback. One order of the dispatch's outcomes for both ends.
+func typedHandler(dispatch func(ctx context.Context, req *jsonrpc2.Request) (result any, handled bool, err error), requests map[string]bool, fallback jsonrpc2.Handler) jsonrpc2.Handler {
+	return func(ctx context.Context, req *jsonrpc2.Request) (any, error) {
+		if ctx.Err() != nil {
+			return cancelledAtDispatch(req)
+		}
+		if dropRequestMethodNotification(ctx, req, requests) {
+			return nil, nil
+		}
+
+		result, handled, err := dispatch(ctx, req)
+		if handled || err != nil {
+			return result, dropUndecodable(ctx, req, err)
+		}
+
+		return fallback(ctx, req)
+	}
+}
+
+// ErrRequestMethodNotification is wrapped by the report of a notification
+// naming a request method, which typed dispatch drops before its handler runs
+// (INV-T): the method's handler answers, and a notification has nothing to
+// answer to.
+var ErrRequestMethodNotification = errors.New("protocol: a request method sent as a notification")
+
+// kindRequest is the meta-model's kind of a method whose handler answers.
+const kindRequest = "request"
+
+// requestMethodsOf is the set of the meta-model's request methods an end
+// receives: those of the given direction, and those of both.
+func requestMethodsOf(direction MessageDirection) map[string]bool {
+	set := map[string]bool{}
+	for _, m := range Methods {
+		if m.Kind == kindRequest && (m.Direction == direction || m.Direction == DirectionBoth) {
+			set[m.Method] = true
+		}
+	}
+	return set
+}
+
+// serverRequestMethods and clientRequestMethods are the request methods the
+// server end and the client end receive.
+var (
+	serverRequestMethods = requestMethodsOf(DirectionClientToServer)
+	clientRequestMethods = requestMethodsOf(DirectionServerToClient)
+)
+
+// dropRequestMethodNotification drops a notification that names a request
+// method among requests — the end's own direction's — reporting it to the
+// connection's error observer, and tells whether it did: the method's handler
+// would answer, and a notification cannot be answered, so the peer's message
+// is its fault, not this end's (INV-T). A request method of the other
+// direction is the fallback's, as any method the end's dispatch does not know.
+func dropRequestMethodNotification(ctx context.Context, req *jsonrpc2.Request, requests map[string]bool) bool {
+	if req.IsCall() || !requests[req.Method()] {
+		return false
+	}
+	jsonrpc2.ReportError(ctx, fmt.Errorf("%w: dropped %s", ErrRequestMethodNotification, req.Method()))
+	return true
+}
+
+// dropUndecodable turns a notification's params decode failure into a drop
+// reported to the connection's error observer; every other error passes.
 func dropUndecodable(ctx context.Context, req *jsonrpc2.Request, err error) error {
 	var pe *paramsError
 	if err != nil && !req.IsCall() && errors.As(err, &pe) {

@@ -1380,3 +1380,156 @@ func TestUnionDecodeErrorNamesMemberAndShape(t *testing.T) {
 		t.Fatal("the undecodable publish was not reported")
 	}
 }
+
+// recordingServer records whether its request method ran.
+type recordingServer struct {
+	UnimplementedServer
+	hovered chan struct{}
+}
+
+func (r *recordingServer) Hover(context.Context, *HoverParams) (*Hover, error) {
+	r.hovered <- struct{}{}
+	return nil, nil
+}
+
+// TestRequestMethodAsNotificationDropped pins INV-T's request-method clause on
+// both ends: a notification naming a request method of the end's own direction
+// is dropped before its handler runs — a handler that would record its run
+// does not — and reported to the error observer under
+// ErrRequestMethodNotification, the connection going on to answer the next
+// call; a request method of the other direction reaches the fallback as
+// before.
+func TestRequestMethodAsNotificationDropped(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct {
+		serverEnd bool
+		method    string
+		dropped   bool
+	}{
+		"success: the server end drops a hover sent as a notification":        {serverEnd: true, method: MethodTextDocumentHover, dropped: true},
+		"success: the client end drops a registration sent as a notification": {serverEnd: false, method: MethodClientRegisterCapability, dropped: true},
+		"success: the server end leaves a client request to the fallback":     {serverEnd: true, method: MethodClientRegisterCapability, dropped: false},
+		"success: the client end leaves a server request to the fallback":     {serverEnd: false, method: MethodTextDocumentHover, dropped: false},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+			defer cancel()
+			reported := make(chan error, 8)
+			fallback := make(chan string, 8)
+			near, far := net.Pipe()
+			peer := jsonrpc2.NewConn(jsonrpc2.NewStream(near), jsonrpc2.WithCodec(Codec{}))
+			peer.Go(ctx, jsonrpc2.MethodNotFoundHandler)
+			defer peer.Close()
+			// The typed handler over a fallback that records what reaches it,
+			// on a connection with an observer: the constructors' wiring, the
+			// fallback made visible.
+			recordFallback := func(_ context.Context, req *jsonrpc2.Request) (any, error) {
+				fallback <- strings.Clone(req.Method())
+				return jsonrpc2.MethodNotFoundHandler(ctx, req)
+			}
+			srv := &recordingServer{hovered: make(chan struct{}, 1)}
+			served := jsonrpc2.NewConn(jsonrpc2.NewStream(far), jsonrpc2.WithCodec(Codec{}), jsonrpc2.WithErrorObserver(func(err error) { reported <- err }))
+			if tc.serverEnd {
+				served.Go(ctx, ServerHandler(srv, recordFallback))
+			} else {
+				served.Go(ctx, ClientHandler(UnimplementedClient{}, recordFallback))
+			}
+			defer served.Close()
+
+			if err := peer.Notify(ctx, tc.method, jsonrpc2.RawMessage(`{}`)); err != nil {
+				t.Fatalf("Notify(%s): %v", tc.method, err)
+			}
+			// The connection goes on: the next call is answered; by then the
+			// notification before it was handled, in wire order.
+			var out jsonrpc2.RawMessage
+			_, err := peer.Call(ctx, "$/nothing", nil, &out)
+			var jerr *jsonrpc2.Error
+			if !errors.As(err, &jerr) || jerr.Code != jsonrpc2.MethodNotFound {
+				t.Fatalf("the call after the notification: %v", err)
+			}
+			select {
+			case <-served.Done():
+				t.Fatal("the connection ended on the notification")
+			default:
+			}
+			// What reached the fallback, in wire order: the call alone
+			// where the notification was dropped, the notification before
+			// it where the other direction's method fell through.
+			var seen []string
+			for len(fallback) > 0 {
+				seen = append(seen, <-fallback)
+			}
+			want := "$/nothing"
+			if !tc.dropped {
+				want = tc.method + " $/nothing"
+			}
+			if strings.Join(seen, " ") != want {
+				t.Fatalf("the fallback saw %q, want %q", strings.Join(seen, " "), want)
+			}
+			select {
+			case <-srv.hovered:
+				t.Fatal("the request method's handler ran for the notification")
+			default:
+			}
+			if tc.dropped {
+				select {
+				case err := <-reported:
+					if !errors.Is(err, ErrRequestMethodNotification) || !strings.Contains(err.Error(), tc.method) {
+						t.Fatalf("the report: %v", err)
+					}
+				default:
+					t.Fatal("the dropped notification was not reported")
+				}
+				return
+			}
+			select {
+			case err := <-reported:
+				t.Fatalf("the other direction's request method was reported: %v", err)
+			default:
+			}
+		})
+	}
+}
+
+// TestRequestMethodAsNotificationDroppedThroughTheConstructor pins the clause
+// on the wiring a consumer uses: NewServer with its error observer and its
+// default chain. The notification is reported and the connection answers the
+// call after it.
+func TestRequestMethodAsNotificationDroppedThroughTheConstructor(t *testing.T) {
+	t.Parallel()
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	reported := make(chan error, 8)
+	near, far := net.Pipe()
+	peer := jsonrpc2.NewConn(jsonrpc2.NewStream(near), jsonrpc2.WithCodec(Codec{}))
+	peer.Go(ctx, jsonrpc2.MethodNotFoundHandler)
+	defer peer.Close()
+	_, served, _ := NewServer(ctx, UnimplementedServer{}, jsonrpc2.NewStream(far), WithErrorObserver(func(err error) { reported <- err }))
+	defer served.Close()
+
+	if err := peer.Notify(ctx, MethodTextDocumentHover, jsonrpc2.RawMessage(`{}`)); err != nil {
+		t.Fatalf("Notify: %v", err)
+	}
+	select {
+	case err := <-reported:
+		if !errors.Is(err, ErrRequestMethodNotification) {
+			t.Fatalf("the report: %v", err)
+		}
+	case <-ctx.Done():
+		t.Fatal("the dropped notification was not reported")
+	}
+	var out jsonrpc2.RawMessage
+	_, err := peer.Call(ctx, "$/nothing", nil, &out)
+	var jerr *jsonrpc2.Error
+	if !errors.As(err, &jerr) || jerr.Code != jsonrpc2.MethodNotFound {
+		t.Fatalf("the call after the notification: %v", err)
+	}
+	select {
+	case <-served.Done():
+		t.Fatal("the connection ended on the notification")
+	default:
+	}
+}

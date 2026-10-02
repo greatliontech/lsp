@@ -101,26 +101,21 @@ func ServerDispatcher(conn jsonrpc2.Conn) Server {
 //
 // A call whose context is already cancelled is answered [ErrRequestCancelled]
 // without running the method; a notification whose context is already
-// cancelled is dropped, since a cancelled context is this end shutting down. A call whose params do not decode is answered
-// with ParseError; a notification whose params do not decode is dropped and
-// reported to the connection's error observer ([jsonrpc2.ReportError]).
+// cancelled is dropped, since a cancelled context is this end shutting down. A
+// notification naming a client-to-server request method is dropped before its
+// handler runs and reported to the connection's error observer
+// ([ErrRequestMethodNotification]): the method's handler answers, and a
+// notification has nothing to answer to. A call whose params do not decode is
+// answered with ParseError; a notification whose params do not decode is
+// dropped and reported to the error observer ([jsonrpc2.ReportError]).
 //
 // The fallback handler receives the original borrowed [jsonrpc2.Request]. Like
 // any jsonrpc2 handler, it must copy the method/params or call
 // [jsonrpc2.Request.Clone] before retaining request data past its return.
 func ServerHandler(server Server, handler jsonrpc2.Handler) jsonrpc2.Handler {
-	return func(ctx context.Context, req *jsonrpc2.Request) (any, error) {
-		if ctx.Err() != nil {
-			return cancelledAtDispatch(req)
-		}
-
-		result, handled, err := serverDispatch(ctx, server, req)
-		if handled || err != nil {
-			return result, dropUndecodable(ctx, req, err)
-		}
-
-		return handler(ctx, req)
-	}
+	return typedHandler(func(ctx context.Context, req *jsonrpc2.Request) (any, bool, error) {
+		return serverDispatch(ctx, server, req)
+	}, serverRequestMethods, handler)
 }
 
 // serverDispatch decodes req and invokes the matching [Server] method, reporting

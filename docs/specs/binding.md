@@ -233,7 +233,8 @@ dropped, and the
 connection goes on with the next frame; this includes a
 `$/cancelRequest` whose id is neither a number nor a string. The failure
 is reported to the connection's error observer, which the constructors
-expose; with no observer installed it is discarded. One message from the
+expose — as is a notification naming a request method (INV-T); with no
+observer installed it is discarded. One message from the
 peer must not end the session: a newer server sending a union arm the
 3.18 meta-model lacks inside `textDocument/publishDiagnostics` would
 otherwise take the whole connection down, and a client that restarts
@@ -246,10 +247,19 @@ crashed servers would restart it into the same failure. *Enforced by:*
 `TestClientHandlerCanceledContextShortCircuits`.
 
 **INV-T.** On both ends, a call for a method the chain does not handle
-is answered `MethodNotFound`, and a notification for one is dropped.
+is answered `MethodNotFound`, and a notification for one is dropped. A
+notification naming a request method of the end's own direction — one
+whose handler answers, which a notification has nothing to answer to —
+is dropped by typed dispatch before the handler runs and reported to
+the connection's error observer (`ErrRequestMethodNotification`): the
+peer's message is its fault, not this end's, and one message from the
+peer must not end the session (INV-S); a request method of the other
+direction is the fallback's, as any method the end does not dispatch.
 *Enforced by:* `TestMethodNotFoundHandler`,
 `TestClientHandlerUnknownMethodFallsBack`, `TestServerEndUnhandledMethods`,
-`TestServerHandlerNonStandardMethodReachesFallback`.
+`TestServerHandlerNonStandardMethodReachesFallback`,
+`TestRequestMethodAsNotificationDropped`,
+`TestRequestMethodAsNotificationDroppedThroughTheConstructor`.
 
 **INV-U.** The chain the client and server constructors install by
 default observes `$/cancelRequest` on the read loop and releases every
