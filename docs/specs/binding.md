@@ -10,8 +10,9 @@ meta-model is their contract and this document does not restate it.
 This document is the contract for what the binding adds beyond the
 meta-model: how messages are framed, how request ids are allocated and
 cancelled, in what order inbound messages are handled, how payloads map
-`null`, absence and union types to Go values, and how a caller splits a
-request into sending and awaiting. The newline-delimited framer, the
+`null`, absence and union types to Go values, how a caller splits a
+request into sending and awaiting, and how byte offsets map to and from
+protocol positions, ranges, and document edits. The newline-delimited framer, the
 pipeline and synchronous clients and the serving helpers in `jsonrpc2`
 are outside it; LSP peers never use them.
 
@@ -448,3 +449,47 @@ refused. A call refused this way also writes no `$/cancelRequest`
 `TestStreamContextCanceled`, `TestNotificationRefusedWhileQueued`,
 `TestQueuedSenderReturnsWhileWriteStalled`,
 `TestRefusedCallWritesNoCancel`.
+
+## 6. Positions, ranges and text edits
+
+**INV-AJ.** `NegotiatePositionEncoding` selects a connection's
+`PositionEncodingKind` from the client's offered list in preference order
+`utf-8`, `utf-32`, `utf-16`, returning `utf-16` when the list is empty or
+names none of the three. Every position, range, mapper, and edit helper
+treats an empty or unrecognised `PositionEncodingKind` as `utf-16`.
+*Enforced by:* `TestNegotiatePositionEncoding`,
+`TestByteOffsetAndPositionConversions`.
+
+**INV-AK.** Document lines end at `\n`, `\r\n`, or a lone `\r`. Converting
+a byte offset to a `Position` (`ByteOffsetToPosition`, `ByteRange`, and
+`Mapper.OffsetPosition` / `Mapper.OffsetRange`) clamps negative offsets to
+`(0, 0)`, offsets past `len(text)` to the document's end, an offset
+between `\r` and `\n` of a CRLF pair to the line's end before `\r`, and an
+offset inside a multi-byte UTF-8 scalar to that scalar's start; each
+invalid UTF-8 byte counts as one unit in `utf-8`, `utf-16`, and `utf-32`,
+and each supplementary scalar (`>= U+10000`) counts as four `utf-8` units,
+two `utf-16` units, and one `utf-32` unit. Converting a `Position` to a
+byte offset (`PositionToByteOffset`, `RangeToByteOffsets`, and
+`Mapper.PositionOffset` / `Mapper.RangeOffsets`) clips a line past the
+document's end to `len(text)`, clips a character offset past its line's
+end before `\r` or `\n`, and advances any column landing inside a
+multi-unit scalar to that scalar's end so returned offsets never split a
+valid UTF-8 rune. `ByteRange`, `Mapper.OffsetRange`, `RangeToByteOffsets`,
+and `Mapper.RangeOffsets` clamp an inverted end (`end < start` or
+`End < Start`) to `start`. `Mapper` (including its zero value) retains no
+reference to the caller's byte slice and agrees identically with the
+stateless helpers across all inputs and encodings. *Enforced by:*
+`TestByteOffsetAndPositionConversions`,
+`TestMapperBufferIsolationAndDifferentialEquivalence`.
+
+**INV-AL.** `ApplyContentChanges` applies a slice of
+`TextDocumentContentChangeEvent` values sequentially in slice order
+(whole-document replacements and range-addressed partial edits, ignoring
+`nil` and typed-`nil` union arms) without mutating its input slices or
+aliasing `text`. `ApplyTextEdits` applies a batch of simultaneous
+`TextEdit` values defined against the original document in any slice
+order, preserving slice order for zero-width insertions at the same byte
+offset and rejecting any edit with `End < Start` or overlapping byte spans
+with `ErrInvalidTextEdit`, without mutating its input slices or aliasing
+`text`. *Enforced by:* `TestApplyContentChangesSequential`,
+`TestApplyTextEditsBatchOrderAndOverlapRejection`.

@@ -25,4 +25,10 @@
 // fields; convert explicitly to protocol.URI only at those union boundaries.
 //
 // The generator lives in github.com/greatliontech/lsp/protocol/internal/genlsp.
+//
+// Byte-offset position mapping and document edit helpers
+// ([NegotiatePositionEncoding], [ByteOffsetToPosition], [ByteRange],
+// [PositionToByteOffset], [RangeToByteOffsets], [Mapper],
+// [ApplyContentChanges], and [ApplyTextEdits]) convert between Go byte slices
+// and LSP utf-8, utf-16, and utf-32 document coordinates.
 package protocol

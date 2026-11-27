@@ -38,6 +38,15 @@ import "github.com/greatliontech/lsp/protocol"
   [`Client`](https://pkg.go.dev/github.com/greatliontech/lsp/protocol#Client) dispatchers. A call
   can be split into [`Send`](https://pkg.go.dev/github.com/greatliontech/lsp/protocol#Send), which
   returns once its frame is written, and `Await`.
+- **Byte-offset position mapping & document edits.** [`NegotiatePositionEncoding`](https://pkg.go.dev/github.com/greatliontech/lsp/protocol#NegotiatePositionEncoding),
+  stateless helpers ([`ByteOffsetToPosition`](https://pkg.go.dev/github.com/greatliontech/lsp/protocol#ByteOffsetToPosition),
+  [`ByteRange`](https://pkg.go.dev/github.com/greatliontech/lsp/protocol#ByteRange),
+  [`PositionToByteOffset`](https://pkg.go.dev/github.com/greatliontech/lsp/protocol#PositionToByteOffset),
+  [`RangeToByteOffsets`](https://pkg.go.dev/github.com/greatliontech/lsp/protocol#RangeToByteOffsets)),
+  an $O(\log L)$ line-indexed [`Mapper`](https://pkg.go.dev/github.com/greatliontech/lsp/protocol#Mapper),
+  [`ApplyContentChanges`](https://pkg.go.dev/github.com/greatliontech/lsp/protocol#ApplyContentChanges),
+  and [`ApplyTextEdits`](https://pkg.go.dev/github.com/greatliontech/lsp/protocol#ApplyTextEdits)
+  bridge Go byte slices with LSP `utf-8`, `utf-16`, and `utf-32` coordinates.
 
 ## Install
 

@@ -31,6 +31,11 @@ The binding's contract beyond the protocol types is
    encode and decode.
 5. **The split call**: a request sent now (its frame written, its id
    known) and awaited later, and cancellation of a call nobody awaits.
+6. **Positions, ranges and text edits**: `PositionEncodingKind`
+   negotiation (`utf-8` > `utf-32` > `utf-16`), stateless and indexed
+   (`Mapper`) byte-offset <-> `Position` / `Range` conversion over `\n`,
+   `\r\n` and lone `\r` lines, sequential `didChange` application, and
+   non-overlapping batch `TextEdit` application.
 
 The constructors take the inbound handler chain, the payload codec is a
 public value (`protocol.Codec`), and a call splits into sending and
