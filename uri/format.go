@@ -19,12 +19,7 @@ func formatComponents(c *Components, skipEncoding bool) string {
 	if c.Authority != "" {
 		writeAuthority(&b, c.Authority, skipEncoding)
 	}
-	path := formatPathDrive(c.Path)
-	if skipEncoding {
-		writeComponentMinimal(&b, path)
-	} else {
-		writeComponentFast(&b, path, true, false)
-	}
+	writeFormattedPath(&b, c.Path, skipEncoding)
 	if c.Query != "" {
 		b.WriteByte('?')
 		if skipEncoding {
@@ -72,14 +67,20 @@ func writeAuthorityPart(b *strings.Builder, s string, isAuthority, skipEncoding 
 	writeComponentFast(b, s, false, isAuthority)
 }
 
-func formatPathDrive(path string) string {
+func writeFormattedPath(b *strings.Builder, path string, skipEncoding bool) {
 	if len(path) >= 3 && path[0] == '/' && path[2] == ':' && isUpperASCII(path[1]) {
-		return "/" + string(path[1]+'a'-'A') + ":" + path[3:]
+		b.WriteByte('/')
+		b.WriteByte(path[1] + 'a' - 'A')
+		path = path[2:]
+	} else if len(path) >= 2 && path[1] == ':' && isUpperASCII(path[0]) {
+		b.WriteByte(path[0] + 'a' - 'A')
+		path = path[1:]
 	}
-	if len(path) >= 2 && path[1] == ':' && isUpperASCII(path[0]) {
-		return string(path[0]+'a'-'A') + ":" + path[2:]
+	if skipEncoding {
+		writeComponentMinimal(b, path)
+	} else {
+		writeComponentFast(b, path, true, false)
 	}
-	return path
 }
 
 func isUpperASCII(c byte) bool {

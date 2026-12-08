@@ -6,6 +6,7 @@ package protocol
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/go-json-experiment/json"
@@ -276,4 +277,46 @@ func mustKind(s string, ok bool) string {
 		return "\x00absent"
 	}
 	return s
+}
+
+func TestUnionScannerMalformedEscapesAndLongKeys(t *testing.T) {
+	t.Parallel()
+
+	// Malformed escape in a key: objectHasKeys ignores it (continuing to find valid keys),
+	// while objectHasAndKnown and objectKeysKnown treat it as unknown and return false.
+	malformed := jsontext.Value(`{"a\u123":1,"uri":"file:///a"}`)
+	if !objectHasKeys(malformed, "uri") {
+		t.Fatalf("objectHasKeys(malformed, uri) = false, want true")
+	}
+	if objectHasKeys(malformed, "a") {
+		t.Fatalf("objectHasKeys(malformed, a) = true, want false")
+	}
+	if objectHasAndKnownGuard(malformed, []string{"uri"}, []string{"uri"}) {
+		t.Fatalf("objectHasAndKnownGuard(malformed) = true, want false")
+	}
+	if objectKeysKnown(malformed, "uri") {
+		t.Fatalf("objectKeysKnown(malformed) = true, want false")
+	}
+
+	// Long (>64-byte) escaped key spilling stack qbuf/dbuf followed by another escaped key
+	// in the same object must decode both keys cleanly without corrupting scratch buffers.
+	longPlain := "k" + strings.Repeat("a", 70) + "z"
+	longEscaped := `k` + strings.Repeat("a", 70) + `\u007a`
+	longObj := jsontext.Value(`{"` + longEscaped + `":1,"\u0075ri":"file:///a"}`)
+	if !objectHasKeys(longObj, longPlain, "uri") {
+		t.Fatalf("objectHasKeys(long escaped) = false, want true")
+	}
+	if !objectHasAndKnownGuard(longObj, []string{longPlain, "uri"}, []string{longPlain, "uri"}) {
+		t.Fatalf("objectHasAndKnownGuard(long escaped) = false, want true")
+	}
+	if !objectKeysKnown(longObj, longPlain, "uri") {
+		t.Fatalf("objectKeysKnown(long escaped) = false, want true")
+	}
+
+	// Long (>64-byte) escaped kind value spilling scratch buffer in unquoteJSONString.
+	longKindPlain := "kind_" + strings.Repeat("x", 70) + "e"
+	longKindObj := jsontext.Value(`{"kind":"kind_` + strings.Repeat("x", 70) + `\u0065"}`)
+	if got, ok := objectKind(longKindObj); !ok || got != longKindPlain {
+		t.Fatalf("objectKind(long escaped) = (%q, %v), want (%q, true)", got, ok, longKindPlain)
+	}
 }

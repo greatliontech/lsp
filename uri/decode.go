@@ -10,15 +10,12 @@ import (
 	"unicode/utf8"
 )
 
-func decodeComponent(s string) string {
-	if strings.IndexByte(s, '%') < 0 {
+func percentDecode(s string) string {
+	i := strings.IndexByte(s, '%')
+	if i < 0 {
 		return s
 	}
-	return percentDecode(s)
-}
-
-func percentDecode(s string) string {
-	for i := 0; i+2 < len(s); i++ {
+	for ; i+2 < len(s); i++ {
 		if s[i] == '%' && isAlnum(s[i+1]) && isAlnum(s[i+2]) {
 			return percentDecodeFrom(s, i)
 		}
@@ -27,8 +24,9 @@ func percentDecode(s string) string {
 }
 
 func percentDecodeFrom(s string, first int) string {
-	out := make([]byte, 0, len(s))
-	out = append(out, s[:first]...)
+	var b strings.Builder
+	b.Grow(len(s))
+	b.WriteString(s[:first])
 	for i := first; i < len(s); {
 		if i+2 < len(s) && s[i] == '%' && isAlnum(s[i+1]) && isAlnum(s[i+2]) {
 			start := i
@@ -36,46 +34,72 @@ func percentDecodeFrom(s string, first int) string {
 			for i+2 < len(s) && s[i] == '%' && isAlnum(s[i+1]) && isAlnum(s[i+2]) {
 				i += 3
 			}
-			out = append(out, decodePercentRunGraceful(s[start:i])...)
+			writePercentRunGraceful(&b, s[start:i])
 			continue
 		}
-		out = append(out, s[i])
+		b.WriteByte(s[i])
 		i++
 	}
-	return string(out)
+	return b.String()
 }
 
-func decodePercentRunGraceful(run string) string {
+func writePercentRunGraceful(b *strings.Builder, run string) {
+	// Fast path for a single valid ASCII percent-escape (e.g. %40, %3A, %20).
+	if len(run) == 3 {
+		hi := hexDecodeTable[run[1]]
+		lo := hexDecodeTable[run[2]]
+		if hi|lo < 0x80 {
+			v := hi<<4 | lo
+			if v < utf8.RuneSelf {
+				b.WriteByte(v)
+				return
+			}
+		}
+		b.WriteString(run)
+		return
+	}
+
 	triplets := len(run) / 3
-	buf := make([]byte, triplets)
-	hexOK := make([]bool, triplets)
+	var bufArr [32]byte
+	var okArr [32]bool
+	var buf []byte
+	var hexOK []bool
+	if triplets <= len(bufArr) {
+		buf = bufArr[:triplets]
+		hexOK = okArr[:triplets]
+	} else {
+		buf = make([]byte, triplets)
+		hexOK = make([]bool, triplets)
+	}
+	allHexOK := true
+	allASCII := true
 	for i, j := 0, 0; i < len(run); i, j = i+3, j+1 {
 		hi := hexDecodeTable[run[i+1]]
 		lo := hexDecodeTable[run[i+2]]
 		if hi|lo < 0x80 {
-			buf[j] = hi<<4 | lo
+			v := hi<<4 | lo
+			buf[j] = v
 			hexOK[j] = true
+			if v >= utf8.RuneSelf {
+				allASCII = false
+			}
+		} else {
+			allHexOK = false
 		}
 	}
 
-	if allTrue(hexOK) && utf8.Valid(buf) {
-		return string(buf)
+	if allHexOK && (allASCII || utf8.Valid(buf)) {
+		b.Write(buf)
+		return
 	}
 
 	firstValid := firstValidUTF8HexSuffix(buf, hexOK)
 	if firstValid < 0 {
-		return run
+		b.WriteString(run)
+		return
 	}
-	return run[:firstValid*3] + string(buf[firstValid:])
-}
-
-func allTrue(values []bool) bool {
-	for _, ok := range values {
-		if !ok {
-			return false
-		}
-	}
-	return true
+	b.WriteString(run[:firstValid*3])
+	b.Write(buf[firstValid:])
 }
 
 func firstValidUTF8HexSuffix(buf []byte, hexOK []bool) int {

@@ -96,28 +96,71 @@ func FsPathFor(u URI, platform Platform, keepDriveLetterCasing bool) string {
 		return value
 	}
 
-	scheme := u.Scheme()
-	authority := u.Authority()
-	path := u.Path()
-
-	var value string
-	switch {
-	case scheme == schemeFile && authority != "" && len(path) > 1:
-		value = "//" + authority + path
-	case len(path) >= 3 && path[0] == '/' && isASCIIAlpha(path[1]) && path[2] == ':':
-		if keepDriveLetterCasing {
-			value = path[1:]
-		} else {
-			value = string(toLowerASCII(path[1])) + path[2:]
-		}
-	default:
-		value = path
-	}
+	raw := splitRaw(string(u))
+	path := percentDecode(raw.path)
 
 	if platform == PlatformWindows {
-		value = strings.ReplaceAll(value, "/", "\\")
+		return formatWindowsFsPath(raw.scheme, raw.authority, path, keepDriveLetterCasing)
 	}
-	return value
+
+	switch {
+	case raw.scheme == schemeFile && raw.authority != "" && len(path) > 1:
+		authority := percentDecode(raw.authority)
+		return "//" + authority + path
+	case len(path) >= 3 && path[0] == '/' && isASCIIAlpha(path[1]) && path[2] == ':':
+		if keepDriveLetterCasing || !isUpperASCII(path[1]) {
+			return path[1:]
+		}
+		var b strings.Builder
+		b.Grow(len(path) - 1)
+		b.WriteByte(path[1] + 'a' - 'A')
+		b.WriteString(path[2:])
+		return b.String()
+	default:
+		return path
+	}
+}
+
+func formatWindowsFsPath(scheme, rawAuthority, path string, keepDriveLetterCasing bool) string {
+	var b strings.Builder
+	switch {
+	case scheme == schemeFile && rawAuthority != "" && len(path) > 1:
+		authority := percentDecode(rawAuthority)
+		b.Grow(2 + len(authority) + len(path))
+		b.WriteString(`\\`)
+		writeWindowsSlashes(&b, authority)
+		writeWindowsSlashes(&b, path)
+		return b.String()
+	case len(path) >= 3 && path[0] == '/' && isASCIIAlpha(path[1]) && path[2] == ':':
+		b.Grow(len(path) - 1)
+		drive := path[1]
+		if !keepDriveLetterCasing {
+			drive = toLowerASCII(drive)
+		}
+		b.WriteByte(drive)
+		writeWindowsSlashes(&b, path[2:])
+		return b.String()
+	default:
+		if strings.IndexByte(path, '/') < 0 {
+			return path
+		}
+		b.Grow(len(path))
+		writeWindowsSlashes(&b, path)
+		return b.String()
+	}
+}
+
+func writeWindowsSlashes(b *strings.Builder, s string) {
+	for {
+		i := strings.IndexByte(s, '/')
+		if i < 0 {
+			b.WriteString(s)
+			return
+		}
+		b.WriteString(s[:i])
+		b.WriteByte('\\')
+		s = s[i+1:]
+	}
 }
 
 func fsPathFast(u URI, platform Platform, keepDriveLetterCasing bool) (string, bool) {

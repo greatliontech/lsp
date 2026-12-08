@@ -108,8 +108,8 @@ func skipValue(raw []byte, i int) int {
 //
 // The key slice passed to fn aliases raw and is the still-escaped bytes between
 // the surrounding quotes. Callers comparing it against a Go string literal must
-// use [keyEquals], which decodes JSON escapes on the slow path so an escaped
-// spelling of a member name still matches.
+// use [decodeKeyBytes] or [keyEquals], which decode JSON escapes on the slow
+// path so an escaped spelling of a member name still matches.
 func objectKeys(raw []byte, fn func(key []byte) bool) (ok bool) {
 	i := skipSpace(raw, 0)
 	if i >= len(raw) || raw[i] != '{' {
@@ -214,44 +214,78 @@ func objectMember(raw []byte, want string, fn func(val []byte)) {
 }
 
 // unquoteJSONString returns the decoded string content of a JSON string value.
-// It reports false if val is not a quoted JSON string. An escape-free string
-// takes a zero-allocation fast path (the common case for LSP discriminators);
-// a string containing a JSON escape (e.g. "kind") is decoded so the result
-// is the true string value, matching what a full JSON decode would produce.
+// It reports false if val is not a quoted JSON string. Known LSP kind
+// discriminators return compile-time constants with zero heap allocations on
+// both plain and escaped spellings.
 func unquoteJSONString(val []byte) (string, bool) {
 	if len(val) < 2 || val[0] != '"' || val[len(val)-1] != '"' {
 		return "", false
 	}
 	body := val[1 : len(val)-1]
 	if bytes.IndexByte(body, '\\') < 0 {
-		return string(body), true // fast path: no escapes
+		return internKindString(body), true
 	}
-	dst, err := jsontext.AppendUnquote(nil, val)
+	var scratch [64]byte
+	dst, err := jsontext.AppendUnquote(scratch[:0], val)
 	if err != nil {
 		return "", false
 	}
-	return string(dst), true
+	return internKindString(dst), true
+}
+
+func internKindString(b []byte) string {
+	switch string(b) {
+	case "create":
+		return "create"
+	case "rename":
+		return "rename"
+	case "delete":
+		return "delete"
+	case "full":
+		return "full"
+	case "unchanged":
+		return "unchanged"
+	case "snippet":
+		return "snippet"
+	default:
+		return string(b)
+	}
+}
+
+// decodeKeyBytes returns the unescaped bytes of a raw JSON object-member key
+// (the content between surrounding quotes), using caller-provided scratch
+// buffers when escapes are present to avoid heap allocations.
+func decodeKeyBytes(key, qbuf, dbuf []byte) ([]byte, bool) {
+	if bytes.IndexByte(key, '\\') < 0 {
+		return key, true
+	}
+	quoted := append(qbuf[:0], '"')
+	quoted = append(quoted, key...)
+	quoted = append(quoted, '"')
+	dst, err := jsontext.AppendUnquote(dbuf[:0], quoted)
+	if err != nil {
+		return nil, false
+	}
+	return dst, true
 }
 
 // keyEquals reports whether the raw JSON object-member key bytes (the content
 // between the surrounding quotes, as produced by [objectKeys]/[objectMember])
 // equal the Go string literal want. An escape-free key compares byte-for-byte
-// with no allocation; a key containing a JSON escape is decoded first so that an
-// escaped spelling of a member name (valid JSON, e.g. "range" for "range")
-// matches its literal, exactly as a map-based decode would.
+// with no allocation. A key containing a JSON escape is decoded into stack
+// scratch buffers first so an escaped spelling of a member name matches its
+// literal without allocating for normal key lengths.
 func keyEquals(key []byte, want string) bool {
 	if bytes.IndexByte(key, '\\') < 0 {
-		return string(key) == want // fast path: no escapes
+		return string(key) == want
 	}
-	quoted := make([]byte, 0, len(key)+2)
-	quoted = append(quoted, '"')
-	quoted = append(quoted, key...)
-	quoted = append(quoted, '"')
-	dst, err := jsontext.AppendUnquote(nil, quoted)
-	if err != nil {
+	var qbuf [64]byte
+	var dbuf [64]byte
+	decoded, ok := decodeKeyBytes(key, qbuf[:0], dbuf[:0])
+	if !ok {
 		return false
 	}
-	return string(dst) == want
+	return string(decoded) == want
 }
 
 // objectHasKeys reports whether the JSON object raw contains every given
@@ -264,9 +298,15 @@ func objectHasKeys(raw jsontext.Value, keys ...string) bool {
 	}
 	var seen uint64 // bitset over keys (len(keys) is small)
 	want := len(keys)
+	var qbuf [64]byte
+	var dbuf [64]byte
 	ok := objectKeys(raw, func(key []byte) bool {
+		decoded, valid := decodeKeyBytes(key, qbuf[:0], dbuf[:0])
+		if !valid {
+			return true
+		}
 		for j, k := range keys {
-			if seen&(1<<uint(j)) == 0 && keyEquals(key, k) {
+			if seen&(1<<uint(j)) == 0 && string(decoded) == k {
 				seen |= 1 << uint(j)
 				want--
 				if want == 0 {
@@ -292,10 +332,17 @@ func objectHasAndKnown(raw jsontext.Value, required, known []string) (has, allKn
 	var seen uint64 // bitset over required (small)
 	want := len(required)
 	allKnown = true
+	var qbuf [64]byte
+	var dbuf [64]byte
 	ok := objectKeys(raw, func(key []byte) bool {
+		decoded, valid := decodeKeyBytes(key, qbuf[:0], dbuf[:0])
+		if !valid {
+			allKnown = false
+			return false
+		}
 		inKnown := false
 		for _, k := range known {
-			if keyEquals(key, k) {
+			if string(decoded) == k {
 				inKnown = true
 				break
 			}
@@ -305,7 +352,7 @@ func objectHasAndKnown(raw jsontext.Value, required, known []string) (has, allKn
 			return false // a foreign key disqualifies the arm; stop early
 		}
 		for j, r := range required {
-			if seen&(1<<uint(j)) == 0 && keyEquals(key, r) {
+			if seen&(1<<uint(j)) == 0 && string(decoded) == r {
 				seen |= 1 << uint(j)
 				want--
 			}
@@ -331,9 +378,16 @@ func objectHasAndKnownGuard(raw jsontext.Value, required, known []string) bool {
 // arm is not selected when the payload carries a field that arm cannot hold.
 func objectKeysKnown(raw jsontext.Value, known ...string) bool {
 	allKnown := true
+	var qbuf [64]byte
+	var dbuf [64]byte
 	ok := objectKeys(raw, func(key []byte) bool {
+		decoded, valid := decodeKeyBytes(key, qbuf[:0], dbuf[:0])
+		if !valid {
+			allKnown = false
+			return false
+		}
 		for _, k := range known {
-			if keyEquals(key, k) {
+			if string(decoded) == k {
 				return true // known; continue
 			}
 		}

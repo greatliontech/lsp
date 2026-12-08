@@ -885,3 +885,106 @@ func compactJSON(b []byte) ([]byte, error) {
 	}
 	return dst.Bytes(), nil
 }
+
+func scanStringScalarOracle(data []byte, i int) (int, bool) {
+	i++
+	for i < len(data) {
+		c := data[i]
+		if c < 0x20 {
+			return 0, false
+		}
+		switch c {
+		case '"':
+			return i + 1, true
+		case '\\':
+			if i+1 >= len(data) {
+				return 0, false
+			}
+			i += 2
+		default:
+			i++
+		}
+	}
+	return 0, false
+}
+
+func TestScanStringSWAR(t *testing.T) {
+	t.Parallel()
+
+	check := func(name string, data []byte) {
+		t.Helper()
+		gotEnd, gotOK := scanString(data, 0)
+		wantEnd, wantOK := scanStringScalarOracle(data, 0)
+		if gotEnd != wantEnd || gotOK != wantOK {
+			t.Errorf("%s: scanString(%q) = (%d, %v), oracle = (%d, %v)", name, data, gotEnd, gotOK, wantEnd, wantOK)
+		}
+	}
+
+	// Exhaustive single-byte placement across all 256 byte values and all 8 SWAR lanes.
+	for lane := range 8 {
+		prefix := bytes.Repeat([]byte{'a'}, lane)
+		suffix := bytes.Repeat([]byte{'b'}, 8)
+		for b := range 256 {
+			in := make([]byte, 0, 1+lane+1+len(suffix)+1)
+			in = append(in, '"')
+			in = append(in, prefix...)
+			in = append(in, byte(b))
+			in = append(in, suffix...)
+			in = append(in, '"')
+			check("single-byte", in)
+		}
+	}
+
+	// Borrow-adjacent byte pairs across all 8 lanes.
+	pairs := [][2]byte{
+		{0x00, 0x80},
+		{0x01, 0x80},
+		{0x1F, 0x20},
+		{0x20, 0x1F},
+		{0x21, 0x22},
+		{0x22, 0x21},
+		{0x5B, 0x5C},
+		{0x5C, '"'},
+		{0x5C, '\\'},
+		{0x7F, 0x80},
+		{0x80, 0x00},
+		{0xFE, 0xFF},
+	}
+	for lane := range 8 {
+		prefix := bytes.Repeat([]byte{'x'}, lane)
+		for _, pair := range pairs {
+			in := make([]byte, 0, 1+lane+2+9)
+			in = append(in, '"')
+			in = append(in, prefix...)
+			in = append(in, pair[0], pair[1])
+			in = append(in, []byte("yyyyyyyy\"")...)
+			check("borrow-pair", in)
+		}
+	}
+
+	// Lengths 0..16, both terminated and unterminated (including exact multiples of 8).
+	for n := 0; n <= 16; n++ {
+		body := bytes.Repeat([]byte{'z'}, n)
+		term := append(append([]byte{'"'}, body...), '"')
+		unterm := append([]byte{'"'}, body...)
+		check("terminated", term)
+		check("unterminated", unterm)
+		if n > 0 {
+			dangling := append(append([]byte{'"'}, body[:n-1]...), '\\')
+			check("dangling-escape", dangling)
+		}
+	}
+
+	// Control bytes inside params and unknown top-level members must be rejected
+	// by scanString (not just downstream method/id/error decoders).
+	for _, raw := range [][]byte{
+		[]byte("{\"jsonrpc\":\"2.0\",\"method\":\"m\",\"params\":{\"k\":\"aaaaaaaa\x01bbbbbbbb\"},\"id\":1}"),
+		[]byte("{\"jsonrpc\":\"2.0\",\"method\":\"m\",\"extra\":\"aaaaaaaa\x00bbbbbbbb\",\"id\":1}"),
+		[]byte("{\"jsonrpc\":\"2.0\",\"method\":\"abcdefgh"),
+		[]byte("{\"jsonrpc\":\"2.0\",\"method\":\"abcdefghijklmnop"),
+	} {
+		if _, err := DecodeMessage(raw); err == nil {
+			t.Errorf("DecodeMessage(%q) succeeded, want error", raw)
+		}
+	}
+}

@@ -45,4 +45,4 @@ go test -run='^$' -fuzz='^FuzzPositionsAndEdits$' -fuzztime=5s ./protocol
 
 ## Commits and releases
 
-This repository uses [Conventional Commits](https://www.conventionalcommits.org/) with automated semantic releases (`fix:` for patches, `feat:` for minor versions, `docs:`/`test:`/`chore:` for non-releasing changes). Release tags are created automatically by CI after checks pass on `main`.
+This repository uses [Conventional Commits](https://www.conventionalcommits.org/) with automated semantic releases (`fix:` and `perf:` for patches, `feat:` for minor versions, `docs:`, `test:`, and `chore:` for non-releasing changes). Release tags are created automatically by CI after checks pass on `main`.

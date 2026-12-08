@@ -181,10 +181,10 @@ func parse(s string, strict bool) (URI, error) {
 	}
 	c := Components{
 		Scheme:    raw.scheme,
-		Authority: decodeComponent(raw.authority),
-		Path:      decodeComponent(raw.path),
-		Query:     decodeComponent(raw.query),
-		Fragment:  decodeComponent(raw.fragment),
+		Authority: percentDecode(raw.authority),
+		Path:      percentDecode(raw.path),
+		Query:     percentDecode(raw.query),
+		Fragment:  percentDecode(raw.fragment),
 	}
 	return newURI(&c, strict, "parse", s)
 }

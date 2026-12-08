@@ -167,6 +167,39 @@ func TestFsPathFor(t *testing.T) {
 	}
 }
 
+func TestFsPathUncanonicalAndFormatDrive(t *testing.T) {
+	t.Parallel()
+
+	// Exercise FsPathFor directly on uncanonical uppercase-drive URI values.
+	uncanon := URI("file:///C:/test/me")
+	if got := FsPathFor(uncanon, PlatformPOSIX, false); got != "c:/test/me" {
+		t.Fatalf("FsPathFor(POSIX, lower) = %q, want %q", got, "c:/test/me")
+	}
+	if got := FsPathFor(uncanon, PlatformPOSIX, true); got != "C:/test/me" {
+		t.Fatalf("FsPathFor(POSIX, keep) = %q, want %q", got, "C:/test/me")
+	}
+	if got := FsPathFor(uncanon, PlatformWindows, false); got != `c:\test\me` {
+		t.Fatalf("FsPathFor(Windows, lower) = %q, want %q", got, `c:\test\me`)
+	}
+	if got := FsPathFor(uncanon, PlatformWindows, true); got != `C:\test\me` {
+		t.Fatalf("FsPathFor(Windows, keep) = %q, want %q", got, `C:\test\me`)
+	}
+
+	// Windows UNC authority containing percent-encoded slash (%2F) must translate to backslash.
+	uncSlash := MustParse("file://host%2Fsub/dir/file")
+	if got := FsPathFor(uncSlash, PlatformWindows, false); got != `\\host\sub\dir\file` {
+		t.Fatalf("FsPathFor(Windows UNC %%2F) = %q, want %q", got, `\\host\sub\dir\file`)
+	}
+
+	// formatComponents on a drive-letter path without a leading slash lowercases the drive letter.
+	if got := formatComponents(&Components{Scheme: "custom", Path: "C:/foo"}, false); got != "custom:c%3A/foo" {
+		t.Fatalf("formatComponents(C:/foo, false) = %q, want %q", got, "custom:c%3A/foo")
+	}
+	if got := formatComponents(&Components{Scheme: "custom", Path: "C:/foo"}, true); got != "custom:c:/foo" {
+		t.Fatalf("formatComponents(C:/foo, true) = %q, want %q", got, "custom:c:/foo")
+	}
+}
+
 func TestFileAndFsPathAllocationGates(t *testing.T) {
 	tests := map[string]struct {
 		alloc     func() float64

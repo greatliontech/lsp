@@ -3,7 +3,24 @@
 
 package jsonrpc2
 
-import stdjson "encoding/json"
+import (
+	"encoding/binary"
+	stdjson "encoding/json"
+	"math/bits"
+)
+
+const (
+	swarLo uint64 = 0x0101010101010101
+	swarHi uint64 = 0x8080808080808080
+)
+
+func swarHasZero(v uint64) uint64 {
+	return (v - swarLo) & ^v & swarHi
+}
+
+func swarLessThan0x20(v uint64) uint64 {
+	return (v - swarLo*0x20) & ^v & swarHi
+}
 
 // fields holds the byte spans of the recognized top-level members of a single
 // JSON-RPC object, together with presence flags. A span points into the scanned
@@ -220,6 +237,18 @@ func scanString(data []byte, i int) (end int, ok bool) {
 	// data[i] is '"'.
 	i++
 	for i < len(data) {
+		for i+8 <= len(data) {
+			w := binary.LittleEndian.Uint64(data[i:])
+			m := swarHasZero(w^(swarLo*'"')) | swarHasZero(w^(swarLo*'\\')) | swarLessThan0x20(w)
+			if m != 0 {
+				i += bits.TrailingZeros64(m) >> 3
+				break
+			}
+			i += 8
+		}
+		if i >= len(data) {
+			return 0, false
+		}
 		c := data[i]
 		if c < 0x20 {
 			return 0, false
