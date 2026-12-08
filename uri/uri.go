@@ -295,28 +295,12 @@ func isCanonicalAuthority(authority string) bool {
 	if hostport != strings.ToLower(hostport) {
 		return false
 	}
-	colon := strings.LastIndexByte(hostport, ':')
-	if colon < 0 {
-		return isCanonicalAuthorityPass(hostport)
-	}
-	return isCanonicalAuthorityPass(hostport[:colon]) && isCanonicalPortTail(hostport[colon:])
+	return isCanonicalAuthorityPass(hostport)
 }
 
 func isCanonicalAuthorityPass(s string) bool {
 	for i := 0; i < len(s); i++ {
 		if !canPassFast(s[i], false, true) {
-			return false
-		}
-	}
-	return true
-}
-
-func isCanonicalPortTail(s string) bool {
-	if s == "" || s[0] != ':' {
-		return false
-	}
-	for i := 1; i < len(s); i++ {
-		if s[i] < '0' || s[i] > '9' {
 			return false
 		}
 	}

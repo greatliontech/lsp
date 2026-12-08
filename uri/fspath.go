@@ -52,6 +52,12 @@ func FileFor(platform Platform, path string) URI {
 		}
 	}
 
+	if authority == "" {
+		for len(path) > 1 && path[0] == '/' && path[1] == '/' {
+			path = path[1:]
+		}
+	}
+
 	components := Components{Scheme: schemeFile, Authority: authority, Path: path}
 	u, err := newURI(&components, false, "file", path)
 	if err != nil {

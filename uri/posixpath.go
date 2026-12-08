@@ -117,6 +117,9 @@ func posixDirname(p string) string {
 	for idx > 0 && p[idx-1] == '/' {
 		idx--
 	}
+	if idx == 0 {
+		return "/"
+	}
 	return p[:idx]
 }
 

@@ -4,20 +4,21 @@
 
 package uri
 
-import (
-	"errors"
-	"fmt"
-)
+import "fmt"
 
-var (
+type sentinelError string
+
+func (e sentinelError) Error() string { return string(e) }
+
+const (
 	// ErrMissingScheme reports that strict URI parsing found no scheme.
-	ErrMissingScheme = errors.New("uri: scheme is missing")
+	ErrMissingScheme sentinelError = "uri: scheme is missing"
 	// ErrInvalidScheme reports that a URI scheme contains illegal characters.
-	ErrInvalidScheme = errors.New("uri: scheme contains illegal characters")
+	ErrInvalidScheme sentinelError = "uri: scheme contains illegal characters"
 	// ErrAuthorityPath reports that an authority URI path is not empty or slash-prefixed.
-	ErrAuthorityPath = errors.New("uri: authority path must be empty or begin with slash")
+	ErrAuthorityPath sentinelError = "uri: authority path must be empty or begin with slash"
 	// ErrPathAuthority reports that a URI path without authority starts with two slashes.
-	ErrPathAuthority = errors.New("uri: path without authority cannot begin with two slashes")
+	ErrPathAuthority sentinelError = "uri: path without authority cannot begin with two slashes"
 )
 
 // Error describes a URI validation failure while preserving a typed cause.

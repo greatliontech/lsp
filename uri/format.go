@@ -61,13 +61,7 @@ func writeAuthority(b *strings.Builder, authority string, skipEncoding bool) {
 	}
 
 	authority = strings.ToLower(authority)
-	colon := strings.LastIndexByte(authority, ':')
-	if colon < 0 {
-		writeAuthorityPart(b, authority, true, skipEncoding)
-		return
-	}
-	writeAuthorityPart(b, authority[:colon], true, skipEncoding)
-	b.WriteString(authority[colon:])
+	writeAuthorityPart(b, authority, true, skipEncoding)
 }
 
 func writeAuthorityPart(b *strings.Builder, s string, isAuthority, skipEncoding bool) {

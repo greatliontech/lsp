@@ -33,6 +33,8 @@ func ResolvePath(u URI, segments ...string) (URI, error) {
 }
 
 // Dirname returns a URI with its path replaced by Node path.posix.dirname.
+// If replacing the path cannot produce a valid canonical URI (for example,
+// on a verbatim uncanonicalisable URI), Dirname returns u unchanged.
 func Dirname(u URI) URI {
 	path := u.Path()
 	if path == "" || path == "/" {
@@ -42,7 +44,11 @@ func Dirname(u URI) URI {
 	if dir == "." {
 		dir = ""
 	}
-	return mustWithPath(u, dir)
+	v, err := withPath(u, dir)
+	if err != nil {
+		return u
+	}
+	return v
 }
 
 // Basename returns Node path.posix.basename of the URI path.
@@ -59,12 +65,4 @@ func withPath(u URI, path string) (URI, error) {
 	c := u.Components()
 	c.Path = path
 	return newURI(&c, false, "with path", u.String())
-}
-
-func mustWithPath(u URI, path string) URI {
-	v, err := withPath(u, path)
-	if err != nil {
-		panic(err)
-	}
-	return v
 }
