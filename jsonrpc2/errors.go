@@ -42,8 +42,11 @@ func (e *Error) Error() string {
 // Is reports whether the target error is an [*Error] with the same [Code]. This
 // lets callers match against the sentinel errors with errors.Is.
 func (e *Error) Is(target error) bool {
+	if e == nil {
+		return false
+	}
 	var t *Error
-	if !errors.As(target, &t) {
+	if !errors.As(target, &t) || t == nil {
 		return false
 	}
 	return e.Code == t.Code
@@ -131,20 +134,22 @@ func toWireError(err error) *Error {
 	}
 
 	var wire *Error
-	if errors.As(err, &wire) && wire.Error() == err.Error() {
-		// The error is (or unwraps directly to) a wire error with the same
-		// message; use it verbatim so its code and data survive.
-		return wire
-	}
-
-	result := &Error{Message: err.Error()}
-	if errors.As(err, &wire) {
+	if errors.As(err, &wire) && wire != nil {
+		if wire.Error() == err.Error() {
+			// The error is (or unwraps directly to) a wire error with the same
+			// message; use it verbatim so its code and data survive.
+			return wire
+		}
 		// Outer message, inner code: a handler may wrap a coded error with extra
 		// context; keep the code so the peer still sees the classification.
-		result.Code = wire.Code
-		result.Data = wire.Data
+		return &Error{
+			Message: err.Error(),
+			Code:    wire.Code,
+			Data:    wire.Data,
+		}
 	}
-	return result
+
+	return &Error{Message: err.Error()}
 }
 
 // appendError appends the JSON encoding of the error object to dst:
@@ -175,22 +180,23 @@ func decodeError(span []byte) (e *Error, ok bool) {
 	if !scanErrorObject(span, &codeSpan, &msgSpan, &dataSpan) {
 		return nil, false
 	}
+	if codeSpan == nil || msgSpan == nil {
+		return nil, false
+	}
 
 	out := new(Error)
-	if codeSpan != nil {
-		n, perr := strconv.ParseInt(string(codeSpan), 10, 32)
-		if perr != nil {
-			return nil, false
-		}
-		out.Code = Code(n)
+	n, perr := strconv.ParseInt(string(codeSpan), 10, 32)
+	if perr != nil {
+		return nil, false
 	}
-	if msgSpan != nil {
-		s, sok := unquoteJSONString(msgSpan)
-		if !sok {
-			return nil, false
-		}
-		out.Message = s
+	out.Code = Code(n)
+
+	s, sok := unquoteJSONString(msgSpan)
+	if !sok {
+		return nil, false
 	}
+	out.Message = s
+
 	if dataSpan != nil {
 		out.Data = RawMessage(cloneBytes(dataSpan))
 	}

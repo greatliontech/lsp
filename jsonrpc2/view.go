@@ -50,17 +50,37 @@ func NewFrameView(frame []byte) (FrameView, error) {
 //
 // For a borrowed FrameView the returned slice aliases the caller-provided frame.
 // For an owning FrameView it aliases the FrameView's private copy.
-func (v *FrameView) Bytes() []byte { return v.frame }
+func (v *FrameView) Bytes() []byte {
+	if v == nil {
+		return nil
+	}
+	return v.frame
+}
 
 // MessageView returns the parsed borrowed message view for this frame.
-func (v *FrameView) MessageView() MessageView { return v.msg }
+func (v *FrameView) MessageView() MessageView {
+	if v == nil {
+		return MessageView{}
+	}
+	return v.msg
+}
 
 // OwnsFrame reports whether this FrameView owns a private frame copy.
-func (v *FrameView) OwnsFrame() bool { return v.owns }
+func (v *FrameView) OwnsFrame() bool {
+	if v == nil {
+		return false
+	}
+	return v.owns
+}
 
 // Clone returns an owning FrameView with all spans retargeted into a private
 // copy of the frame.
-func (v *FrameView) Clone() (FrameView, error) { return NewFrameView(v.frame) }
+func (v *FrameView) Clone() (FrameView, error) {
+	if v == nil {
+		return FrameView{}, ErrParse
+	}
+	return NewFrameView(v.frame)
+}
 
 // MessageViewKind classifies a borrowed [MessageView].
 type MessageViewKind uint8
@@ -200,7 +220,7 @@ func AppendRequestViews(dst []ParsedMessageView, data []byte) ([]ParsedMessageVi
 	i = skipSpace(data, i)
 	if i < len(data) && data[i] == ']' {
 		if skipSpace(data, i+1) != len(data) {
-			return dst[:origLen], ErrInvalidRequest
+			return dst[:origLen], ErrParse
 		}
 		return dst, nil
 	}
@@ -209,12 +229,12 @@ func AppendRequestViews(dst []ParsedMessageView, data []byte) ([]ParsedMessageVi
 		valStart := i
 		valEnd, ok := scanValue(data, i)
 		if !ok {
-			return dst[:origLen], ErrInvalidRequest
+			return dst[:origLen], ErrParse
 		}
 		dst = append(dst, parseOneRequestView(data[valStart:valEnd], true))
 		i = skipSpace(data, valEnd)
 		if i >= len(data) {
-			return dst[:origLen], ErrInvalidRequest
+			return dst[:origLen], ErrParse
 		}
 		switch data[i] {
 		case ',':
@@ -222,11 +242,11 @@ func AppendRequestViews(dst []ParsedMessageView, data []byte) ([]ParsedMessageVi
 			continue
 		case ']':
 			if skipSpace(data, i+1) != len(data) {
-				return dst[:origLen], ErrInvalidRequest
+				return dst[:origLen], ErrParse
 			}
 			return dst, nil
 		default:
-			return dst[:origLen], ErrInvalidRequest
+			return dst[:origLen], ErrParse
 		}
 	}
 }
@@ -235,6 +255,9 @@ func parseOneRequestView(data []byte, batch bool) ParsedMessageView {
 	var f fields
 	end, ok := scanObject(data, &f)
 	if !ok || skipSpace(data, end) != len(data) {
+		if isValidNonObjectJSON(data) {
+			return ParsedMessageView{Err: ErrInvalidRequest, Batch: batch}
+		}
 		return ParsedMessageView{Err: ErrParse, Batch: batch}
 	}
 	if !f.hasMethod || f.hasResult || f.hasError {
@@ -252,7 +275,7 @@ func parseOneRequestView(data []byte, batch bool) ParsedMessageView {
 // It may allocate for escaped strings and for converting unescaped bytes to a
 // string, so hot dispatch should compare MethodBytes directly where possible.
 func (v *MessageView) MethodString() (string, bool) {
-	if len(v.MethodRaw) == 0 {
+	if v == nil || len(v.MethodRaw) == 0 {
 		return "", false
 	}
 	return unquoteJSONString(v.MethodRaw)
@@ -265,6 +288,9 @@ func (v *MessageView) MethodString() (string, bool) {
 // [FrameView.Clone] when retaining a whole frame plus retargeted spans is more
 // convenient.
 func (v *MessageView) Clone() MessageView {
+	if v == nil {
+		return MessageView{}
+	}
 	return MessageView{
 		Kind:          v.Kind,
 		JSONRPC:       cloneBytes(v.JSONRPC),
@@ -282,6 +308,9 @@ func (v *MessageView) Clone() MessageView {
 
 // Owned converts v into the package's ordinary owned [Message] representation.
 func (v *MessageView) Owned() (Message, error) {
+	if v == nil {
+		return nil, ErrInvalidRequest
+	}
 	switch v.Kind {
 	case MessageViewCall:
 		method, ok := v.MethodString()
@@ -422,7 +451,7 @@ type ErrorView struct {
 // It may allocate for escaped messages; hot paths should prefer MessageBytes
 // when MessageEscaped is false.
 func (e *ErrorView) MessageString() (string, bool) {
-	if len(e.MessageRaw) == 0 {
+	if e == nil || len(e.MessageRaw) == 0 {
 		return "", false
 	}
 	return unquoteJSONString(e.MessageRaw)
@@ -430,6 +459,9 @@ func (e *ErrorView) MessageString() (string, bool) {
 
 // Owned converts e into the package's ordinary owned wire error.
 func (e *ErrorView) Owned() (*Error, bool) {
+	if e == nil {
+		return nil, false
+	}
 	out := &Error{Code: e.Code}
 	if len(e.MessageRaw) > 0 {
 		msg, ok := e.MessageString()
@@ -463,12 +495,18 @@ func (e *ErrorView) clone() ErrorView {
 func ScanMessageView(frame []byte) (MessageView, error) {
 	i := skipSpace(frame, 0)
 	if i < len(frame) && frame[i] == '[' {
-		return MessageView{}, ErrInvalidRequest
+		if isValidNonObjectJSON(frame) {
+			return MessageView{}, ErrInvalidRequest
+		}
+		return MessageView{}, ErrParse
 	}
 
 	var f fields
 	end, ok := scanObject(frame, &f)
 	if !ok {
+		if isValidNonObjectJSON(frame) {
+			return MessageView{}, ErrInvalidRequest
+		}
 		return MessageView{}, ErrParse
 	}
 	if skipSpace(frame, end) != len(frame) {
@@ -608,25 +646,25 @@ func parseErrorView(span []byte) (ErrorView, bool) {
 	if !scanErrorObject(span, &codeSpan, &msgSpan, &dataSpan) {
 		return ErrorView{}, false
 	}
+	if codeSpan == nil || msgSpan == nil {
+		return ErrorView{}, false
+	}
 
 	out := ErrorView{Raw: span}
-	if codeSpan != nil {
-		n, ok := parseInt64Bytes(codeSpan)
-		if !ok || n < -1<<31 || n >= 1<<31 {
-			return ErrorView{}, false
-		}
-		out.Code = Code(n)
-		out.CodeRaw = codeSpan
+	n, ok := parseInt64Bytes(codeSpan)
+	if !ok || n < -1<<31 || n >= 1<<31 {
+		return ErrorView{}, false
 	}
-	if msgSpan != nil {
-		msg, escaped, ok := jsonStringBody(msgSpan)
-		if !ok {
-			return ErrorView{}, false
-		}
-		out.MessageRaw = msgSpan
-		out.MessageBytes = msg
-		out.MessageEscaped = escaped
+	out.Code = Code(n)
+	out.CodeRaw = codeSpan
+
+	msg, escaped, ok := jsonStringBody(msgSpan)
+	if !ok {
+		return ErrorView{}, false
 	}
+	out.MessageRaw = msgSpan
+	out.MessageBytes = msg
+	out.MessageEscaped = escaped
 	out.Data = dataSpan
 	return out, true
 }
@@ -640,6 +678,9 @@ func jsonStringBody(span []byte) (body []byte, escaped, ok bool) {
 	}
 	body = span[1 : len(span)-1]
 	for i := 0; i < len(body); i++ {
+		if body[i] < 0x20 {
+			return nil, false, false
+		}
 		switch body[i] {
 		case '"':
 			return nil, false, false

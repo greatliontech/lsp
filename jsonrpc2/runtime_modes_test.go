@@ -389,10 +389,10 @@ func TestBatchClientRejectsMessageOnlyStream(t *testing.T) {
 	}
 }
 
-func TestDenseCallSlotsSequentialAndOutOfOrder(t *testing.T) {
+func TestCallSlotsSequentialAndOutOfOrder(t *testing.T) {
 	t.Parallel()
 
-	var slots denseCallSlots
+	var slots outgoingCallSlots
 	w1 := newSlotTestWaiter()
 	w2 := newSlotTestWaiter()
 	w3 := newSlotTestWaiter()
@@ -417,10 +417,10 @@ func TestDenseCallSlotsSequentialAndOutOfOrder(t *testing.T) {
 	}
 }
 
-func TestDenseCallSlotsGrowAndDrain(t *testing.T) {
+func TestCallSlotsGrowAndDrain(t *testing.T) {
 	t.Parallel()
 
-	var slots denseCallSlots
+	var slots outgoingCallSlots
 	const n = initialOutgoingCallSlots + 3
 	waiters := make(map[int64]*waiter, n)
 	for id := int64(1); id <= n; id++ {
@@ -447,10 +447,10 @@ func TestDenseCallSlotsGrowAndDrain(t *testing.T) {
 	}
 }
 
-func TestDenseCallSlotsOutOfOrderRegistration(t *testing.T) {
+func TestCallSlotsOutOfOrderRegistration(t *testing.T) {
 	t.Parallel()
 
-	var slots denseCallSlots
+	var slots outgoingCallSlots
 	w9 := newSlotTestWaiter()
 	w8 := newSlotTestWaiter()
 	slots.Add(NewNumberID(9), w9)
@@ -464,10 +464,10 @@ func TestDenseCallSlotsOutOfOrderRegistration(t *testing.T) {
 	}
 }
 
-func TestDenseCallSlotsReuseAfterEmptyWithMonotonicIDs(t *testing.T) {
+func TestCallSlotsReuseAfterEmptyWithMonotonicIDs(t *testing.T) {
 	t.Parallel()
 
-	var slots denseCallSlots
+	var slots outgoingCallSlots
 	for id := int64(1); id <= initialOutgoingCallSlots*4; id++ {
 		w := newSlotTestWaiter()
 		slots.Add(NewNumberID(id), w)

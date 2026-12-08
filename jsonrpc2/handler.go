@@ -106,8 +106,13 @@ const ErrCancelRequested = constError("jsonrpc2: request cancelled by its cancel
 // unregistered. The canceller is safe for concurrent use and is a no-op for an
 // id that is not currently being handled.
 func CancelHandler(handler Handler) (h Handler, canceller func(id ID)) {
+	type cancelEntry struct {
+		cancel context.CancelCauseFunc
+		next   *cancelEntry
+	}
+
 	var mu sync.Mutex
-	handling := make(map[ID]context.CancelCauseFunc)
+	handling := make(map[ID]*cancelEntry)
 
 	h = func(ctx context.Context, req *Request) (any, error) {
 		if !req.IsCall() {
@@ -116,15 +121,34 @@ func CancelHandler(handler Handler) (h Handler, canceller func(id ID)) {
 
 		id := req.ID()
 		cancelCtx, cancel := context.WithCancelCause(ctx)
+		entry := &cancelEntry{cancel: cancel}
 
 		mu.Lock()
-		handling[id] = cancel
+		entry.next = handling[id]
+		handling[id] = entry
 		mu.Unlock()
 		// The deregistration runs inside the wrapped handler, strictly before
-		// dispatch recycles the request, so the captured id stays valid.
+		// dispatch recycles the request, so the captured id stays valid. Remove
+		// only this invocation's entry so concurrent duplicate inbound IDs never
+		// cross-deregister one another.
 		defer func() {
 			mu.Lock()
-			delete(handling, id)
+			var prev *cancelEntry
+			for cur := handling[id]; cur != nil; cur = cur.next {
+				if cur == entry {
+					if prev == nil {
+						if cur.next == nil {
+							delete(handling, id)
+						} else {
+							handling[id] = cur.next
+						}
+					} else {
+						prev.next = cur.next
+					}
+					break
+				}
+				prev = cur
+			}
 			mu.Unlock()
 			cancel(nil)
 		}()
@@ -134,9 +158,23 @@ func CancelHandler(handler Handler) (h Handler, canceller func(id ID)) {
 
 	canceller = func(id ID) {
 		mu.Lock()
-		cancel, found := handling[id]
+		head := handling[id]
+		if head == nil {
+			mu.Unlock()
+			return
+		}
+		if head.next == nil {
+			cancel := head.cancel
+			mu.Unlock()
+			cancel(ErrCancelRequested)
+			return
+		}
+		var cancels []context.CancelCauseFunc
+		for cur := head; cur != nil; cur = cur.next {
+			cancels = append(cancels, cur.cancel)
+		}
 		mu.Unlock()
-		if found {
+		for _, cancel := range cancels {
 			cancel(ErrCancelRequested)
 		}
 	}

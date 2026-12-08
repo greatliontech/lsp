@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"sync"
+	"sync/atomic"
 )
 
 // SyncClient is a synchronous JSON-RPC 2.0 client that owns its read loop: it
@@ -32,9 +33,11 @@ type SyncClient struct {
 	stream frameStream
 	codec  Codec
 
-	mu     sync.Mutex // serializes Call: one outstanding request at a time
-	seq    int64      // last allocated call id (guarded by mu)
-	closed bool       // Close has been called (guarded by mu)
+	mu        sync.Mutex // serializes Call and Notify: one outstanding request at a time
+	seq       int64      // last allocated call id (guarded by mu)
+	closed    atomic.Bool
+	closeOnce sync.Once
+	closeErr  error
 }
 
 // NewSyncClient creates a [SyncClient] over stream. It returns an error if stream
@@ -48,7 +51,9 @@ func NewSyncClient(stream Stream, opts ...Option) (*SyncClient, error) {
 	// Reuse the Conn option set to resolve the codec without duplicating WithCodec.
 	probe := &conn{codec: DefaultCodec}
 	for _, opt := range opts {
-		opt(probe)
+		if opt != nil {
+			opt(probe)
+		}
 	}
 	return &SyncClient{stream: fs, codec: probe.codec}, nil
 }
@@ -66,17 +71,32 @@ func (c *SyncClient) Call(ctx context.Context, method string, params, result any
 	if err != nil {
 		return ID{}, fmt.Errorf("jsonrpc2: marshaling call parameters: %w", err)
 	}
+	if err := ctx.Err(); err != nil {
+		return ID{}, err
+	}
+	if c.closed.Load() {
+		return ID{}, ErrClientClosing
+	}
 
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.closed {
+	if c.closed.Load() {
 		return ID{}, ErrClientClosing
+	}
+	if err := ctx.Err(); err != nil {
+		return ID{}, err
+	}
+	if c.seq >= MaxID {
+		return ID{}, ErrIDsExhausted
 	}
 
 	c.seq++
 	id := NewNumberID(c.seq)
 
 	if err := c.writeCall(ctx, id, method, raw); err != nil {
+		if c.closed.Load() {
+			return id, ErrClientClosing
+		}
 		return id, err
 	}
 
@@ -84,8 +104,14 @@ func (c *SyncClient) Call(ctx context.Context, method string, params, result any
 		if err := ctx.Err(); err != nil {
 			return id, err
 		}
+		if c.closed.Load() {
+			return id, ErrClientClosing
+		}
 		frame, _, ferr := c.stream.ReadFrame(ctx)
 		if ferr != nil {
+			if c.closed.Load() {
+				return id, ErrClientClosing
+			}
 			return id, ferr
 		}
 		msg, derr := DecodeMessage(frame)
@@ -115,13 +141,28 @@ func (c *SyncClient) Notify(ctx context.Context, method string, params any) erro
 	if err != nil {
 		return fmt.Errorf("jsonrpc2: marshaling notify parameters: %w", err)
 	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if c.closed.Load() {
+		return ErrClientClosing
+	}
 
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.closed {
+	if c.closed.Load() {
 		return ErrClientClosing
 	}
-	return c.writeNotification(ctx, method, raw)
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if err := c.writeNotification(ctx, method, raw); err != nil {
+		if c.closed.Load() {
+			return ErrClientClosing
+		}
+		return err
+	}
+	return nil
 }
 
 // writeCall frames and writes a call envelope directly from its concrete fields.
@@ -155,17 +196,15 @@ func (c *SyncClient) writeFramed(ctx context.Context, appendBody func([]byte) []
 	return err
 }
 
-// Close closes the underlying stream. After Close, further calls return
-// [ErrClientClosing].
+// Close closes the underlying stream without waiting for an in-flight Call to
+// finish reading, unblocking any stalled transport read or write immediately.
+// After Close, further calls return [ErrClientClosing].
 func (c *SyncClient) Close() error {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if c.closed {
-		return nil
-	}
-	c.closed = true
-	if cl, ok := c.stream.(interface{ Close() error }); ok {
-		return cl.Close()
-	}
-	return nil
+	c.closed.Store(true)
+	c.closeOnce.Do(func() {
+		if cl, ok := c.stream.(interface{ Close() error }); ok {
+			c.closeErr = cl.Close()
+		}
+	})
+	return c.closeErr
 }

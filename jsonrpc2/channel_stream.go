@@ -70,7 +70,8 @@ func NewChannelStreamPair(capacity int) (left, right Stream) {
 		aToB: make(chan *frameBuf, capacity),
 		bToA: make(chan *frameBuf, capacity),
 	}
-	return &channelStream{in: p.bToA, out: p.aToB, pair: p}, &channelStream{in: p.aToB, out: p.bToA, pair: p}
+	return &channelStream{in: p.bToA, out: p.aToB, pair: p, writeMu: newWriteLock()},
+		&channelStream{in: p.aToB, out: p.bToA, pair: p, writeMu: newWriteLock()}
 }
 
 type channelStreamPair struct {
@@ -91,12 +92,9 @@ type channelStream struct {
 	// reader goroutine.
 	lastBuf *frameBuf
 
-	// writeMu serializes concurrent senders in front of the data channel.
-	// Funneling senders through a mutex keeps them off the multi-channel
-	// select: without it, every blocked sender parks on (and is woken by) all
-	// three select cases, and the select-lock contention measurably regresses
-	// the parallel round-trip rows.
-	writeMu sync.Mutex
+	// writeMu serializes concurrent senders in front of the data channel while
+	// honoring ctx.Done() if a writer is queued behind a stalled peer.
+	writeMu writeLock
 }
 
 // Read implements [Stream]. A decoded request's method and params borrow the
@@ -203,9 +201,12 @@ func (s *channelStream) sendFrame(ctx context.Context, fb *frameBuf) (int64, err
 	// the reported length must be read before the send.
 	n := int64(len(fb.b))
 	// Holding writeMu across a blocking send is safe: the receiving end never
-	// takes this mutex, and Close (or cancellation) still unblocks the send
-	// through the selected done channels, after which the mutex is released.
-	s.writeMu.Lock()
+	// takes this mutex, and Close (or cancellation) still unblocks the active
+	// send through the selected done channels while queued writers abort
+	// immediately if their own context is cancelled.
+	if err := s.writeMu.lockCtx(ctx); err != nil {
+		return 0, err
+	}
 	defer s.writeMu.Unlock()
 	select {
 	case <-ctx.Done():

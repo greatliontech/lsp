@@ -6,6 +6,7 @@ package jsonrpc2
 import (
 	"context"
 	stdjson "encoding/json"
+	"strings"
 	"sync"
 )
 
@@ -243,6 +244,23 @@ func (bc *batchCollector) finish(ctx context.Context) {
 // add records one call member's encoded response and flushes the batch once the
 // final member has replied and enqueuing is complete.
 func (bc *batchCollector) add(ctx context.Context, resp responseWire) {
+	if len(resp.result) > 0 {
+		// Copy result bytes so a synchronous batch member returning a borrowed
+		// RawMessage (such as req.Params()) cannot be overwritten by a subsequent
+		// ReadFrame while an async sibling is still running.
+		resp.result = cloneBytes(resp.result)
+	}
+	if resp.err != nil {
+		// Materialize and copy wire error fields for the same reason: a sync
+		// batch member may construct an *Error carrying borrowed req.Method() or
+		// req.Params() bytes that would alias the stream read buffer.
+		we := toWireError(resp.err)
+		resp.err = &Error{
+			Code:    we.Code,
+			Message: strings.Clone(we.Message),
+			Data:    RawMessage(cloneBytes(we.Data)),
+		}
+	}
 	bc.mu.Lock()
 	bc.resps = append(bc.resps, resp)
 	bc.pending--
@@ -284,46 +302,52 @@ func (bc *batchCollector) write(ctx context.Context, resps []responseWire) {
 // a valid request object yields an InvalidRequest member in its place so the
 // valid members are still handled.
 func parseBatch(frame []byte) (reqs []RequestMessage, isBatch bool, err error) {
-	parsed, perr := ParseRequests(frame)
-	if perr != nil {
-		return nil, false, perr
+	i := skipSpace(frame, 0)
+	if i >= len(frame) || frame[i] != '[' {
+		return nil, false, ErrParse
 	}
-	if len(parsed) == 0 {
+	spans, ok := scanArrayElements(frame, i)
+	if !ok {
+		return nil, false, ErrParse
+	}
+	if len(spans) == 0 {
 		// An empty batch "[]" is answered with a single error response carrying a
 		// null id, not a one-element array.
 		return []RequestMessage{invalidBatchMember(ErrInvalidRequest)}, false, nil
 	}
 
-	out := make([]RequestMessage, 0, len(parsed))
-	spans, _ := scanArrayElements(frame, skipSpace(frame, 0))
-	for i, pm := range parsed {
-		if resp := batchResponse(spans[i]); resp != nil {
-			out = append(out, &batchReply{resp: resp})
+	out := make([]RequestMessage, 0, len(spans))
+	for _, span := range spans {
+		var f fields
+		end, sok := scanObject(span, &f)
+		if !sok || skipSpace(span, end) != len(span) {
+			if isValidNonObjectJSON(span) {
+				out = append(out, invalidBatchMember(ErrInvalidRequest))
+			} else {
+				out = append(out, invalidBatchMember(ErrParse))
+			}
 			continue
 		}
-		if pm.Err != nil {
-			out = append(out, invalidBatchMember(pm.Err))
+		if !f.hasMethod {
+			if msg, rerr := f.toResponse(); rerr == nil {
+				out = append(out, &batchReply{resp: msg.(*Response)})
+				continue
+			}
+			out = append(out, invalidBatchMember(ErrInvalidRequest))
 			continue
 		}
-		out = append(out, pm.Msg)
+		if f.hasResult || f.hasError {
+			out = append(out, invalidBatchMember(ErrInvalidRequest))
+			continue
+		}
+		msg, rerr := f.toRequest()
+		if rerr != nil {
+			out = append(out, invalidBatchMember(ErrInvalidRequest))
+			continue
+		}
+		out = append(out, msg.(RequestMessage))
 	}
 	return out, true, nil
-}
-
-// batchResponse decodes span as a response object, or returns nil when span is
-// not one. A response member is delivered to its pending call rather than
-// dispatched.
-func batchResponse(span []byte) *Response {
-	var f fields
-	end, ok := scanObject(span, &f)
-	if !ok || skipSpace(span, end) != len(span) || f.hasMethod {
-		return nil
-	}
-	msg, err := f.toResponse()
-	if err != nil {
-		return nil
-	}
-	return msg.(*Response)
 }
 
 // batchReply is a synthetic [RequestMessage] standing in for a response member

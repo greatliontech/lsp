@@ -13,22 +13,33 @@ import (
 const hexDigits = "0123456789abcdef"
 
 // needsEscape reports whether s contains any byte that must be escaped inside a
-// JSON string literal. The common case for JSON-RPC method names and string
-// identifiers is that no byte needs escaping, so this fast scan lets the encoder
-// copy the bytes verbatim.
+// JSON string literal or any invalid UTF-8 byte sequence that must be replaced
+// with \ufffd. The common case for JSON-RPC method names and string identifiers
+// is valid ASCII with no control characters, quotes, or backslashes, so this
+// fast scan lets the encoder copy the bytes verbatim.
 func needsEscape(s string) bool {
-	for i := range len(s) {
+	for i := 0; i < len(s); {
 		c := s[i]
-		if c < 0x20 || c == '"' || c == '\\' {
+		if c < utf8.RuneSelf {
+			if c < 0x20 || c == '"' || c == '\\' {
+				return true
+			}
+			i++
+			continue
+		}
+		r, size := utf8.DecodeRuneInString(s[i:])
+		if r == utf8.RuneError && size == 1 {
 			return true
 		}
+		i += size
 	}
 	return false
 }
 
 // appendQuotedString appends s to dst as a quoted JSON string, escaping only the
-// bytes that require it. HTML-sensitive characters (<, >, &) are not escaped, to
-// match the behavior of a json.Encoder with SetEscapeHTML(false).
+// bytes that require it and replacing invalid UTF-8 sequences with \ufffd.
+// HTML-sensitive characters (<, >, &) are not escaped, to match the behavior of
+// a json.Encoder with SetEscapeHTML(false).
 func appendQuotedString(dst []byte, s string) []byte {
 	dst = append(dst, '"')
 	if !needsEscape(s) {
@@ -62,7 +73,15 @@ func appendQuotedString(dst []byte, s string) []byte {
 			start = i
 			continue
 		}
-		i++
+		r, size := utf8.DecodeRuneInString(s[i:])
+		if r == utf8.RuneError && size == 1 {
+			dst = append(dst, s[start:i]...)
+			dst = append(dst, `\ufffd`...)
+			i++
+			start = i
+			continue
+		}
+		i += size
 	}
 	dst = append(dst, s[start:]...)
 	return append(dst, '"')
@@ -78,7 +97,11 @@ func borrowJSONString(span []byte) (s string, ok bool) {
 	}
 	body := span[1 : len(span)-1]
 	for i := range len(body) {
-		if body[i] == '\\' {
+		c := body[i]
+		if c < 0x20 || c == '"' {
+			return "", false
+		}
+		if c == '\\' {
 			// Escapes force the decoding copy; the result owns its bytes.
 			return unquoteJSONString(span)
 		}
@@ -103,7 +126,11 @@ func unquoteJSONString(span []byte) (s string, ok bool) {
 	// Fast path: no escapes means the body is the string.
 	esc := false
 	for i := range len(body) {
-		if body[i] == '\\' {
+		c := body[i]
+		if c < 0x20 || c == '"' {
+			return "", false
+		}
+		if c == '\\' {
 			esc = true
 			break
 		}
@@ -115,6 +142,9 @@ func unquoteJSONString(span []byte) (s string, ok bool) {
 	buf := make([]byte, 0, len(body))
 	for i := 0; i < len(body); {
 		c := body[i]
+		if c < 0x20 || c == '"' {
+			return "", false
+		}
 		if c != '\\' {
 			buf = append(buf, c)
 			i++

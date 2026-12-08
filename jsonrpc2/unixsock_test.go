@@ -6,6 +6,7 @@ package jsonrpc2_test
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -15,7 +16,13 @@ import (
 func unixSocketAddr(t *testing.T, name string) string {
 	t.Helper()
 
-	dir, err := os.MkdirTemp("/tmp", "jsonrpc2-")
+	base := ""
+	if runtime.GOOS != "windows" {
+		if st, err := os.Stat("/tmp"); err == nil && st.IsDir() {
+			base = "/tmp"
+		}
+	}
+	dir, err := os.MkdirTemp(base, "jsonrpc2-")
 	if err != nil {
 		t.Fatalf("MkdirTemp: %v", err)
 	}

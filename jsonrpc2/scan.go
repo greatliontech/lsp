@@ -3,6 +3,8 @@
 
 package jsonrpc2
 
+import stdjson "encoding/json"
+
 // fields holds the byte spans of the recognized top-level members of a single
 // JSON-RPC object, together with presence flags. A span points into the scanned
 // input and is valid only until that input is reused; presence is tracked
@@ -212,16 +214,24 @@ func scanValue(data []byte, i int) (end int, ok bool) {
 }
 
 // scanString scans a JSON string beginning at the opening quote data[i]. It
-// returns the index just past the closing quote.
+// returns the index just past the closing quote. Unescaped control bytes
+// (0x00..0x1F) are rejected per RFC 8259.
 func scanString(data []byte, i int) (end int, ok bool) {
 	// data[i] is '"'.
 	i++
 	for i < len(data) {
-		switch data[i] {
+		c := data[i]
+		if c < 0x20 {
+			return 0, false
+		}
+		switch c {
 		case '"':
 			return i + 1, true
 		case '\\':
-			i += 2 // skip the escaped byte; \uXXXX hex digits are validated on decode
+			if i+1 >= len(data) {
+				return 0, false
+			}
+			i += 2 // skip the escaped byte (escape validity is checked on decode)
 		default:
 			i++
 		}
@@ -347,7 +357,7 @@ func scanErrorObject(span []byte, codeSpan, msgSpan, dataSpan *[]byte) (ok bool)
 	i++
 	i = skipSpace(span, i)
 	if i < len(span) && span[i] == '}' {
-		return true
+		return skipSpace(span, i+1) == len(span)
 	}
 	for {
 		i = skipSpace(span, i)
@@ -380,7 +390,9 @@ func scanErrorObject(span []byte, codeSpan, msgSpan, dataSpan *[]byte) (ok bool)
 		case bytesEqualString(key, `"message"`):
 			*msgSpan = val
 		case bytesEqualString(key, `"data"`):
-			if !isNullLiteral(val) {
+			if isNullLiteral(val) {
+				*dataSpan = nil
+			} else {
 				*dataSpan = val
 			}
 		}
@@ -394,7 +406,7 @@ func scanErrorObject(span []byte, codeSpan, msgSpan, dataSpan *[]byte) (ok bool)
 			i++
 			continue
 		case '}':
-			return true
+			return skipSpace(span, i+1) == len(span)
 		default:
 			return false
 		}
@@ -424,12 +436,18 @@ func scanErrorObject(span []byte, codeSpan, msgSpan, dataSpan *[]byte) (ok bool)
 func DecodeMessage(data []byte) (Message, error) {
 	i := skipSpace(data, 0)
 	if i < len(data) && data[i] == '[' {
-		return nil, ErrInvalidRequest
+		if stdjson.Valid(data) {
+			return nil, ErrInvalidRequest
+		}
+		return nil, ErrParse
 	}
 
 	var f fields
 	end, ok := scanObject(data, &f)
 	if !ok {
+		if isValidNonObjectJSON(data) {
+			return nil, ErrInvalidRequest
+		}
 		return nil, ErrParse
 	}
 	if skipSpace(data, end) != len(data) {
@@ -438,6 +456,14 @@ func DecodeMessage(data []byte) (Message, error) {
 	}
 
 	return f.toMessage()
+}
+
+func isValidNonObjectJSON(data []byte) bool {
+	i := skipSpace(data, 0)
+	if i >= len(data) || data[i] == '{' {
+		return false
+	}
+	return stdjson.Valid(data)
 }
 
 // toMessage classifies a scanned object as a request (call/notification) or a
@@ -647,7 +673,7 @@ func ParseRequests(data []byte) ([]*ParsedMessage, error) {
 	// Batch: scan a JSON array of object spans.
 	spans, ok := scanArrayElements(data, i)
 	if !ok {
-		return nil, ErrInvalidRequest
+		return nil, ErrParse
 	}
 	out := make([]*ParsedMessage, 0, len(spans))
 	for _, span := range spans {
@@ -657,13 +683,16 @@ func ParseRequests(data []byte) ([]*ParsedMessage, error) {
 }
 
 // parseOneRequest scans one request object span and classifies it as a call or
-// notification. A response object (no method), and an object carrying a method
-// beside a result or error, is reported as an invalid request, since
-// [ParseRequests] is a request-side entry point.
+// notification. A response object (no method), a non-object JSON value, and an
+// object carrying a method beside a result or error are reported as an invalid
+// request, since [ParseRequests] is a request-side entry point.
 func parseOneRequest(data []byte, batch bool) *ParsedMessage {
 	var f fields
 	end, ok := scanObject(data, &f)
 	if !ok || skipSpace(data, end) != len(data) {
+		if isValidNonObjectJSON(data) {
+			return &ParsedMessage{Err: ErrInvalidRequest, Batch: batch}
+		}
 		return &ParsedMessage{Err: ErrParse, Batch: batch}
 	}
 	if !f.hasMethod || f.hasResult || f.hasError {
@@ -685,6 +714,9 @@ func scanArrayElements(data []byte, i int) (spans [][]byte, ok bool) {
 	i++
 	i = skipSpace(data, i)
 	if i < len(data) && data[i] == ']' {
+		if skipSpace(data, i+1) != len(data) {
+			return nil, false
+		}
 		return nil, true // empty batch
 	}
 	for {

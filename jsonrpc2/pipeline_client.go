@@ -39,24 +39,33 @@ type PipelineClient struct {
 	done     chan struct{}
 
 	writeQueue []pipelineQueuedCall
-	calls      densePipelineCallSlots
+	calls      callSlots[*pipelineWaiter]
 
 	seq atomic.Int64 // last allocated outgoing call id
 
 	mu sync.Mutex
 
-	writeQueueMu sync.Mutex
-	reading      bool
-	closing      bool
-	doneClosed   bool
-	writeRunning bool
+	writeQueueMu      sync.Mutex
+	writeWG           sync.WaitGroup
+	closeOnce         sync.Once
+	stopWatch         func() bool
+	goCtx             context.Context
+	reading           bool
+	closing           bool
+	localClose        bool
+	readLocalShutdown bool
+	doneClosed        bool
+	writeRunning      bool
+	writeClosed       bool
 }
 
 // NewPipelineClient creates a pipelined client over stream.
 func NewPipelineClient(stream Stream, opts ...Option) *PipelineClient {
 	probe := &conn{codec: DefaultCodec}
 	for _, opt := range opts {
-		opt(probe)
+		if opt != nil {
+			opt(probe)
+		}
 	}
 	frames, _ := stream.(frameStream)
 	fw, _ := stream.(frameWriter)
@@ -77,20 +86,30 @@ func (c *PipelineClient) Call(ctx context.Context, method string, params, result
 	if err != nil {
 		return ID{}, fmt.Errorf("jsonrpc2: marshaling call parameters: %w", err)
 	}
+	if err := ctx.Err(); err != nil {
+		return ID{}, err
+	}
 
-	idNum := c.seq.Add(1)
-	id := NewNumberID(idNum)
 	w := getPipelineWaiter(result)
 
 	c.mu.Lock()
-	queueWrite := false
 	if shutErr := c.shuttingDownLocked(); shutErr != nil {
 		c.mu.Unlock()
 		putPipelineWaiter(w)
-		return id, shutErr
+		return ID{}, shutErr
 	}
+	next := c.seq.Load() + 1
+	if next > MaxID {
+		c.mu.Unlock()
+		putPipelineWaiter(w)
+		c.fail(ErrIDsExhausted)
+		return ID{}, ErrIDsExhausted
+	}
+	c.seq.Store(next)
+	idNum := next
+	id := NewNumberID(idNum)
 	c.calls.Add(id, w)
-	queueWrite = c.frames != nil && c.calls.Len() > 1
+	queueWrite := c.frames != nil && c.calls.Len() > 1
 	c.mu.Unlock()
 
 	if queueWrite {
@@ -102,8 +121,9 @@ func (c *PipelineClient) Call(ctx context.Context, method string, params, result
 			return id, err
 		}
 		<-w.ready
+		werr := w.err
 		putPipelineWaiter(w)
-		return id, err
+		return id, werr
 	}
 
 	select {
@@ -120,8 +140,9 @@ func (c *PipelineClient) Call(ctx context.Context, method string, params, result
 			return id, ctx.Err()
 		}
 		<-w.ready
+		werr := w.err
 		putPipelineWaiter(w)
-		return id, ctx.Err()
+		return id, werr
 	}
 }
 
@@ -131,6 +152,9 @@ func (c *PipelineClient) Send(ctx context.Context, method string, params any) (P
 	raw, err := marshalParams(c.codec, params)
 	if err != nil {
 		return nil, fmt.Errorf("jsonrpc2: marshaling call parameters: %w", err)
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
 
 	p := &pendingCall{table: c, codec: c.codec}
@@ -142,7 +166,14 @@ func (c *PipelineClient) Send(ctx context.Context, method string, params any) (P
 		c.mu.Unlock()
 		return nil, shutErr
 	}
-	p.id = NewNumberID(c.seq.Add(1))
+	next := c.seq.Load() + 1
+	if next > MaxID {
+		c.mu.Unlock()
+		c.fail(ErrIDsExhausted)
+		return nil, ErrIDsExhausted
+	}
+	c.seq.Store(next)
+	p.id = NewNumberID(next)
 	c.calls.Add(p.id, w)
 	c.mu.Unlock()
 
@@ -182,10 +213,15 @@ type pipelineQueuedCall struct {
 
 func (c *PipelineClient) enqueueCall(call pipelineQueuedCall) {
 	c.writeQueueMu.Lock()
+	if c.writeClosed {
+		c.writeQueueMu.Unlock()
+		return
+	}
 	c.writeQueue = append(c.writeQueue, call)
 	start := !c.writeRunning
 	if start {
 		c.writeRunning = true
+		c.writeWG.Add(1)
 	}
 	c.writeQueueMu.Unlock()
 	if start {
@@ -193,7 +229,16 @@ func (c *PipelineClient) enqueueCall(call pipelineQueuedCall) {
 	}
 }
 
+func (c *PipelineClient) stopWriteQueue() {
+	c.writeQueueMu.Lock()
+	c.writeClosed = true
+	clear(c.writeQueue)
+	c.writeQueue = c.writeQueue[:0]
+	c.writeQueueMu.Unlock()
+}
+
 func (c *PipelineClient) writeQueuedCalls() {
+	defer c.writeWG.Done()
 	// A just-started writer yields once so a burst of concurrent Call goroutines
 	// can enqueue behind the first direct writer and be drained by one writer
 	// goroutine instead of all contending on the stream write mutex. In the
@@ -216,13 +261,16 @@ func (c *PipelineClient) writeQueuedCalls() {
 		c.writeQueueMu.Unlock()
 
 		if err := c.writeQueuedCallFrames(context.Background(), calls); err != nil {
+			clear(calls)
 			c.writeQueueMu.Lock()
+			clear(c.writeQueue)
 			c.writeQueue = c.writeQueue[:0]
 			c.writeRunning = false
 			c.writeQueueMu.Unlock()
 			c.afterWrite(context.Background(), err)
 			return
 		}
+		clear(calls)
 		spare = calls[:0]
 	}
 }
@@ -258,38 +306,63 @@ func (c *PipelineClient) Go(ctx context.Context, _ Handler) {
 		c.mu.Unlock()
 		return
 	case c.closing:
-		c.closeDoneLocked()
+		c.mu.Unlock()
+		c.stopWriteQueue()
+		c.closeStreamOnce()
+		c.mu.Lock()
+		if !c.reading {
+			c.closeDoneLocked()
+		}
 		c.mu.Unlock()
 		return
 	default:
 		c.reading = true
+		c.goCtx = ctx
+		c.stopWatch = context.AfterFunc(ctx, c.shutdown)
 		c.mu.Unlock()
 	}
 	go c.readResponses(ctx)
 }
 
-// Close implements [Conn].
-func (c *PipelineClient) Close() error {
+func (c *PipelineClient) localShutdownLocked() bool {
+	return c.localClose || (c.goCtx != nil && c.goCtx.Err() != nil)
+}
+
+func (c *PipelineClient) shutdown() {
 	c.mu.Lock()
-	if c.doneClosed {
-		err := c.closeErr
-		c.mu.Unlock()
-		return err
-	}
-	shouldClose := !c.closing
 	c.closing = true
+	c.localClose = true
 	c.drainCallsLocked(ErrClientClosing)
+	c.mu.Unlock()
+
+	c.stopWriteQueue()
+	c.closeStreamOnce()
+
+	c.mu.Lock()
 	if !c.reading {
 		c.closeDoneLocked()
 	}
-	done := c.done
 	c.mu.Unlock()
+}
 
-	if shouldClose {
-		c.recordCloseError(c.stream.Close())
-	}
-	<-done
-	return c.closeReturnError()
+func (c *PipelineClient) closeStreamOnce() {
+	c.closeOnce.Do(func() {
+		err := c.stream.Close()
+		c.mu.Lock()
+		c.closeErr = err
+		c.mu.Unlock()
+	})
+}
+
+// Close implements [Conn].
+func (c *PipelineClient) Close() error {
+	c.shutdown()
+	<-c.done
+	c.writeWG.Wait()
+	c.mu.Lock()
+	err := c.closeErr
+	c.mu.Unlock()
+	return err
 }
 
 // Done implements [Conn].
@@ -297,21 +370,42 @@ func (c *PipelineClient) Done() <-chan struct{} { return c.done }
 
 // Err implements [Conn].
 func (c *PipelineClient) Err() error {
-	err := c.terminationError()
+	c.mu.Lock()
+	writeErr := c.writeErr
+	readErr := c.readErr
+	closeErr := c.closeErr
+	readLocalShutdown := c.readLocalShutdown
+	c.mu.Unlock()
+
+	var err error
+	fromRead := false
 	switch {
-	case err == nil,
-		errors.Is(err, io.EOF),
-		errors.Is(err, io.ErrClosedPipe),
-		errors.Is(err, os.ErrClosed),
-		errors.Is(err, net.ErrClosed),
-		errors.Is(err, context.Canceled),
-		errors.Is(err, context.DeadlineExceeded),
-		errors.Is(err, ErrServerClosing),
-		errors.Is(err, ErrClientClosing):
-		return nil
+	case writeErr != nil:
+		err = writeErr
+	case readErr != nil && !errors.Is(readErr, io.EOF):
+		err = readErr
+		fromRead = true
 	default:
-		return err
+		err = closeErr
 	}
+
+	if err == nil || errors.Is(err, io.EOF) {
+		return nil
+	}
+	if errors.Is(err, ErrServerClosing) || errors.Is(err, ErrClientClosing) {
+		return nil
+	}
+	if fromRead && readLocalShutdown {
+		switch {
+		case errors.Is(err, io.ErrClosedPipe),
+			errors.Is(err, os.ErrClosed),
+			errors.Is(err, net.ErrClosed),
+			errors.Is(err, context.Canceled),
+			errors.Is(err, context.DeadlineExceeded):
+			return nil
+		}
+	}
+	return err
 }
 
 func (c *PipelineClient) writeCall(ctx context.Context, id ID, method string, params RawMessage) error {
@@ -626,8 +720,19 @@ func (c *PipelineClient) takeNumberCall(id int64) *pipelineWaiter {
 }
 
 func (c *PipelineClient) afterWrite(ctx context.Context, err error) {
-	if err == nil || ctx.Err() != nil {
+	if err == nil {
 		return
+	}
+	if ctx.Err() != nil && (errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)) {
+		return
+	}
+	if errors.Is(err, io.ErrClosedPipe) || errors.Is(err, os.ErrClosed) || errors.Is(err, net.ErrClosed) {
+		c.mu.Lock()
+		closing := c.localShutdownLocked()
+		c.mu.Unlock()
+		if closing {
+			return
+		}
 	}
 	c.fail(err)
 }
@@ -637,20 +742,18 @@ func (c *PipelineClient) fail(err error) {
 	if c.writeErr == nil {
 		c.writeErr = err
 	}
-	shouldClose := !c.closing
 	c.closing = true
 	c.drainCallsLocked(err)
-	closeDone := !c.reading
 	c.mu.Unlock()
 
-	if shouldClose {
-		c.recordCloseError(c.stream.Close())
-	}
-	if closeDone {
-		c.mu.Lock()
+	c.stopWriteQueue()
+	c.closeStreamOnce()
+
+	c.mu.Lock()
+	if !c.reading {
 		c.closeDoneLocked()
-		c.mu.Unlock()
 	}
+	c.mu.Unlock()
 }
 
 func (c *PipelineClient) finishRead(err error) {
@@ -658,19 +761,23 @@ func (c *PipelineClient) finishRead(err error) {
 	c.reading = false
 	if c.readErr == nil {
 		c.readErr = err
+		c.readLocalShutdown = c.localShutdownLocked()
 	}
-	shouldClose := !c.closing
 	c.closing = true
 	c.drainCallsLocked(err)
 	c.mu.Unlock()
 
-	if shouldClose {
-		c.recordCloseError(c.stream.Close())
-	}
+	c.stopWriteQueue()
+	c.closeStreamOnce()
 
 	c.mu.Lock()
+	stopWatch := c.stopWatch
+	c.stopWatch = nil
 	c.closeDoneLocked()
 	c.mu.Unlock()
+	if stopWatch != nil {
+		stopWatch()
+	}
 }
 
 func (c *PipelineClient) shuttingDownLocked() error {
@@ -698,39 +805,6 @@ func (c *PipelineClient) closeDoneLocked() {
 	if !c.doneClosed {
 		close(c.done)
 		c.doneClosed = true
-	}
-}
-
-func (c *PipelineClient) recordCloseError(err error) {
-	c.mu.Lock()
-	if c.closeErr == nil {
-		c.closeErr = err
-	}
-	c.mu.Unlock()
-}
-
-func (c *PipelineClient) closeReturnError() error {
-	c.mu.Lock()
-	err := c.closeErr
-	c.mu.Unlock()
-	return err
-}
-
-func (c *PipelineClient) terminationError() error {
-	c.mu.Lock()
-	err := c.terminationErrorLocked()
-	c.mu.Unlock()
-	return err
-}
-
-func (c *PipelineClient) terminationErrorLocked() error {
-	switch {
-	case c.writeErr != nil:
-		return c.writeErr
-	case c.readErr != nil && !errors.Is(c.readErr, io.EOF):
-		return c.readErr
-	default:
-		return c.closeErr
 	}
 }
 
@@ -774,139 +848,4 @@ func putPipelineWaiter(w *pipelineWaiter) {
 	w.result = nil
 	w.err = nil
 	pipelineWaiterPool.Put(w)
-}
-
-type densePipelineCallSlots struct {
-	slots []densePipelineCallSlot
-	base  int64
-	live  int
-}
-
-type densePipelineCallSlot struct {
-	waiter *pipelineWaiter
-	id     int64
-}
-
-func (s *densePipelineCallSlots) Len() int { return s.live }
-
-func (s *densePipelineCallSlots) Add(id ID, w *pipelineWaiter) {
-	n, ok := id.Number()
-	if !ok {
-		panic("jsonrpc2: dense pipeline id is not numeric")
-	}
-	if n <= 0 {
-		panic("jsonrpc2: dense pipeline id must be positive")
-	}
-	if len(s.slots) == 0 {
-		s.base = n
-		s.slots = make([]densePipelineCallSlot, initialOutgoingCallSlots)
-	} else if s.live == 0 {
-		s.base = n
-	}
-	if n < s.base {
-		s.rebase(n)
-	}
-	if need := int(n - s.base + 1); need > len(s.slots) {
-		s.compactBase()
-		if need = int(n - s.base + 1); need > len(s.slots) {
-			s.grow(need)
-		}
-	}
-	idx := s.index(n)
-	if s.slots[idx].waiter != nil {
-		panic("jsonrpc2: duplicate dense pipeline id")
-	}
-	s.slots[idx] = densePipelineCallSlot{id: n, waiter: w}
-	s.live++
-}
-
-func (s *densePipelineCallSlots) Take(id ID) (*pipelineWaiter, bool) {
-	n, ok := id.Number()
-	if !ok {
-		return nil, false
-	}
-	return s.TakeNumber(n)
-}
-
-func (s *densePipelineCallSlots) TakeNumber(n int64) (*pipelineWaiter, bool) {
-	if s.live == 0 || len(s.slots) == 0 || n < s.base || int(n-s.base) >= len(s.slots) {
-		return nil, false
-	}
-	idx := s.index(n)
-	slot := &s.slots[idx]
-	if slot.waiter == nil || slot.id != n {
-		return nil, false
-	}
-	w := slot.waiter
-	*slot = densePipelineCallSlot{}
-	s.live--
-	if s.live == 0 {
-		clear(s.slots)
-		s.base = 0
-		return w, true
-	}
-	return w, true
-}
-
-func (s *densePipelineCallSlots) Drain(f func(ID, *pipelineWaiter)) {
-	if s.live == 0 {
-		return
-	}
-	for i := range s.slots {
-		if w := s.slots[i].waiter; w != nil {
-			f(NewNumberID(s.slots[i].id), w)
-			s.slots[i] = densePipelineCallSlot{}
-		}
-	}
-	s.live = 0
-	s.base = 0
-}
-
-func (s *densePipelineCallSlots) index(id int64) int {
-	return int(uint64(id) & uint64(len(s.slots)-1))
-}
-
-func (s *densePipelineCallSlots) rebase(base int64) {
-	if s.live == 0 {
-		s.base = base
-		return
-	}
-	maxID := base
-	for i := range s.slots {
-		if s.slots[i].waiter != nil && s.slots[i].id > maxID {
-			maxID = s.slots[i].id
-		}
-	}
-	if need := int(maxID - base + 1); need > len(s.slots) {
-		s.grow(need)
-	}
-	s.base = base
-}
-
-func (s *densePipelineCallSlots) compactBase() {
-	if s.live == 0 {
-		s.base = 0
-		return
-	}
-	base := int64(1<<63 - 1)
-	for i := range s.slots {
-		if slot := &s.slots[i]; slot.waiter != nil && slot.id < base {
-			base = slot.id
-		}
-	}
-	s.base = base
-}
-
-func (s *densePipelineCallSlots) grow(need int) {
-	size := len(s.slots)
-	for size < need {
-		size *= 2
-	}
-	old := s.slots
-	s.slots = make([]densePipelineCallSlot, size)
-	for i := range old {
-		if old[i].waiter != nil {
-			s.slots[s.index(old[i].id)] = old[i]
-		}
-	}
 }

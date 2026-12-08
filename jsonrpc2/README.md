@@ -56,7 +56,7 @@ interchangeable:
   hand-off, but only one call may be outstanding and server-initiated requests
   are not dispatched.
 - `NewPipelineClient`: concurrent client-only mode. It uses generated numeric
-  IDs, dense wait slots, pooled waiters, and a canonical success-response scanner
+  IDs, open-addressed call slots, pooled waiters, and a canonical success-response scanner
   for the common response shape. Start its response reader with `Go` once; use
   `Conn`/`Peer` instead when the remote can initiate requests.
 - `NewBatchClient`: raw-frame batch mode for callers that already build a JSON

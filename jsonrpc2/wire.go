@@ -105,10 +105,19 @@ func AppendBatch(dst []byte, msgs []Message) []byte {
 func appendMessage(dst []byte, msg Message) []byte {
 	switch m := msg.(type) {
 	case *Call:
+		if m == nil {
+			return dst
+		}
 		return appendCallFields(dst, m.id, m.method, m.params)
 	case *Notification:
+		if m == nil {
+			return dst
+		}
 		return appendNotificationFields(dst, m.method, m.params)
 	case *Response:
+		if m == nil {
+			return dst
+		}
 		return appendResponseFields(dst, m.id, m.result, m.err)
 	case callWire:
 		return appendCallFields(dst, m.id, m.method, m.params)

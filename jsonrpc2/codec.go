@@ -101,9 +101,15 @@ func rawMarshal(raw []byte) []byte {
 func rawUnmarshal(data []byte, v any) (handled bool) {
 	switch p := v.(type) {
 	case *RawMessage:
+		if p == nil {
+			return false
+		}
 		*p = cloneBytes(data)
 		return true
 	case *stdjson.RawMessage:
+		if p == nil {
+			return false
+		}
 		*p = cloneBytes(data)
 		return true
 	default:

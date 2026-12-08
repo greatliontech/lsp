@@ -112,9 +112,19 @@ func (c *conn) runHandler(ir *incomingRequest, bc *batchCollector) {
 
 	result, err := c.handler(ir, &ir.request)
 	if !ir.isCall {
-		// A notification has no response; a handler error is a connection-level
-		// failure.
+		// A notification has no response, so a handler error fails the
+		// connection unless the handler simply returned its context error
+		// after local shutdown cancelled running handlers.
 		if err != nil {
+			if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+				var closing bool
+				c.updateInFlight(func(s *inFlightState) {
+					closing = s.localShutdown()
+				})
+				if closing {
+					return
+				}
+			}
 			c.terminate(err)
 		}
 		return

@@ -165,7 +165,9 @@ func NewConn(stream Stream, opts ...Option) Conn {
 	c.fw, _ = stream.(frameWriter)
 	c.state.closer = stream
 	for _, opt := range opts {
-		opt(c)
+		if opt != nil {
+			opt(c)
+		}
 	}
 	return c
 }
@@ -187,8 +189,9 @@ type conn struct {
 	// that never receive requests.
 	handler Handler
 
-	done chan struct{} // closed when the connection is fully terminated
-	seq  atomic.Int64  // last allocated outgoing call id; advanced under stateMu
+	done      chan struct{} // closed when the connection is fully terminated
+	closeWait chan struct{} // lazily allocated when stream closing starts, closed when Close finishes
+	seq       atomic.Int64  // last allocated outgoing call id; advanced under stateMu
 
 	stateMu sync.Mutex
 }
@@ -200,11 +203,12 @@ type inFlightState struct {
 	readErr error // set when the read goroutine exits
 	failErr error // set when the connection is ended by a failure: a broken write, a handler panic or notification error, id exhaustion
 
-	// closer shuts down the stream. It is invoked once, when the connection is
-	// idle and shutting down (or at once when a failure ends it), then set to
-	// nil and its result recorded in closeErr.
-	closer   io.Closer
-	closeErr error
+	// closer shuts down the stream. Ownership of closing is claimed once under
+	// stateMu by nil-ing closer, and closer.Close runs outside stateMu so a
+	// custom Stream.Close cannot deadlock by re-entering the connection.
+	closer        io.Closer
+	closeErr      error
+	closeFinished bool
 
 	// running holds every incoming request from its registration until its
 	// handling ends. It is keyed by the request itself, never by its wire id:
@@ -213,13 +217,22 @@ type inFlightState struct {
 	// its whole run, whatever the earlier request's bookkeeping does.
 	running map[*incomingRequest]struct{}
 
-	outgoingCalls denseCallSlots // outstanding generated numeric calls
+	outgoingCalls outgoingCallSlots // outstanding generated numeric calls
 
-	connClosing bool // Close has been called
-	reading     bool // the read goroutine is running
+	connClosing       bool // Close or Go context cancellation has started shutdown
+	readLocalShutdown bool // local shutdown was already active when readErr was recorded
+	reading           bool // the read goroutine is running
+
+	// goCtx is the context passed to Go, used to recognize clean local shutdown
+	// when readIncoming observes ctx cancellation before AfterFunc runs.
+	goCtx context.Context
 
 	// stopWatch drops the watch on the context given to Go; nil before Go.
 	stopWatch func() bool
+}
+
+func (s *inFlightState) localShutdown() bool {
+	return s.connClosing || (s.goCtx != nil && s.goCtx.Err() != nil)
 }
 
 // idle reports whether no work is in flight. The read goroutine may still be
@@ -397,40 +410,110 @@ func (ir *incomingRequest) cancel() {
 }
 
 // updateInFlight runs f under stateMu to mutate the in-flight state, then closes
-// the stream and the done channel if the connection has become idle while
-// shutting down. All state mutation goes through here so that idle detection and
-// shutdown observe a consistent view; f must not block (it may only do
-// non-blocking channel operations) and must not re-enter updateInFlight.
+// the stream (outside stateMu) and the done channel if the connection has become
+// idle while shutting down. All state mutation goes through here so that idle
+// detection and shutdown observe a consistent view. Callbacks must not block
+// (non-blocking channel operations only) and must not re-enter updateInFlight.
 func (c *conn) updateInFlight(f func(s *inFlightState)) {
+	var (
+		toClose      io.Closer
+		stopWatch    func() bool
+		closeDoneNow bool
+	)
+
+	// Run the locked phase inside a closure with defer Unlock so any panic in f
+	// (such as double Go or duplicate slot registration) never leaves stateMu
+	// permanently locked.
+	func() {
+		c.stateMu.Lock()
+		defer c.stateMu.Unlock()
+
+		s := &c.state
+		f(s)
+
+		select {
+		case <-c.done:
+			return
+		default:
+		}
+
+		shut := s.shuttingDown(ErrServerClosing) != nil
+		if s.connClosing || s.failErr != nil || (s.idle() && shut) {
+			toClose = c.claimCloserLocked()
+		}
+		if s.idle() && shut && !s.reading && s.closer == nil && (c.closeWait == nil || s.closeFinished) {
+			stopWatch = s.stopWatch
+			s.stopWatch = nil
+			closeDoneNow = true
+		}
+	}()
+
+	if toClose != nil {
+		c.finishCloseStream(toClose)
+	}
+	if closeDoneNow {
+		c.closeDoneOnce()
+	}
+	if stopWatch != nil {
+		stopWatch()
+	}
+}
+
+func (c *conn) closeDoneOnce() {
 	c.stateMu.Lock()
-	defer c.stateMu.Unlock()
-
-	s := &c.state
-	f(s)
-
 	select {
 	case <-c.done:
-		// Already fully done; f must not have re-introduced work.
-		return
 	default:
+		close(c.done)
 	}
+	c.stateMu.Unlock()
+}
 
-	if s.idle() && s.shuttingDown(ErrServerClosing) != nil {
-		if s.closer != nil {
-			s.closeErr = s.closer.Close()
-			s.closer = nil
+// claimCloserLocked claims ownership of closing s.closer under stateMu.
+func (c *conn) claimCloserLocked() io.Closer {
+	if c.state.closer == nil {
+		return nil
+	}
+	cl := c.state.closer
+	c.state.closer = nil
+	if c.closeWait == nil {
+		c.closeWait = make(chan struct{})
+	}
+	return cl
+}
+
+// finishCloseStream invokes cl.Close outside stateMu, publishes the result, and
+// closes done if the connection is now idle and no longer reading.
+func (c *conn) finishCloseStream(cl io.Closer) {
+	err := cl.Close()
+
+	var (
+		stopWatch    func() bool
+		closeDoneNow bool
+	)
+	c.stateMu.Lock()
+	s := &c.state
+	s.closeErr = err
+	s.closeFinished = true
+	if c.closeWait != nil {
+		close(c.closeWait)
+	}
+	select {
+	case <-c.done:
+	default:
+		if s.idle() && s.shuttingDown(ErrServerClosing) != nil && !s.reading {
+			stopWatch = s.stopWatch
+			s.stopWatch = nil
+			closeDoneNow = true
 		}
-		if !s.reading {
-			// The read goroutine has stopped (or never started) and nothing is in
-			// flight: the connection is fully terminated.
-			close(c.done)
-			if s.stopWatch != nil {
-				s.stopWatch()
-			}
-		}
-		// Otherwise the read goroutine is still blocked in Read; closing the stream
-		// above unblocks it, and its exit will run updateInFlight again with
-		// reading=false to close done.
+	}
+	c.stateMu.Unlock()
+
+	if closeDoneNow {
+		c.closeDoneOnce()
+	}
+	if stopWatch != nil {
+		stopWatch()
 	}
 }
 
@@ -448,6 +531,9 @@ func (c *conn) sendCall(ctx context.Context, method string, params any, w *waite
 	raw, err := marshalParams(c.codec, params)
 	if err != nil {
 		return ID{}, false, fmt.Errorf("jsonrpc2: marshaling call parameters: %w", err)
+	}
+	if err := ctx.Err(); err != nil {
+		return ID{}, false, err
 	}
 
 	var (
@@ -653,7 +739,7 @@ func (p *pendingCall) outcome(result any) error {
 	// The result bytes are the call's own copy, made once when the response
 	// was read, so a raw destination takes them as they are instead of being
 	// copied again. Only the shared null literal is copied.
-	if dst, ok := result.(*RawMessage); ok && len(data) > 0 && &data[0] != &nullResult[0] {
+	if dst, ok := result.(*RawMessage); ok && dst != nil && len(data) > 0 && &data[0] != &nullResult[0] {
 		*dst = data
 		return nil
 	}
@@ -697,11 +783,11 @@ type frameWriter interface {
 // the per-send Message box on framers that implement frameWriter.
 func (c *conn) writeCall(ctx context.Context, id ID, method string, params RawMessage) error {
 	if c.fw != nil {
-		return c.guardedWrite(ctx, func() (int64, error) {
+		return c.guardedWrite(ctx, ErrClientClosing, func() (int64, error) {
 			return c.fw.writeCall(ctx, id, method, params)
 		})
 	}
-	return c.write(ctx, callWire{id: id, method: method, params: params})
+	return c.write(ctx, ErrClientClosing, callWire{id: id, method: method, params: params})
 }
 
 // writeNotification frames and sends a notification envelope from its concrete
@@ -709,31 +795,31 @@ func (c *conn) writeCall(ctx context.Context, id ID, method string, params RawMe
 // frameWriter.
 func (c *conn) writeNotification(ctx context.Context, method string, params RawMessage) error {
 	if c.fw != nil {
-		return c.guardedWrite(ctx, func() (int64, error) {
+		return c.guardedWrite(ctx, ErrClientClosing, func() (int64, error) {
 			return c.fw.writeNotification(ctx, method, params)
 		})
 	}
-	return c.write(ctx, notificationWire{method: method, params: params})
+	return c.write(ctx, ErrClientClosing, notificationWire{method: method, params: params})
 }
 
 // writeResponse frames and sends a response envelope from its concrete fields,
 // avoiding the per-send Message box on framers that implement frameWriter.
 func (c *conn) writeResponse(ctx context.Context, id ID, result RawMessage, respErr error) error {
 	if c.fw != nil {
-		return c.guardedWrite(ctx, func() (int64, error) {
+		return c.guardedWrite(ctx, ErrServerClosing, func() (int64, error) {
 			return c.fw.writeResponse(ctx, id, result, respErr)
 		})
 	}
-	return c.write(ctx, responseWire{id: id, result: result, err: respErr})
+	return c.write(ctx, ErrServerClosing, responseWire{id: id, result: result, err: respErr})
 }
 
 // guardedWrite performs the shutdown check, runs the stream write effect, and
 // propagates an unattributable write failure into the in-flight state, sharing
 // the body of write across the concrete frameWriter paths.
-func (c *conn) guardedWrite(ctx context.Context, do func() (int64, error)) error {
+func (c *conn) guardedWrite(ctx context.Context, errClosing error, do func() (int64, error)) error {
 	var shutErr error
 	c.updateInFlight(func(s *inFlightState) {
-		shutErr = s.shuttingDown(ErrServerClosing)
+		shutErr = s.shuttingDown(errClosing)
 	})
 	if shutErr != nil {
 		return shutErr
@@ -753,8 +839,8 @@ func (c *conn) guardedWrite(ctx context.Context, do func() (int64, error)) error
 //
 // The [Stream] contract already serializes concurrent writers and emits each
 // frame contiguously, so write holds no additional lock across the I/O.
-func (c *conn) write(ctx context.Context, msg Message) error {
-	return c.guardedWrite(ctx, func() (int64, error) {
+func (c *conn) write(ctx context.Context, errClosing error, msg Message) error {
+	return c.guardedWrite(ctx, errClosing, func() (int64, error) {
 		return c.stream.Write(ctx, msg)
 	})
 }
@@ -771,6 +857,15 @@ func (c *conn) afterWrite(ctx context.Context, err error) {
 	if ctx.Err() != nil && (errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)) {
 		return
 	}
+	if errors.Is(err, io.ErrClosedPipe) || errors.Is(err, os.ErrClosed) || errors.Is(err, net.ErrClosed) {
+		var closing bool
+		c.updateInFlight(func(s *inFlightState) {
+			closing = s.connClosing || (s.goCtx != nil && s.goCtx.Err() != nil)
+		})
+		if closing {
+			return
+		}
+	}
 	c.terminate(err)
 }
 
@@ -784,27 +879,34 @@ func (c *conn) terminate(err error) {
 			s.failErr = err
 		}
 		s.endWork(err)
-		if s.closer != nil {
-			s.closeErr = s.closer.Close()
-			s.closer = nil
-		}
 	})
 }
 
 // Go implements [Conn].
 func (c *conn) Go(ctx context.Context, handler Handler) {
-	c.handler = handler
 	if c.observe != nil {
 		ctx = context.WithValue(ctx, observerKey{}, c.observe)
 	}
+	var start bool
 	c.updateInFlight(func(s *inFlightState) {
+		if s.reading {
+			panic("jsonrpc2: Conn.Go called more than once")
+		}
+		if s.connClosing || s.readErr != nil || s.failErr != nil {
+			return
+		}
+		c.handler = handler
+		s.goCtx = ctx
 		s.reading = true
 		// Cancelling ctx ends the connection as Close does, even while the read
 		// loop is blocked in a read that only closing the transport can end.
 		// The watch is dropped once the connection has terminated.
 		s.stopWatch = context.AfterFunc(ctx, c.shutdown)
+		start = true
 	})
-	go c.readIncoming(ctx)
+	if start {
+		go c.readIncoming(ctx)
+	}
 }
 
 // readIncoming is the read goroutine. It reads frames from the stream,
@@ -858,6 +960,7 @@ func (c *conn) readIncoming(ctx context.Context) {
 	c.updateInFlight(func(s *inFlightState) {
 		s.reading = false
 		s.readErr = err
+		s.readLocalShutdown = s.localShutdown()
 		// With the reader stopped, outstanding outgoing calls can never be
 		// answered and no answer can be written usefully: end the calls with the
 		// terminating error and cancel the running handlers.
@@ -944,19 +1047,22 @@ func (c *conn) shutdown() {
 		// completes; termination then waits only for handlers to honour their
 		// context.
 		s.endWork(ErrClientClosing)
-		if s.closer != nil {
-			s.closeErr = s.closer.Close()
-			s.closer = nil
-		}
 	})
 }
 
-// closeError reports the stream's close error under the state lock.
+// closeError reports the stream's close error after stream closure has finished.
 func (c *conn) closeError() error {
-	var err error
-	c.updateInFlight(func(s *inFlightState) {
-		err = s.closeErr
-	})
+	c.stateMu.Lock()
+	cw := c.closeWait
+	finished := c.state.closeFinished
+	err := c.state.closeErr
+	c.stateMu.Unlock()
+	if cw != nil && !finished {
+		<-cw
+		c.stateMu.Lock()
+		err = c.state.closeErr
+		c.stateMu.Unlock()
+	}
 	return err
 }
 
@@ -972,36 +1078,54 @@ func (c *conn) Done() <-chan struct{} { return c.done }
 // connection failure. When the read loop stops because that context is canceled
 // or its deadline expires, [context.Canceled] and [context.DeadlineExceeded] are
 // folded into the clean-close set and Err reports nil. Genuine transport failures
-// (a broken pipe reported as anything other than these shutdown causes) are still
-// surfaced. [Conn.Close] remains the authoritative teardown and always reports
-// nil on a clean shutdown.
+// (or errors returned by a notification handler when no local shutdown was
+// requested) are still surfaced. [Conn.Close] remains the authoritative teardown
+// and always reports nil on a clean shutdown.
 func (c *conn) Err() error {
-	var err error
+	var (
+		failErr           error
+		readErr           error
+		closeErr          error
+		readLocalShutdown bool
+	)
 	c.updateInFlight(func(s *inFlightState) {
-		switch {
-		case s.failErr != nil:
-			err = s.failErr
-		case s.readErr != nil && !errors.Is(s.readErr, io.EOF):
-			err = s.readErr
-		default:
-			err = s.closeErr
-		}
+		failErr = s.failErr
+		readErr = s.readErr
+		closeErr = s.closeErr
+		readLocalShutdown = s.readLocalShutdown
 	})
-	// A clean end of stream, an error that is the consequence of closing our own
-	// stream during a graceful shutdown, the shutdown sentinels themselves (a
-	// reply rejected because we are already closing), or a context cancellation
-	// that asked the read loop to stop are not connection failures.
+
+	var err error
+	fromRead := false
 	switch {
-	case err == nil,
-		errors.Is(err, io.EOF),
-		errors.Is(err, io.ErrClosedPipe),
-		errors.Is(err, os.ErrClosed),
-		errors.Is(err, net.ErrClosed),
-		errors.Is(err, context.Canceled),
-		errors.Is(err, context.DeadlineExceeded),
-		errors.Is(err, ErrServerClosing),
-		errors.Is(err, ErrClientClosing):
+	case failErr != nil:
+		err = failErr
+	case readErr != nil && !errors.Is(readErr, io.EOF):
+		err = readErr
+		fromRead = true
+	default:
+		err = closeErr
+	}
+
+	if err == nil || errors.Is(err, io.EOF) {
 		return nil
+	}
+	if errors.Is(err, ErrServerClosing) || errors.Is(err, ErrClientClosing) {
+		return nil
+	}
+	// Errors caused by closing our own stream or cancelling Go's context are
+	// clean only when local shutdown was already active at the moment the read
+	// loop observed the error. Later Close or cancel calls never erase an
+	// earlier external transport failure.
+	if fromRead && readLocalShutdown {
+		switch {
+		case errors.Is(err, io.ErrClosedPipe),
+			errors.Is(err, os.ErrClosed),
+			errors.Is(err, net.ErrClosed),
+			errors.Is(err, context.Canceled),
+			errors.Is(err, context.DeadlineExceeded):
+			return nil
+		}
 	}
 	return err
 }

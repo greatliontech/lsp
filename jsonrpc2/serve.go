@@ -64,11 +64,10 @@ func ListenAndServe(ctx context.Context, network, addr string, server StreamServ
 	if err != nil {
 		return fmt.Errorf("failed to listen %s:%s: %w", network, addr, err)
 	}
-	defer ln.Close()
-
 	if network == "unix" {
 		defer os.Remove(addr)
 	}
+	defer ln.Close()
 
 	return Serve(ctx, ln, server, idleTimeout)
 }

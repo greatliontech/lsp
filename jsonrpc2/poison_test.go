@@ -55,6 +55,12 @@ func TestPoisonRetainedRequestFailsLoudly(t *testing.T) {
 			if _, err := client.Call(ctx, "second", nil, nil); err != nil {
 				t.Fatalf("second Call: %v", err)
 			}
+			// Shut down the server before inspecting the illegally retained pointer
+			// so the server's recycle/poison write happens-before this read under -race.
+			_ = client.Close()
+			<-client.Done()
+			_ = server.Close()
+			<-server.Done()
 
 			if got := req.Method(); got != requestPoisonMethod && got != "second" {
 				t.Fatalf("retained request Method() = %q, want the poison sentinel (or the recycled request under pool churn); silent stale data means poison mode is broken", got)

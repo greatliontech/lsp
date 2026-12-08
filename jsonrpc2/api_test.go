@@ -203,16 +203,18 @@ func TestListenAndServe(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 			defer cancel()
 
-			// Bind first so the test can learn the actual address, then close that
-			// listener and let ListenAndServe rebind it (loopback ":0" would
-			// otherwise pick an unknowable port).
-			probe, err := net.Listen(tt.network, tt.addr(t))
-			if err != nil {
-				t.Fatalf("probe listen: %v", err)
-			}
-			addr := probe.Addr().String()
 			network := tt.network
-			probe.Close()
+			addr := tt.addr(t)
+			if network == "tcp" {
+				// Bind first so the test can learn an ephemeral port, then close that
+				// listener and let ListenAndServe rebind it.
+				probe, err := net.Listen(network, addr)
+				if err != nil {
+					t.Fatalf("probe listen: %v", err)
+				}
+				addr = probe.Addr().String()
+				probe.Close()
+			}
 
 			server := jsonrpc2.HandlerServer(echoHandler)
 			var (

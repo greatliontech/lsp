@@ -44,11 +44,12 @@ type Stream interface {
 // supplying the wire framing. The same Framer value can wrap many connections.
 type Framer func(conn io.ReadWriteCloser) Stream
 
-// ErrInvalidHeader is returned by the LSP header framer when a frame's header
-// block is malformed: it lacks the Content-Length field, contains a line
-// without a colon or a line longer than 8 KiB (8192 bytes, its line end
-// included), or declares a non-numeric, zero, negative, or oversized
-// Content-Length (above 2^30 bytes).
+// ErrInvalidHeader is returned when a frame header or length bound is violated:
+// an LSP header block lacks Content-Length, duplicates Content-Length, exceeds
+// 64 header lines, contains a line without a colon or with an empty field name,
+// contains a line longer than 8 KiB (8192 bytes including its line end), or
+// declares a non-numeric, zero, negative, or oversized Content-Length (above
+// 2^30 bytes), or an NDJSON line exceeds 2^30 bytes.
 const ErrInvalidHeader = constError("jsonrpc2: invalid message header")
 
 // NewStream returns a [Stream] over conn using the LSP base-protocol framing
@@ -184,14 +185,29 @@ func (s *headerStream) Read(ctx context.Context) (Message, int64, error) {
 	return msg, n, nil
 }
 
+const (
+	// maxRetainedFrameBuf caps the steady-state capacity kept on a stream's
+	// reusable read and write buffers. Frames larger than this are read
+	// incrementally (never pre-allocating a declared Content-Length up front)
+	// and released for collection once consumed or written.
+	maxRetainedFrameBuf = 64 << 10
+
+	// maxHeaderLines caps the number of header lines in one LSP header block.
+	maxHeaderLines = 64
+)
+
 // ReadFrame implements the internal frameStream interface. It returns the raw
 // JSON body of the next frame without decoding it, so the connection can
 // classify single messages from batch arrays on the fast path. The returned
-// slice points into a reusable buffer and is valid only until the next read; a
-// caller that retains the bytes must copy them.
+// slice may point into a reusable buffer and is valid only until the next read,
+// so a caller that retains the bytes must copy them.
 func (s *headerStream) ReadFrame(ctx context.Context) ([]byte, int64, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, 0, err
+	}
+
+	if cap(s.rbuf) > maxRetainedFrameBuf {
+		s.rbuf = nil
 	}
 
 	length, headerLen, err := readContentLength(s.in)
@@ -199,18 +215,55 @@ func (s *headerStream) ReadFrame(ctx context.Context) ([]byte, int64, error) {
 		return nil, 0, err
 	}
 
-	if cap(s.rbuf) < length {
-		s.rbuf = make([]byte, length)
-	}
-	body := s.rbuf[:length]
-	if _, err := io.ReadFull(s.in, body); err != nil {
-		// A short body after a complete header is a truncated frame.
-		if err == io.EOF {
-			err = io.ErrUnexpectedEOF
+	if length <= maxRetainedFrameBuf {
+		if cap(s.rbuf) < length {
+			s.rbuf = make([]byte, length)
 		}
-		return nil, 0, err
+		body := s.rbuf[:length]
+		if _, err := io.ReadFull(s.in, body); err != nil {
+			// A short body after a complete header is a truncated frame.
+			if err == io.EOF {
+				err = io.ErrUnexpectedEOF
+			}
+			return nil, 0, err
+		}
+		return body, int64(headerLen) + int64(length), nil
 	}
-	return body, int64(headerLen) + int64(length), nil
+
+	// Read oversized bodies incrementally so an untrusted Content-Length header
+	// followed by EOF cannot force a huge up-front allocation before any bytes
+	// arrive on the wire.
+	buf := make([]byte, 0, maxRetainedFrameBuf)
+	for len(buf) < length {
+		rem := length - len(buf)
+		chunk := cap(buf) - len(buf)
+		if chunk == 0 {
+			nextCap := cap(buf) * 2
+			if nextCap > length || nextCap < 0 {
+				nextCap = length
+			}
+			grown := make([]byte, len(buf), nextCap)
+			copy(grown, buf)
+			buf = grown
+			chunk = cap(buf) - len(buf)
+		}
+		if chunk > rem {
+			chunk = rem
+		}
+		start := len(buf)
+		n, rerr := s.in.Read(buf[start : start+chunk])
+		buf = buf[:start+n]
+		if rerr != nil {
+			if rerr == io.EOF {
+				if len(buf) == length {
+					break
+				}
+				return nil, 0, io.ErrUnexpectedEOF
+			}
+			return nil, 0, rerr
+		}
+	}
+	return buf, int64(headerLen) + int64(length), nil
 }
 
 // Write implements [Stream]. It composes the Content-Length header and encoded
@@ -256,7 +309,11 @@ func (s *headerStream) composeAndWrite(appendBody func(buf []byte) []byte) (int6
 	headerLen := len(header)
 	copy(buf[headerLen:], buf[bodyStart:])
 	buf = buf[:headerLen+bodyLen]
-	s.wbuf = buf
+	if cap(buf) <= maxRetainedFrameBuf {
+		s.wbuf = buf
+	} else {
+		s.wbuf = nil
+	}
 
 	n, err := s.conn.Write(buf)
 	return int64(n), err
@@ -311,7 +368,11 @@ func (s *headerStream) WriteFrame(ctx context.Context, data []byte) (int64, erro
 	buf = appendUint(buf, len(data))
 	buf = append(buf, "\r\n\r\n"...)
 	buf = append(buf, data...)
-	s.wbuf = buf
+	if cap(buf) <= maxRetainedFrameBuf {
+		s.wbuf = buf
+	} else {
+		s.wbuf = nil
+	}
 
 	n, err := s.conn.Write(buf)
 	return int64(n), err
@@ -376,10 +437,17 @@ func (s *ndjsonStream) ReadFrame(ctx context.Context) ([]byte, int64, error) {
 // prefix into a growable buffer because the next ReadSlice invalidates the
 // bufio window that backs prefix.
 func (s *ndjsonStream) readFrameLong(prefix []byte) ([]byte, int64, error) {
-	buf := make([]byte, len(prefix), len(prefix)*2)
+	if len(prefix) > maxContentLength {
+		return nil, 0, ErrInvalidHeader
+	}
+	buf := make([]byte, len(prefix), min(len(prefix)*2, maxContentLength+1))
 	copy(buf, prefix)
 	for {
 		chunk, err := s.in.ReadSlice('\n')
+		// Allow one extra byte for the trailing '\n' delimiter.
+		if len(buf)+len(chunk) > maxContentLength+1 {
+			return nil, 0, ErrInvalidHeader
+		}
 		buf = append(buf, chunk...)
 		if err == nil {
 			break
@@ -394,7 +462,11 @@ func (s *ndjsonStream) readFrameLong(prefix []byte) ([]byte, int64, error) {
 		}
 	}
 	n := int64(len(buf))
-	return buf[:len(buf)-1], n, nil
+	body := buf[:len(buf)-1]
+	if len(body) > maxContentLength {
+		return nil, 0, ErrInvalidHeader
+	}
+	return body, n, nil
 }
 
 // Write implements [Stream]. It appends the encoded envelope and a single '\n'
@@ -423,7 +495,11 @@ func (s *ndjsonStream) Write(ctx context.Context, msg Message) (int64, error) {
 func (s *ndjsonStream) composeAndWrite(appendBody func(buf []byte) []byte) (int64, error) {
 	buf := appendBody(s.wbuf[:0])
 	buf = append(buf, '\n')
-	s.wbuf = buf
+	if cap(buf) <= maxRetainedFrameBuf {
+		s.wbuf = buf
+	} else {
+		s.wbuf = nil
+	}
 
 	n, err := s.conn.Write(buf)
 	return int64(n), err
@@ -475,7 +551,11 @@ func (s *ndjsonStream) WriteFrame(ctx context.Context, data []byte) (int64, erro
 
 	buf := append(s.wbuf[:0], data...)
 	buf = append(buf, '\n')
-	s.wbuf = buf
+	if cap(buf) <= maxRetainedFrameBuf {
+		s.wbuf = buf
+	} else {
+		s.wbuf = nil
+	}
 
 	n, err := s.conn.Write(buf)
 	return int64(n), err
@@ -494,6 +574,7 @@ func (s *ndjsonStream) Close() error { return s.conn.Close() }
 // oversized Content-Length is reported as [ErrInvalidHeader].
 func readContentLength(r *bufio.Reader) (length, consumed int, err error) {
 	haveLength := false
+	lines := 0
 	for {
 		line, err := readHeaderLine(r)
 		if err != nil {
@@ -510,11 +591,18 @@ func readContentLength(r *bufio.Reader) (length, consumed int, err error) {
 		if isBlankLine(line) {
 			break
 		}
+		lines++
+		if lines > maxHeaderLines {
+			return 0, 0, ErrInvalidHeader
+		}
 		name, value, ok := splitHeaderField(line)
 		if !ok {
 			return 0, 0, ErrInvalidHeader
 		}
 		if asciiEqualFold(name, "content-length") {
+			if haveLength {
+				return 0, 0, ErrInvalidHeader
+			}
 			n, ok := parseContentLength(value)
 			if !ok {
 				return 0, 0, ErrInvalidHeader
@@ -603,7 +691,7 @@ func splitHeaderField(line []byte) (name, value []byte, ok bool) {
 			break
 		}
 	}
-	if colon < 0 {
+	if colon <= 0 {
 		return nil, nil, false
 	}
 	name = line[:colon]
