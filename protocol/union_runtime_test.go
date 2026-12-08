@@ -38,7 +38,7 @@ func loadCorpusInputs(tb testing.TB) [][]byte {
 
 func oracleObjectFields(raw jsontext.Value) map[string]jsontext.Value {
 	var m map[string]jsontext.Value
-	if err := json.Unmarshal(raw, &m); err != nil {
+	if err := json.Unmarshal(raw, &m, jsontext.AllowDuplicateNames(true)); err != nil {
 		return nil
 	}
 	return m
@@ -88,7 +88,7 @@ func oracleObjectKeysKnown(raw jsontext.Value, known ...string) bool {
 
 func oracleArrayFirst(raw jsontext.Value) (jsontext.Value, bool) {
 	var elems []jsontext.Value
-	if err := json.Unmarshal(raw, &elems); err != nil || len(elems) == 0 {
+	if err := json.Unmarshal(raw, &elems, jsontext.AllowDuplicateNames(true)); err != nil || len(elems) == 0 {
 		return nil, false
 	}
 	return elems[0], true

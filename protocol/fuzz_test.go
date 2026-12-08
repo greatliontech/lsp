@@ -5,6 +5,7 @@ package protocol
 
 import (
 	"bytes"
+	"errors"
 	"math"
 	"testing"
 
@@ -29,6 +30,8 @@ func FuzzUnionDispatchOracle(f *testing.F) {
 		[]byte(`{"\u0075ri":"x","\u0072ange":{}}`),
 		[]byte(`{"\u006bind":"create"}`),
 		[]byte(`{"comma\u006ed":"x"}`),
+		[]byte(`{"kind":"create","kind":123}`),
+		[]byte(`{"kind":123,"kind":"create"}`),
 	} {
 		f.Add(seed)
 	}
@@ -37,7 +40,7 @@ func FuzzUnionDispatchOracle(f *testing.F) {
 
 	f.Fuzz(func(t *testing.T, data []byte) {
 		raw := jsontext.Value(data)
-		valid := raw.IsValid()
+		valid := raw.IsValid(jsontext.AllowDuplicateNames(true))
 
 		// objectKind must agree with the oracle on valid JSON.
 		gk, gok := objectKind(raw)
@@ -181,6 +184,132 @@ func FuzzAppendFloat64Parity(f *testing.F) {
 		}
 		if !bytes.Equal(got, want) {
 			t.Fatalf("float parity for %x (%v): append=%s oracle=%s", bits, v, got, want)
+		}
+	})
+}
+
+// FuzzRecursiveTypesAndWrappers fuzzes deeply nested recursive LSP structs and
+// Nullable/Optional wrappers to guarantee bounded recursion and clean
+// round-trip/error preservation.
+func FuzzRecursiveTypesAndWrappers(f *testing.F) {
+	for _, seed := range [][]byte{
+		[]byte(`{"range":{"start":{"line":0,"character":0},"end":{"line":0,"character":1}},"parent":{"range":{"start":{"line":0,"character":0},"end":{"line":1,"character":0}}}}`),
+		[]byte(`{"name":"root","kind":1,"range":{"start":{"line":0,"character":0},"end":{"line":1,"character":0}},"selectionRange":{"start":{"line":0,"character":0},"end":{"line":0,"character":4}},"children":[{"name":"child","kind":2,"range":{"start":{"line":0,"character":0},"end":{"line":0,"character":1}},"selectionRange":{"start":{"line":0,"character":0},"end":{"line":0,"character":1}}}]}`),
+		[]byte(`null`),
+		[]byte(`"token"`),
+		[]byte(`42`),
+		[]byte(`{"kind":"markdown","value":"doc"}`),
+		[]byte(`{"bad":true}`),
+	} {
+		f.Add(seed)
+	}
+
+	f.Fuzz(func(t *testing.T, data []byte) {
+		var sr SelectionRange
+		if err := Unmarshal(data, &sr); err == nil {
+			if out, err := Marshal(&sr); err != nil {
+				t.Fatalf("Marshal SelectionRange: %v", err)
+			} else if !jsontext.Value(out).IsValid() {
+				t.Fatalf("Marshal SelectionRange emitted invalid JSON: %s", out)
+			}
+		}
+
+		var ds DocumentSymbol
+		if err := Unmarshal(data, &ds); err == nil {
+			if out, err := Marshal(&ds); err != nil {
+				t.Fatalf("Marshal DocumentSymbol: %v", err)
+			} else if !jsontext.Value(out).IsValid() {
+				t.Fatalf("Marshal DocumentSymbol emitted invalid JSON: %s", out)
+			}
+		}
+
+		// Failed UnmarshalJSONFrom on a single valid JSON value must preserve prior state.
+		validSingle := jsontext.Value(data).IsValid()
+		origNull := NewNullable[ProgressToken](Integer(7))
+		if err := json.Unmarshal(data, &origNull); err != nil && validSingle {
+			if v, ok := origNull.Get(); !ok || v != Integer(7) {
+				t.Fatalf("failed Nullable unmarshal corrupted prior value on %q: (%#v, %v)", data, v, ok)
+			}
+		}
+		origOpt := NewOptional[InlayHintTooltip](String("keep"))
+		if err := json.Unmarshal(data, &origOpt); err != nil && validSingle {
+			if v, ok := origOpt.Get(); !ok || v != String("keep") {
+				t.Fatalf("failed Optional unmarshal corrupted prior value on %q: (%#v, %v)", data, v, ok)
+			}
+		}
+	})
+}
+
+// FuzzPositionsAndEdits differentially fuzzes Mapper against stateless position
+// helpers and verifies ApplyContentChanges and ApplyTextEdits invariants.
+func FuzzPositionsAndEdits(f *testing.F) {
+	f.Add([]byte("hello\r\n😀é\rline3\x80\nend"), uint32(0), uint32(3), uint32(2), uint32(1), -1, 6, "NEW")
+	f.Add([]byte(""), uint32(0), uint32(0), uint32(0), uint32(0), 0, 5, "abc")
+	f.Add([]byte("a\r\nb\nc\rd"), uint32(1), uint32(10), uint32(3), uint32(0), 2, 1, "")
+	f.Add([]byte("𝄞a𝄞b"), uint32(0), uint32(1), uint32(0), uint32(4), 2, 7, "X")
+	f.Add([]byte("a\r\nb"), uint32(100), uint32(200), uint32(0), uint32(0), 2, 99, "Y")
+
+	f.Fuzz(func(t *testing.T, text []byte, l1, c1, l2, c2 uint32, off1, off2 int, repl string) {
+		if len(text) > 4096 || len(repl) > 1024 {
+			return
+		}
+		rng := Range{
+			Start: Position{Line: l1, Character: c1},
+			End:   Position{Line: l2, Character: c2},
+		}
+		origCopy := append([]byte(nil), text...)
+
+		for _, enc := range []PositionEncodingKind{PositionEncodingKindUTF8, PositionEncodingKindUTF16, PositionEncodingKindUTF32} {
+			m := NewMapper(text, enc)
+			s1, e1 := RangeToByteOffsets(text, rng, enc)
+			ms, me := m.RangeOffsets(rng)
+			ws := PositionToByteOffset(text, rng.Start, enc)
+			we := max(ws, PositionToByteOffset(text, rng.End, enc))
+			if s1 != ws || e1 != we || ms != ws || me != we {
+				t.Fatalf("enc=%s range offsets mismatch: single=(%d,%d) mapper=(%d,%d) ref=(%d,%d)", enc, s1, e1, ms, me, ws, we)
+			}
+
+			// Exercise ByteRange and Mapper.OffsetRange on arbitrary raw offsets
+			// (including negative, mid-CRLF, mid-UTF-8, inverted, and past-EOF).
+			for _, pair := range [][2]int{{s1, e1}, {off1, off2}} {
+				a, b := pair[0], pair[1]
+				r1 := ByteRange(text, a, b, enc)
+				mr := m.OffsetRange(a, b)
+				cs := max(0, a)
+				ce := max(cs, b)
+				wr := Range{Start: ByteOffsetToPosition(text, cs, enc), End: ByteOffsetToPosition(text, ce, enc)}
+				if r1 != wr || mr != wr {
+					t.Fatalf("enc=%s ByteRange(%d,%d) mismatch: single=%+v mapper=%+v ref=%+v", enc, a, b, r1, mr, wr)
+				}
+			}
+
+			got := ApplyContentChanges(text, []TextDocumentContentChangeEvent{
+				&TextDocumentContentChangePartial{Range: rng, Text: repl},
+			}, enc)
+			want := make([]byte, 0, len(text)-(e1-s1)+len(repl))
+			want = append(want, text[:s1]...)
+			want = append(want, repl...)
+			want = append(want, text[e1:]...)
+			if !bytes.Equal(got, want) {
+				t.Fatalf("enc=%s ApplyContentChanges mismatch", enc)
+			}
+
+			editGot, editErr := ApplyTextEdits(text, []TextEdit{{Range: rng, NewText: repl}}, enc)
+			if comparePositions(rng.End, rng.Start) < 0 {
+				if !errors.Is(editErr, ErrInvalidTextEdit) {
+					t.Fatalf("enc=%s inverted ApplyTextEdits(%+v) err = %v, want ErrInvalidTextEdit", enc, rng, editErr)
+				}
+			} else {
+				if editErr != nil {
+					t.Fatalf("enc=%s valid ApplyTextEdits(%+v) err = %v", enc, rng, editErr)
+				}
+				if !bytes.Equal(editGot, want) {
+					t.Fatalf("enc=%s ApplyTextEdits mismatch", enc)
+				}
+			}
+		}
+		if !bytes.Equal(text, origCopy) {
+			t.Fatal("input text slice was mutated")
 		}
 	})
 }

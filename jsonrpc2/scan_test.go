@@ -769,9 +769,18 @@ func FuzzScan(f *testing.F) {
 
 		wantKind, oracle, oracleValid := oracleClassify(data)
 		if !oracleValid {
-			// Oracle rejects: our decoder may accept some shapes the oracle is
-			// stricter about (e.g. unknown fields), so do not require an error.
-			// The only guarantee here is no panic, which we already exercised.
+			// When DecodeMessage accepts an opaque-span input the strict oracle
+			// rejected, EncodeMessage -> DecodeMessage must still succeed without
+			// panicking.
+			if derr == nil {
+				if enc, err := EncodeMessage(msg); err != nil {
+					t.Fatalf("EncodeMessage(%T) failed on accepted input %q: %v", msg, data, err)
+				} else if reMsg, err := DecodeMessage(enc); err != nil {
+					t.Fatalf("re-DecodeMessage(%q) failed: %v", enc, err)
+				} else if msgKind(reMsg) != msgKind(msg) {
+					t.Fatalf("re-DecodeMessage(%q) kind = %v, want %v", enc, msgKind(reMsg), msgKind(msg))
+				}
+			}
 			return
 		}
 
