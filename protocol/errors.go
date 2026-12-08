@@ -5,6 +5,11 @@ package protocol
 
 import "github.com/greatliontech/lsp/jsonrpc2"
 
+// constError is an immutable sentinel error value.
+type constError string
+
+func (e constError) Error() string { return string(e) }
+
 const (
 	// LSPReservedErrorRangeStart is the start range of LSP reserved error codes.
 	//

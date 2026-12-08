@@ -90,101 +90,6 @@ func TestOptionalJSON(t *testing.T) {
 	})
 }
 
-func TestDecodeStringLikeFrom(t *testing.T) {
-	var got string
-	if err := decodeStringLikeFrom(jsontext.NewDecoder(strings.NewReader(`"hello"`)), &got); err != nil {
-		t.Fatalf("decode string: %v", err)
-	}
-	if got != "hello" {
-		t.Fatalf("decoded string = %q, want hello", got)
-	}
-	if err := decodeStringLikeFrom(jsontext.NewDecoder(strings.NewReader(`null`)), &got); err != nil {
-		t.Fatalf("decode null string: %v", err)
-	}
-	if got != "" {
-		t.Fatalf("decoded null string = %q, want empty", got)
-	}
-	if err := decodeStringLikeFrom(jsontext.NewDecoder(strings.NewReader(`123`)), &got); err == nil {
-		t.Fatal("decode numeric string succeeded")
-	}
-}
-
-func TestDecodeOptionalStringFrom(t *testing.T) {
-	var got Optional[string]
-	if err := decodeOptionalStringFrom(jsontext.NewDecoder(strings.NewReader(`""`)), &got); err != nil {
-		t.Fatalf("decode empty optional string: %v", err)
-	}
-	if v, ok := got.Get(); !ok || v != "" {
-		t.Fatalf("decoded empty optional = %q, %v; want empty, true", v, ok)
-	}
-	if err := decodeOptionalStringFrom(jsontext.NewDecoder(strings.NewReader(`null`)), &got); err != nil {
-		t.Fatalf("decode null optional string: %v", err)
-	}
-	if !got.IsZero() {
-		t.Fatalf("decoded null optional = %#v, want absent", got)
-	}
-	if err := decodeOptionalStringFrom(jsontext.NewDecoder(strings.NewReader(`false`)), &got); err == nil {
-		t.Fatal("decode bool optional string succeeded")
-	}
-}
-
-func TestDecodeOptionalBoolFrom(t *testing.T) {
-	var got Optional[bool]
-	if err := decodeOptionalBoolFrom(jsontext.NewDecoder(strings.NewReader(`false`)), &got); err != nil {
-		t.Fatalf("decode false optional bool: %v", err)
-	}
-	if v, ok := got.Get(); !ok || v {
-		t.Fatalf("decoded false optional = %v, %v; want false, true", v, ok)
-	}
-	if err := decodeOptionalBoolFrom(jsontext.NewDecoder(strings.NewReader(`null`)), &got); err != nil {
-		t.Fatalf("decode null optional bool: %v", err)
-	}
-	if !got.IsZero() {
-		t.Fatalf("decoded null optional bool = %#v, want absent", got)
-	}
-	if err := decodeOptionalBoolFrom(jsontext.NewDecoder(strings.NewReader(`"false"`)), &got); err == nil {
-		t.Fatal("decode string optional bool succeeded")
-	}
-}
-
-func TestDecodeOptionalInt32From(t *testing.T) {
-	var got Optional[int32]
-	if err := decodeOptionalInt32From(jsontext.NewDecoder(strings.NewReader(`0`)), &got); err != nil {
-		t.Fatalf("decode zero optional int32: %v", err)
-	}
-	if v, ok := got.Get(); !ok || v != 0 {
-		t.Fatalf("decoded zero optional int32 = %d, %v; want 0, true", v, ok)
-	}
-	if err := decodeOptionalInt32From(jsontext.NewDecoder(strings.NewReader(`null`)), &got); err != nil {
-		t.Fatalf("decode null optional int32: %v", err)
-	}
-	if !got.IsZero() {
-		t.Fatalf("decoded null optional int32 = %#v, want absent", got)
-	}
-	if err := decodeOptionalInt32From(jsontext.NewDecoder(strings.NewReader(`\"1\"`)), &got); err == nil {
-		t.Fatal("decode string optional int32 succeeded")
-	}
-}
-
-func TestDecodeInt32From(t *testing.T) {
-	var got int32
-	if err := decodeInt32From(jsontext.NewDecoder(strings.NewReader(`-42`)), &got); err != nil {
-		t.Fatalf("decode int32: %v", err)
-	}
-	if got != -42 {
-		t.Fatalf("decoded int32 = %d, want -42", got)
-	}
-	if err := decodeInt32From(jsontext.NewDecoder(strings.NewReader(`2147483648`)), &got); err == nil {
-		t.Fatal("decode overflowing int32 succeeded")
-	}
-	if err := decodeInt32From(jsontext.NewDecoder(strings.NewReader(`null`)), &got); err != nil {
-		t.Fatalf("decode null int32: %v", err)
-	}
-	if got != 0 {
-		t.Fatalf("decoded null int32 = %d, want 0", got)
-	}
-}
-
 func TestDecodeUint32From(t *testing.T) {
 	var got CompletionItemKind
 	if err := decodeUint32From(jsontext.NewDecoder(strings.NewReader(`3`)), &got); err != nil {
@@ -201,32 +106,6 @@ func TestDecodeUint32From(t *testing.T) {
 	}
 	if err := decodeUint32From(jsontext.NewDecoder(strings.NewReader(`"3"`)), &got); err == nil {
 		t.Fatal("decode string uint32 enum succeeded")
-	}
-}
-
-func TestDecodeInlayHintTooltipFrom(t *testing.T) {
-	var got InlayHintTooltip
-	if err := decodeInlayHintTooltipFrom(jsontext.NewDecoder(strings.NewReader(`"plain"`)), &got); err != nil {
-		t.Fatalf("decode string tooltip: %v", err)
-	}
-	if v, ok := got.(String); !ok || string(v) != "plain" {
-		t.Fatalf("decoded string tooltip = %#v, want String plain", got)
-	}
-	if err := decodeInlayHintTooltipFrom(jsontext.NewDecoder(strings.NewReader(`null`)), &got); err != nil {
-		t.Fatalf("decode null tooltip: %v", err)
-	}
-	if got != nil {
-		t.Fatalf("decoded null tooltip = %#v, want nil", got)
-	}
-	if err := decodeInlayHintTooltipFrom(jsontext.NewDecoder(strings.NewReader(`{"kind":"markdown","value":"doc"}`)), &got); err != nil {
-		t.Fatalf("decode object tooltip: %v", err)
-	}
-	markup, ok := got.(*MarkupContent)
-	if !ok || markup.Kind != "markdown" || markup.Value != "doc" {
-		t.Fatalf("decoded object tooltip = %#v, want markup content", got)
-	}
-	if err := decodeInlayHintTooltipFrom(jsontext.NewDecoder(strings.NewReader(`false`)), &got); err == nil {
-		t.Fatal("decode bool tooltip succeeded")
 	}
 }
 

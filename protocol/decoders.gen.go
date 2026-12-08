@@ -11,7 +11,10 @@ import (
 	"slices"
 )
 
-func (x *AnnotatedTextEdit) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *AnnotatedTextEdit) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = AnnotatedTextEdit{}
 		return n, nil
@@ -32,7 +35,7 @@ func (x *AnnotatedTextEdit) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `range`):
-			n, err := x.Range.unmarshalLSP(raw, i)
+			n, err := x.Range.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -52,7 +55,7 @@ func (x *AnnotatedTextEdit) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.AnnotationID = ChangeAnnotationIdentifier(v)
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -70,7 +73,7 @@ func (x *AnnotatedTextEdit) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *AnnotatedTextEdit) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -86,7 +89,10 @@ func (x *AnnotatedTextEdit) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ApplyWorkspaceEditParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ApplyWorkspaceEditParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ApplyWorkspaceEditParams{}
 		return n, nil
@@ -122,7 +128,7 @@ func (x *ApplyWorkspaceEditParams) unmarshalLSP(raw []byte, i int) (int, error) 
 				i = n
 			}
 		case keyEquals(key, `edit`):
-			n, err := x.Edit.unmarshalLSP(raw, i)
+			n, err := x.Edit.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -135,14 +141,14 @@ func (x *ApplyWorkspaceEditParams) unmarshalLSP(raw []byte, i int) (int, error) 
 				if x.Metadata == nil {
 					x.Metadata = new(WorkspaceEditMetadata)
 				}
-				n, err := x.Metadata.unmarshalLSP(raw, i)
+				n, err := x.Metadata.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -160,7 +166,7 @@ func (x *ApplyWorkspaceEditParams) unmarshalLSP(raw []byte, i int) (int, error) 
 }
 
 func (x *ApplyWorkspaceEditParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -176,7 +182,10 @@ func (x *ApplyWorkspaceEditParams) UnmarshalJSONFrom(dec *jsontext.Decoder) erro
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ApplyWorkspaceEditResult) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ApplyWorkspaceEditResult) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ApplyWorkspaceEditResult{}
 		return n, nil
@@ -234,7 +243,7 @@ func (x *ApplyWorkspaceEditResult) unmarshalLSP(raw []byte, i int) (int, error) 
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -252,7 +261,7 @@ func (x *ApplyWorkspaceEditResult) unmarshalLSP(raw []byte, i int) (int, error) 
 }
 
 func (x *ApplyWorkspaceEditResult) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -268,7 +277,10 @@ func (x *ApplyWorkspaceEditResult) UnmarshalJSONFrom(dec *jsontext.Decoder) erro
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *BaseSymbolInformation) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *BaseSymbolInformation) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = BaseSymbolInformation{}
 		return n, nil
@@ -325,7 +337,7 @@ func (x *BaseSymbolInformation) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -343,7 +355,7 @@ func (x *BaseSymbolInformation) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *BaseSymbolInformation) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -359,7 +371,10 @@ func (x *BaseSymbolInformation) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CallHierarchyClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CallHierarchyClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CallHierarchyClientCapabilities{}
 		return n, nil
@@ -395,7 +410,7 @@ func (x *CallHierarchyClientCapabilities) unmarshalLSP(raw []byte, i int) (int, 
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -413,7 +428,7 @@ func (x *CallHierarchyClientCapabilities) unmarshalLSP(raw []byte, i int) (int, 
 }
 
 func (x *CallHierarchyClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -429,7 +444,10 @@ func (x *CallHierarchyClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Decode
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CallHierarchyIncomingCall) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CallHierarchyIncomingCall) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CallHierarchyIncomingCall{}
 		return n, nil
@@ -450,20 +468,20 @@ func (x *CallHierarchyIncomingCall) unmarshalLSP(raw []byte, i int) (int, error)
 		_ = key
 		switch {
 		case keyEquals(key, `from`):
-			n, err := x.From.unmarshalLSP(raw, i)
+			n, err := x.From.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `fromRanges`):
-			v, n, err := unmarshalSliceRange(raw, i, x.FromRanges)
+			v, n, err := unmarshalSliceRange(raw, i, depth+1, x.FromRanges)
 			if err != nil {
 				return n, err
 			}
 			x.FromRanges = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -481,7 +499,7 @@ func (x *CallHierarchyIncomingCall) unmarshalLSP(raw []byte, i int) (int, error)
 }
 
 func (x *CallHierarchyIncomingCall) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -497,7 +515,10 @@ func (x *CallHierarchyIncomingCall) UnmarshalJSONFrom(dec *jsontext.Decoder) err
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CallHierarchyIncomingCallsParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CallHierarchyIncomingCallsParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CallHierarchyIncomingCallsParams{}
 		return n, nil
@@ -518,7 +539,7 @@ func (x *CallHierarchyIncomingCallsParams) unmarshalLSP(raw []byte, i int) (int,
 		_ = key
 		switch {
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -527,7 +548,7 @@ func (x *CallHierarchyIncomingCallsParams) unmarshalLSP(raw []byte, i int) (int,
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -536,13 +557,13 @@ func (x *CallHierarchyIncomingCallsParams) unmarshalLSP(raw []byte, i int) (int,
 			}
 			i = n
 		case keyEquals(key, `item`):
-			n, err := x.Item.unmarshalLSP(raw, i)
+			n, err := x.Item.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -560,7 +581,7 @@ func (x *CallHierarchyIncomingCallsParams) unmarshalLSP(raw []byte, i int) (int,
 }
 
 func (x *CallHierarchyIncomingCallsParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -576,7 +597,10 @@ func (x *CallHierarchyIncomingCallsParams) UnmarshalJSONFrom(dec *jsontext.Decod
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CallHierarchyItem) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CallHierarchyItem) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CallHierarchyItem{}
 		return n, nil
@@ -640,26 +664,26 @@ func (x *CallHierarchyItem) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.URI = v
 			i = n
 		case keyEquals(key, `range`):
-			n, err := x.Range.unmarshalLSP(raw, i)
+			n, err := x.Range.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `selectionRange`):
-			n, err := x.SelectionRange.unmarshalLSP(raw, i)
+			n, err := x.SelectionRange.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `data`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			x.Data = jsontext.Value(val)
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -677,7 +701,7 @@ func (x *CallHierarchyItem) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *CallHierarchyItem) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -693,7 +717,10 @@ func (x *CallHierarchyItem) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CallHierarchyOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CallHierarchyOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CallHierarchyOptions{}
 		return n, nil
@@ -729,7 +756,7 @@ func (x *CallHierarchyOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -747,7 +774,7 @@ func (x *CallHierarchyOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *CallHierarchyOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -763,7 +790,10 @@ func (x *CallHierarchyOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CallHierarchyOutgoingCall) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CallHierarchyOutgoingCall) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CallHierarchyOutgoingCall{}
 		return n, nil
@@ -784,20 +814,20 @@ func (x *CallHierarchyOutgoingCall) unmarshalLSP(raw []byte, i int) (int, error)
 		_ = key
 		switch {
 		case keyEquals(key, `to`):
-			n, err := x.To.unmarshalLSP(raw, i)
+			n, err := x.To.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `fromRanges`):
-			v, n, err := unmarshalSliceRange(raw, i, x.FromRanges)
+			v, n, err := unmarshalSliceRange(raw, i, depth+1, x.FromRanges)
 			if err != nil {
 				return n, err
 			}
 			x.FromRanges = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -815,7 +845,7 @@ func (x *CallHierarchyOutgoingCall) unmarshalLSP(raw []byte, i int) (int, error)
 }
 
 func (x *CallHierarchyOutgoingCall) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -831,7 +861,10 @@ func (x *CallHierarchyOutgoingCall) UnmarshalJSONFrom(dec *jsontext.Decoder) err
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CallHierarchyOutgoingCallsParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CallHierarchyOutgoingCallsParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CallHierarchyOutgoingCallsParams{}
 		return n, nil
@@ -852,7 +885,7 @@ func (x *CallHierarchyOutgoingCallsParams) unmarshalLSP(raw []byte, i int) (int,
 		_ = key
 		switch {
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -861,7 +894,7 @@ func (x *CallHierarchyOutgoingCallsParams) unmarshalLSP(raw []byte, i int) (int,
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -870,13 +903,13 @@ func (x *CallHierarchyOutgoingCallsParams) unmarshalLSP(raw []byte, i int) (int,
 			}
 			i = n
 		case keyEquals(key, `item`):
-			n, err := x.Item.unmarshalLSP(raw, i)
+			n, err := x.Item.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -894,7 +927,7 @@ func (x *CallHierarchyOutgoingCallsParams) unmarshalLSP(raw []byte, i int) (int,
 }
 
 func (x *CallHierarchyOutgoingCallsParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -910,7 +943,10 @@ func (x *CallHierarchyOutgoingCallsParams) UnmarshalJSONFrom(dec *jsontext.Decod
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CallHierarchyPrepareParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CallHierarchyPrepareParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CallHierarchyPrepareParams{}
 		return n, nil
@@ -931,19 +967,19 @@ func (x *CallHierarchyPrepareParams) unmarshalLSP(raw []byte, i int) (int, error
 		_ = key
 		switch {
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `position`):
-			n, err := x.Position.unmarshalLSP(raw, i)
+			n, err := x.Position.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -952,7 +988,7 @@ func (x *CallHierarchyPrepareParams) unmarshalLSP(raw []byte, i int) (int, error
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -970,7 +1006,7 @@ func (x *CallHierarchyPrepareParams) unmarshalLSP(raw []byte, i int) (int, error
 }
 
 func (x *CallHierarchyPrepareParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -986,7 +1022,10 @@ func (x *CallHierarchyPrepareParams) UnmarshalJSONFrom(dec *jsontext.Decoder) er
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CallHierarchyRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CallHierarchyRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CallHierarchyRegistrationOptions{}
 		return n, nil
@@ -1007,7 +1046,7 @@ func (x *CallHierarchyRegistrationOptions) unmarshalLSP(raw []byte, i int) (int,
 		_ = key
 		switch {
 		case keyEquals(key, `documentSelector`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -1046,7 +1085,7 @@ func (x *CallHierarchyRegistrationOptions) unmarshalLSP(raw []byte, i int) (int,
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -1064,7 +1103,7 @@ func (x *CallHierarchyRegistrationOptions) unmarshalLSP(raw []byte, i int) (int,
 }
 
 func (x *CallHierarchyRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -1080,7 +1119,10 @@ func (x *CallHierarchyRegistrationOptions) UnmarshalJSONFrom(dec *jsontext.Decod
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CancelParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CancelParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CancelParams{}
 		return n, nil
@@ -1101,7 +1143,7 @@ func (x *CancelParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `id`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -1110,7 +1152,7 @@ func (x *CancelParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -1128,7 +1170,7 @@ func (x *CancelParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *CancelParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -1144,7 +1186,10 @@ func (x *CancelParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ChangeAnnotation) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ChangeAnnotation) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ChangeAnnotation{}
 		return n, nil
@@ -1202,7 +1247,7 @@ func (x *ChangeAnnotation) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -1220,7 +1265,7 @@ func (x *ChangeAnnotation) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *ChangeAnnotation) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -1236,7 +1281,10 @@ func (x *ChangeAnnotation) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ChangeAnnotationsSupportOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ChangeAnnotationsSupportOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ChangeAnnotationsSupportOptions{}
 		return n, nil
@@ -1272,7 +1320,7 @@ func (x *ChangeAnnotationsSupportOptions) unmarshalLSP(raw []byte, i int) (int, 
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -1290,7 +1338,7 @@ func (x *ChangeAnnotationsSupportOptions) unmarshalLSP(raw []byte, i int) (int, 
 }
 
 func (x *ChangeAnnotationsSupportOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -1306,7 +1354,10 @@ func (x *ChangeAnnotationsSupportOptions) UnmarshalJSONFrom(dec *jsontext.Decode
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ClientCapabilities{}
 		return n, nil
@@ -1334,7 +1385,7 @@ func (x *ClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				if x.Workspace == nil {
 					x.Workspace = new(WorkspaceClientCapabilities)
 				}
-				n, err := x.Workspace.unmarshalLSP(raw, i)
+				n, err := x.Workspace.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -1348,7 +1399,7 @@ func (x *ClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				if x.TextDocument == nil {
 					x.TextDocument = new(TextDocumentClientCapabilities)
 				}
-				n, err := x.TextDocument.unmarshalLSP(raw, i)
+				n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -1362,7 +1413,7 @@ func (x *ClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				if x.NotebookDocument == nil {
 					x.NotebookDocument = new(NotebookDocumentClientCapabilities)
 				}
-				n, err := x.NotebookDocument.unmarshalLSP(raw, i)
+				n, err := x.NotebookDocument.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -1376,7 +1427,7 @@ func (x *ClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				if x.Window == nil {
 					x.Window = new(WindowClientCapabilities)
 				}
-				n, err := x.Window.unmarshalLSP(raw, i)
+				n, err := x.Window.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -1390,21 +1441,21 @@ func (x *ClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				if x.General == nil {
 					x.General = new(GeneralClientCapabilities)
 				}
-				n, err := x.General.unmarshalLSP(raw, i)
+				n, err := x.General.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
 				i = n
 			}
 		case keyEquals(key, `experimental`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			x.Experimental = jsontext.Value(val)
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -1422,7 +1473,7 @@ func (x *ClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *ClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -1438,7 +1489,10 @@ func (x *ClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ClientCodeActionKindOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ClientCodeActionKindOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ClientCodeActionKindOptions{}
 		return n, nil
@@ -1466,7 +1520,7 @@ func (x *ClientCodeActionKindOptions) unmarshalLSP(raw []byte, i int) (int, erro
 			x.ValueSet = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -1484,7 +1538,7 @@ func (x *ClientCodeActionKindOptions) unmarshalLSP(raw []byte, i int) (int, erro
 }
 
 func (x *ClientCodeActionKindOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -1500,7 +1554,10 @@ func (x *ClientCodeActionKindOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) e
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ClientCodeActionLiteralOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ClientCodeActionLiteralOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ClientCodeActionLiteralOptions{}
 		return n, nil
@@ -1521,13 +1578,13 @@ func (x *ClientCodeActionLiteralOptions) unmarshalLSP(raw []byte, i int) (int, e
 		_ = key
 		switch {
 		case keyEquals(key, `codeActionKind`):
-			n, err := x.CodeActionKind.unmarshalLSP(raw, i)
+			n, err := x.CodeActionKind.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -1545,7 +1602,7 @@ func (x *ClientCodeActionLiteralOptions) unmarshalLSP(raw []byte, i int) (int, e
 }
 
 func (x *ClientCodeActionLiteralOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -1561,7 +1618,10 @@ func (x *ClientCodeActionLiteralOptions) UnmarshalJSONFrom(dec *jsontext.Decoder
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ClientCodeActionResolveOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ClientCodeActionResolveOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ClientCodeActionResolveOptions{}
 		return n, nil
@@ -1589,7 +1649,7 @@ func (x *ClientCodeActionResolveOptions) unmarshalLSP(raw []byte, i int) (int, e
 			x.Properties = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -1607,7 +1667,7 @@ func (x *ClientCodeActionResolveOptions) unmarshalLSP(raw []byte, i int) (int, e
 }
 
 func (x *ClientCodeActionResolveOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -1623,7 +1683,10 @@ func (x *ClientCodeActionResolveOptions) UnmarshalJSONFrom(dec *jsontext.Decoder
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ClientCodeLensResolveOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ClientCodeLensResolveOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ClientCodeLensResolveOptions{}
 		return n, nil
@@ -1651,7 +1714,7 @@ func (x *ClientCodeLensResolveOptions) unmarshalLSP(raw []byte, i int) (int, err
 			x.Properties = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -1669,7 +1732,7 @@ func (x *ClientCodeLensResolveOptions) unmarshalLSP(raw []byte, i int) (int, err
 }
 
 func (x *ClientCodeLensResolveOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -1685,7 +1748,10 @@ func (x *ClientCodeLensResolveOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) 
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ClientCompletionItemInsertTextModeOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ClientCompletionItemInsertTextModeOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ClientCompletionItemInsertTextModeOptions{}
 		return n, nil
@@ -1713,7 +1779,7 @@ func (x *ClientCompletionItemInsertTextModeOptions) unmarshalLSP(raw []byte, i i
 			x.ValueSet = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -1731,7 +1797,7 @@ func (x *ClientCompletionItemInsertTextModeOptions) unmarshalLSP(raw []byte, i i
 }
 
 func (x *ClientCompletionItemInsertTextModeOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -1747,7 +1813,10 @@ func (x *ClientCompletionItemInsertTextModeOptions) UnmarshalJSONFrom(dec *jsont
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ClientCompletionItemOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ClientCompletionItemOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ClientCompletionItemOptions{}
 		return n, nil
@@ -1835,7 +1904,7 @@ func (x *ClientCompletionItemOptions) unmarshalLSP(raw []byte, i int) (int, erro
 				i = n
 			}
 		case keyEquals(key, `tagSupport`):
-			n, err := x.TagSupport.unmarshalLSP(raw, i)
+			n, err := x.TagSupport.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -1856,13 +1925,13 @@ func (x *ClientCompletionItemOptions) unmarshalLSP(raw []byte, i int) (int, erro
 				i = n
 			}
 		case keyEquals(key, `resolveSupport`):
-			n, err := x.ResolveSupport.unmarshalLSP(raw, i)
+			n, err := x.ResolveSupport.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `insertTextModeSupport`):
-			n, err := x.InsertTextModeSupport.unmarshalLSP(raw, i)
+			n, err := x.InsertTextModeSupport.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -1883,7 +1952,7 @@ func (x *ClientCompletionItemOptions) unmarshalLSP(raw []byte, i int) (int, erro
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -1901,7 +1970,7 @@ func (x *ClientCompletionItemOptions) unmarshalLSP(raw []byte, i int) (int, erro
 }
 
 func (x *ClientCompletionItemOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -1917,7 +1986,10 @@ func (x *ClientCompletionItemOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) e
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ClientCompletionItemOptionsKind) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ClientCompletionItemOptionsKind) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ClientCompletionItemOptionsKind{}
 		return n, nil
@@ -1945,7 +2017,7 @@ func (x *ClientCompletionItemOptionsKind) unmarshalLSP(raw []byte, i int) (int, 
 			x.ValueSet = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -1963,7 +2035,7 @@ func (x *ClientCompletionItemOptionsKind) unmarshalLSP(raw []byte, i int) (int, 
 }
 
 func (x *ClientCompletionItemOptionsKind) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -1979,7 +2051,10 @@ func (x *ClientCompletionItemOptionsKind) UnmarshalJSONFrom(dec *jsontext.Decode
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ClientCompletionItemResolveOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ClientCompletionItemResolveOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ClientCompletionItemResolveOptions{}
 		return n, nil
@@ -2007,7 +2082,7 @@ func (x *ClientCompletionItemResolveOptions) unmarshalLSP(raw []byte, i int) (in
 			x.Properties = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -2025,7 +2100,7 @@ func (x *ClientCompletionItemResolveOptions) unmarshalLSP(raw []byte, i int) (in
 }
 
 func (x *ClientCompletionItemResolveOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -2041,7 +2116,10 @@ func (x *ClientCompletionItemResolveOptions) UnmarshalJSONFrom(dec *jsontext.Dec
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ClientDiagnosticsTagOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ClientDiagnosticsTagOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ClientDiagnosticsTagOptions{}
 		return n, nil
@@ -2069,7 +2147,7 @@ func (x *ClientDiagnosticsTagOptions) unmarshalLSP(raw []byte, i int) (int, erro
 			x.ValueSet = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -2087,7 +2165,7 @@ func (x *ClientDiagnosticsTagOptions) unmarshalLSP(raw []byte, i int) (int, erro
 }
 
 func (x *ClientDiagnosticsTagOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -2103,7 +2181,10 @@ func (x *ClientDiagnosticsTagOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) e
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ClientFoldingRangeKindOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ClientFoldingRangeKindOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ClientFoldingRangeKindOptions{}
 		return n, nil
@@ -2131,7 +2212,7 @@ func (x *ClientFoldingRangeKindOptions) unmarshalLSP(raw []byte, i int) (int, er
 			x.ValueSet = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -2149,7 +2230,7 @@ func (x *ClientFoldingRangeKindOptions) unmarshalLSP(raw []byte, i int) (int, er
 }
 
 func (x *ClientFoldingRangeKindOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -2165,7 +2246,10 @@ func (x *ClientFoldingRangeKindOptions) UnmarshalJSONFrom(dec *jsontext.Decoder)
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ClientFoldingRangeOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ClientFoldingRangeOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ClientFoldingRangeOptions{}
 		return n, nil
@@ -2201,7 +2285,7 @@ func (x *ClientFoldingRangeOptions) unmarshalLSP(raw []byte, i int) (int, error)
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -2219,7 +2303,7 @@ func (x *ClientFoldingRangeOptions) unmarshalLSP(raw []byte, i int) (int, error)
 }
 
 func (x *ClientFoldingRangeOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -2235,7 +2319,10 @@ func (x *ClientFoldingRangeOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) err
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ClientInfo) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ClientInfo) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ClientInfo{}
 		return n, nil
@@ -2275,7 +2362,7 @@ func (x *ClientInfo) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -2293,7 +2380,7 @@ func (x *ClientInfo) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *ClientInfo) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -2309,7 +2396,10 @@ func (x *ClientInfo) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ClientInlayHintResolveOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ClientInlayHintResolveOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ClientInlayHintResolveOptions{}
 		return n, nil
@@ -2337,7 +2427,7 @@ func (x *ClientInlayHintResolveOptions) unmarshalLSP(raw []byte, i int) (int, er
 			x.Properties = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -2355,7 +2445,7 @@ func (x *ClientInlayHintResolveOptions) unmarshalLSP(raw []byte, i int) (int, er
 }
 
 func (x *ClientInlayHintResolveOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -2371,7 +2461,10 @@ func (x *ClientInlayHintResolveOptions) UnmarshalJSONFrom(dec *jsontext.Decoder)
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ClientSemanticTokensRequestFullDelta) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ClientSemanticTokensRequestFullDelta) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ClientSemanticTokensRequestFullDelta{}
 		return n, nil
@@ -2407,7 +2500,7 @@ func (x *ClientSemanticTokensRequestFullDelta) unmarshalLSP(raw []byte, i int) (
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -2425,7 +2518,7 @@ func (x *ClientSemanticTokensRequestFullDelta) unmarshalLSP(raw []byte, i int) (
 }
 
 func (x *ClientSemanticTokensRequestFullDelta) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -2441,7 +2534,10 @@ func (x *ClientSemanticTokensRequestFullDelta) UnmarshalJSONFrom(dec *jsontext.D
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ClientSemanticTokensRequestOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ClientSemanticTokensRequestOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ClientSemanticTokensRequestOptions{}
 		return n, nil
@@ -2462,7 +2558,7 @@ func (x *ClientSemanticTokensRequestOptions) unmarshalLSP(raw []byte, i int) (in
 		_ = key
 		switch {
 		case keyEquals(key, `range`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -2471,7 +2567,7 @@ func (x *ClientSemanticTokensRequestOptions) unmarshalLSP(raw []byte, i int) (in
 			}
 			i = n
 		case keyEquals(key, `full`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -2480,7 +2576,7 @@ func (x *ClientSemanticTokensRequestOptions) unmarshalLSP(raw []byte, i int) (in
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -2498,7 +2594,7 @@ func (x *ClientSemanticTokensRequestOptions) unmarshalLSP(raw []byte, i int) (in
 }
 
 func (x *ClientSemanticTokensRequestOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -2514,7 +2610,10 @@ func (x *ClientSemanticTokensRequestOptions) UnmarshalJSONFrom(dec *jsontext.Dec
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ClientShowMessageActionItemOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ClientShowMessageActionItemOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ClientShowMessageActionItemOptions{}
 		return n, nil
@@ -2550,7 +2649,7 @@ func (x *ClientShowMessageActionItemOptions) unmarshalLSP(raw []byte, i int) (in
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -2568,7 +2667,7 @@ func (x *ClientShowMessageActionItemOptions) unmarshalLSP(raw []byte, i int) (in
 }
 
 func (x *ClientShowMessageActionItemOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -2584,7 +2683,10 @@ func (x *ClientShowMessageActionItemOptions) UnmarshalJSONFrom(dec *jsontext.Dec
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ClientSignatureInformationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ClientSignatureInformationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ClientSignatureInformationOptions{}
 		return n, nil
@@ -2619,7 +2721,7 @@ func (x *ClientSignatureInformationOptions) unmarshalLSP(raw []byte, i int) (int
 				if x.ParameterInformation == nil {
 					x.ParameterInformation = new(ClientSignatureParameterInformationOptions)
 				}
-				n, err := x.ParameterInformation.unmarshalLSP(raw, i)
+				n, err := x.ParameterInformation.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -2656,7 +2758,7 @@ func (x *ClientSignatureInformationOptions) unmarshalLSP(raw []byte, i int) (int
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -2674,7 +2776,7 @@ func (x *ClientSignatureInformationOptions) unmarshalLSP(raw []byte, i int) (int
 }
 
 func (x *ClientSignatureInformationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -2690,7 +2792,10 @@ func (x *ClientSignatureInformationOptions) UnmarshalJSONFrom(dec *jsontext.Deco
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ClientSignatureParameterInformationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ClientSignatureParameterInformationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ClientSignatureParameterInformationOptions{}
 		return n, nil
@@ -2726,7 +2831,7 @@ func (x *ClientSignatureParameterInformationOptions) unmarshalLSP(raw []byte, i 
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -2744,7 +2849,7 @@ func (x *ClientSignatureParameterInformationOptions) unmarshalLSP(raw []byte, i 
 }
 
 func (x *ClientSignatureParameterInformationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -2760,7 +2865,10 @@ func (x *ClientSignatureParameterInformationOptions) UnmarshalJSONFrom(dec *json
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ClientSymbolKindOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ClientSymbolKindOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ClientSymbolKindOptions{}
 		return n, nil
@@ -2788,7 +2896,7 @@ func (x *ClientSymbolKindOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.ValueSet = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -2806,7 +2914,7 @@ func (x *ClientSymbolKindOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *ClientSymbolKindOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -2822,7 +2930,10 @@ func (x *ClientSymbolKindOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ClientSymbolResolveOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ClientSymbolResolveOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ClientSymbolResolveOptions{}
 		return n, nil
@@ -2850,7 +2961,7 @@ func (x *ClientSymbolResolveOptions) unmarshalLSP(raw []byte, i int) (int, error
 			x.Properties = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -2868,7 +2979,7 @@ func (x *ClientSymbolResolveOptions) unmarshalLSP(raw []byte, i int) (int, error
 }
 
 func (x *ClientSymbolResolveOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -2884,7 +2995,10 @@ func (x *ClientSymbolResolveOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) er
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ClientSymbolTagOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ClientSymbolTagOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ClientSymbolTagOptions{}
 		return n, nil
@@ -2912,7 +3026,7 @@ func (x *ClientSymbolTagOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.ValueSet = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -2930,7 +3044,7 @@ func (x *ClientSymbolTagOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *ClientSymbolTagOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -2946,7 +3060,10 @@ func (x *ClientSymbolTagOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error 
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CodeAction) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CodeAction) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CodeAction{}
 		return n, nil
@@ -2989,7 +3106,7 @@ func (x *CodeAction) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		case keyEquals(key, `diagnostics`):
-			v, n, err := unmarshalSliceDiagnostic(raw, i, x.Diagnostics)
+			v, n, err := unmarshalSliceDiagnostic(raw, i, depth+1, x.Diagnostics)
 			if err != nil {
 				return n, err
 			}
@@ -3011,7 +3128,7 @@ func (x *CodeAction) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		case keyEquals(key, `disabled`):
-			n, err := x.Disabled.unmarshalLSP(raw, i)
+			n, err := x.Disabled.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -3024,20 +3141,20 @@ func (x *CodeAction) unmarshalLSP(raw []byte, i int) (int, error) {
 				if x.Edit == nil {
 					x.Edit = new(WorkspaceEdit)
 				}
-				n, err := x.Edit.unmarshalLSP(raw, i)
+				n, err := x.Edit.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
 				i = n
 			}
 		case keyEquals(key, `command`):
-			n, err := x.Command.unmarshalLSP(raw, i)
+			n, err := x.Command.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `data`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -3051,7 +3168,7 @@ func (x *CodeAction) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Tags = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -3069,7 +3186,7 @@ func (x *CodeAction) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *CodeAction) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -3085,7 +3202,10 @@ func (x *CodeAction) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CodeActionClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CodeActionClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CodeActionClientCapabilities{}
 		return n, nil
@@ -3121,7 +3241,7 @@ func (x *CodeActionClientCapabilities) unmarshalLSP(raw []byte, i int) (int, err
 				i = n
 			}
 		case keyEquals(key, `codeActionLiteralSupport`):
-			n, err := x.CodeActionLiteralSupport.unmarshalLSP(raw, i)
+			n, err := x.CodeActionLiteralSupport.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -3172,7 +3292,7 @@ func (x *CodeActionClientCapabilities) unmarshalLSP(raw []byte, i int) (int, err
 				i = n
 			}
 		case keyEquals(key, `resolveSupport`):
-			n, err := x.ResolveSupport.unmarshalLSP(raw, i)
+			n, err := x.ResolveSupport.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -3208,13 +3328,13 @@ func (x *CodeActionClientCapabilities) unmarshalLSP(raw []byte, i int) (int, err
 				i = n
 			}
 		case keyEquals(key, `tagSupport`):
-			n, err := x.TagSupport.unmarshalLSP(raw, i)
+			n, err := x.TagSupport.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -3232,7 +3352,7 @@ func (x *CodeActionClientCapabilities) unmarshalLSP(raw []byte, i int) (int, err
 }
 
 func (x *CodeActionClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -3248,7 +3368,10 @@ func (x *CodeActionClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Decoder) 
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CodeActionContext) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CodeActionContext) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CodeActionContext{}
 		return n, nil
@@ -3269,7 +3392,7 @@ func (x *CodeActionContext) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `diagnostics`):
-			v, n, err := unmarshalSliceDiagnostic(raw, i, x.Diagnostics)
+			v, n, err := unmarshalSliceDiagnostic(raw, i, depth+1, x.Diagnostics)
 			if err != nil {
 				return n, err
 			}
@@ -3290,7 +3413,7 @@ func (x *CodeActionContext) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.TriggerKind = CodeActionTriggerKind(v)
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -3308,7 +3431,7 @@ func (x *CodeActionContext) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *CodeActionContext) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -3324,7 +3447,10 @@ func (x *CodeActionContext) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CodeActionDisabled) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CodeActionDisabled) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CodeActionDisabled{}
 		return n, nil
@@ -3352,7 +3478,7 @@ func (x *CodeActionDisabled) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Reason = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -3370,7 +3496,7 @@ func (x *CodeActionDisabled) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *CodeActionDisabled) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -3386,7 +3512,10 @@ func (x *CodeActionDisabled) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CodeActionKindDocumentation) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CodeActionKindDocumentation) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CodeActionKindDocumentation{}
 		return n, nil
@@ -3414,13 +3543,13 @@ func (x *CodeActionKindDocumentation) unmarshalLSP(raw []byte, i int) (int, erro
 			x.Kind = CodeActionKind(v)
 			i = n
 		case keyEquals(key, `command`):
-			n, err := x.Command.unmarshalLSP(raw, i)
+			n, err := x.Command.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -3438,7 +3567,7 @@ func (x *CodeActionKindDocumentation) unmarshalLSP(raw []byte, i int) (int, erro
 }
 
 func (x *CodeActionKindDocumentation) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -3454,7 +3583,10 @@ func (x *CodeActionKindDocumentation) UnmarshalJSONFrom(dec *jsontext.Decoder) e
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CodeActionOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CodeActionOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CodeActionOptions{}
 		return n, nil
@@ -3497,7 +3629,7 @@ func (x *CodeActionOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.CodeActionKinds = v
 			i = n
 		case keyEquals(key, `documentation`):
-			v, n, err := unmarshalSliceCodeActionKindDocumentation(raw, i, x.Documentation)
+			v, n, err := unmarshalSliceCodeActionKindDocumentation(raw, i, depth+1, x.Documentation)
 			if err != nil {
 				return n, err
 			}
@@ -3519,7 +3651,7 @@ func (x *CodeActionOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -3537,7 +3669,7 @@ func (x *CodeActionOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *CodeActionOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -3553,7 +3685,10 @@ func (x *CodeActionOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CodeActionParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CodeActionParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CodeActionParams{}
 		return n, nil
@@ -3574,7 +3709,7 @@ func (x *CodeActionParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -3583,7 +3718,7 @@ func (x *CodeActionParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -3592,25 +3727,25 @@ func (x *CodeActionParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `range`):
-			n, err := x.Range.unmarshalLSP(raw, i)
+			n, err := x.Range.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `context`):
-			n, err := x.Context.unmarshalLSP(raw, i)
+			n, err := x.Context.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -3628,7 +3763,7 @@ func (x *CodeActionParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *CodeActionParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -3644,7 +3779,10 @@ func (x *CodeActionParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CodeActionRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CodeActionRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CodeActionRegistrationOptions{}
 		return n, nil
@@ -3665,7 +3803,7 @@ func (x *CodeActionRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, er
 		_ = key
 		switch {
 		case keyEquals(key, `documentSelector`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -3696,7 +3834,7 @@ func (x *CodeActionRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, er
 			x.CodeActionKinds = v
 			i = n
 		case keyEquals(key, `documentation`):
-			v, n, err := unmarshalSliceCodeActionKindDocumentation(raw, i, x.Documentation)
+			v, n, err := unmarshalSliceCodeActionKindDocumentation(raw, i, depth+1, x.Documentation)
 			if err != nil {
 				return n, err
 			}
@@ -3718,7 +3856,7 @@ func (x *CodeActionRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, er
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -3736,7 +3874,7 @@ func (x *CodeActionRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, er
 }
 
 func (x *CodeActionRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -3752,7 +3890,10 @@ func (x *CodeActionRegistrationOptions) UnmarshalJSONFrom(dec *jsontext.Decoder)
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CodeActionTagOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CodeActionTagOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CodeActionTagOptions{}
 		return n, nil
@@ -3780,7 +3921,7 @@ func (x *CodeActionTagOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.ValueSet = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -3798,7 +3939,7 @@ func (x *CodeActionTagOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *CodeActionTagOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -3814,7 +3955,10 @@ func (x *CodeActionTagOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CodeDescription) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CodeDescription) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CodeDescription{}
 		return n, nil
@@ -3842,7 +3986,7 @@ func (x *CodeDescription) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Href = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -3860,7 +4004,7 @@ func (x *CodeDescription) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *CodeDescription) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -3876,7 +4020,10 @@ func (x *CodeDescription) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CodeLens) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CodeLens) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CodeLens{}
 		return n, nil
@@ -3897,26 +4044,26 @@ func (x *CodeLens) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `range`):
-			n, err := x.Range.unmarshalLSP(raw, i)
+			n, err := x.Range.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `command`):
-			n, err := x.Command.unmarshalLSP(raw, i)
+			n, err := x.Command.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `data`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			x.Data = jsontext.Value(val)
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -3934,7 +4081,7 @@ func (x *CodeLens) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *CodeLens) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -3950,7 +4097,10 @@ func (x *CodeLens) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CodeLensClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CodeLensClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CodeLensClientCapabilities{}
 		return n, nil
@@ -3986,13 +4136,13 @@ func (x *CodeLensClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error
 				i = n
 			}
 		case keyEquals(key, `resolveSupport`):
-			n, err := x.ResolveSupport.unmarshalLSP(raw, i)
+			n, err := x.ResolveSupport.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -4010,7 +4160,7 @@ func (x *CodeLensClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error
 }
 
 func (x *CodeLensClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -4026,7 +4176,10 @@ func (x *CodeLensClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Decoder) er
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CodeLensOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CodeLensOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CodeLensOptions{}
 		return n, nil
@@ -4077,7 +4230,7 @@ func (x *CodeLensOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -4095,7 +4248,7 @@ func (x *CodeLensOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *CodeLensOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -4111,7 +4264,10 @@ func (x *CodeLensOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CodeLensParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CodeLensParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CodeLensParams{}
 		return n, nil
@@ -4132,7 +4288,7 @@ func (x *CodeLensParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -4141,7 +4297,7 @@ func (x *CodeLensParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -4150,13 +4306,13 @@ func (x *CodeLensParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -4174,7 +4330,7 @@ func (x *CodeLensParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *CodeLensParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -4190,7 +4346,10 @@ func (x *CodeLensParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CodeLensRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CodeLensRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CodeLensRegistrationOptions{}
 		return n, nil
@@ -4211,7 +4370,7 @@ func (x *CodeLensRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, erro
 		_ = key
 		switch {
 		case keyEquals(key, `documentSelector`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -4250,7 +4409,7 @@ func (x *CodeLensRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, erro
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -4268,7 +4427,7 @@ func (x *CodeLensRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, erro
 }
 
 func (x *CodeLensRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -4284,7 +4443,10 @@ func (x *CodeLensRegistrationOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) e
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CodeLensWorkspaceClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CodeLensWorkspaceClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CodeLensWorkspaceClientCapabilities{}
 		return n, nil
@@ -4320,7 +4482,7 @@ func (x *CodeLensWorkspaceClientCapabilities) unmarshalLSP(raw []byte, i int) (i
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -4338,7 +4500,7 @@ func (x *CodeLensWorkspaceClientCapabilities) unmarshalLSP(raw []byte, i int) (i
 }
 
 func (x *CodeLensWorkspaceClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -4354,7 +4516,10 @@ func (x *CodeLensWorkspaceClientCapabilities) UnmarshalJSONFrom(dec *jsontext.De
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *Color) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *Color) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = Color{}
 		return n, nil
@@ -4403,7 +4568,7 @@ func (x *Color) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Alpha = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -4421,7 +4586,7 @@ func (x *Color) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *Color) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -4437,7 +4602,10 @@ func (x *Color) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ColorInformation) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ColorInformation) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ColorInformation{}
 		return n, nil
@@ -4458,19 +4626,19 @@ func (x *ColorInformation) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `range`):
-			n, err := x.Range.unmarshalLSP(raw, i)
+			n, err := x.Range.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `color`):
-			n, err := x.Color.unmarshalLSP(raw, i)
+			n, err := x.Color.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -4488,7 +4656,7 @@ func (x *ColorInformation) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *ColorInformation) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -4504,7 +4672,10 @@ func (x *ColorInformation) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ColorPresentation) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ColorPresentation) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ColorPresentation{}
 		return n, nil
@@ -4532,20 +4703,20 @@ func (x *ColorPresentation) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Label = v
 			i = n
 		case keyEquals(key, `textEdit`):
-			n, err := x.TextEdit.unmarshalLSP(raw, i)
+			n, err := x.TextEdit.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `additionalTextEdits`):
-			v, n, err := unmarshalSliceTextEdit(raw, i, x.AdditionalTextEdits)
+			v, n, err := unmarshalSliceTextEdit(raw, i, depth+1, x.AdditionalTextEdits)
 			if err != nil {
 				return n, err
 			}
 			x.AdditionalTextEdits = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -4563,7 +4734,7 @@ func (x *ColorPresentation) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *ColorPresentation) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -4579,7 +4750,10 @@ func (x *ColorPresentation) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ColorPresentationParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ColorPresentationParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ColorPresentationParams{}
 		return n, nil
@@ -4600,7 +4774,7 @@ func (x *ColorPresentationParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -4609,7 +4783,7 @@ func (x *ColorPresentationParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -4618,25 +4792,25 @@ func (x *ColorPresentationParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `color`):
-			n, err := x.Color.unmarshalLSP(raw, i)
+			n, err := x.Color.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `range`):
-			n, err := x.Range.unmarshalLSP(raw, i)
+			n, err := x.Range.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -4654,7 +4828,7 @@ func (x *ColorPresentationParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *ColorPresentationParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -4670,7 +4844,10 @@ func (x *ColorPresentationParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *Command) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *Command) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = Command{}
 		return n, nil
@@ -4720,7 +4897,7 @@ func (x *Command) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Command = v
 			i = n
 		case keyEquals(key, `arguments`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -4729,7 +4906,7 @@ func (x *Command) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -4747,7 +4924,7 @@ func (x *Command) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *Command) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -4763,7 +4940,10 @@ func (x *Command) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CompletionClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CompletionClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CompletionClientCapabilities{}
 		return n, nil
@@ -4806,7 +4986,7 @@ func (x *CompletionClientCapabilities) unmarshalLSP(raw []byte, i int) (int, err
 				if x.CompletionItem == nil {
 					x.CompletionItem = new(ClientCompletionItemOptions)
 				}
-				n, err := x.CompletionItem.unmarshalLSP(raw, i)
+				n, err := x.CompletionItem.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -4820,7 +5000,7 @@ func (x *CompletionClientCapabilities) unmarshalLSP(raw []byte, i int) (int, err
 				if x.CompletionItemKind == nil {
 					x.CompletionItemKind = new(ClientCompletionItemOptionsKind)
 				}
-				n, err := x.CompletionItemKind.unmarshalLSP(raw, i)
+				n, err := x.CompletionItemKind.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -4856,14 +5036,14 @@ func (x *CompletionClientCapabilities) unmarshalLSP(raw []byte, i int) (int, err
 				if x.CompletionList == nil {
 					x.CompletionList = new(CompletionListCapabilities)
 				}
-				n, err := x.CompletionList.unmarshalLSP(raw, i)
+				n, err := x.CompletionList.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -4881,7 +5061,7 @@ func (x *CompletionClientCapabilities) unmarshalLSP(raw []byte, i int) (int, err
 }
 
 func (x *CompletionClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -4897,7 +5077,10 @@ func (x *CompletionClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Decoder) 
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CompletionContext) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CompletionContext) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CompletionContext{}
 		return n, nil
@@ -4940,7 +5123,7 @@ func (x *CompletionContext) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -4958,7 +5141,7 @@ func (x *CompletionContext) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *CompletionContext) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -4974,7 +5157,10 @@ func (x *CompletionContext) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CompletionItem) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CompletionItem) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CompletionItem{}
 		return n, nil
@@ -5009,7 +5195,7 @@ func (x *CompletionItem) unmarshalLSP(raw []byte, i int) (int, error) {
 				if x.LabelDetails == nil {
 					x.LabelDetails = new(CompletionItemLabelDetails)
 				}
-				n, err := x.LabelDetails.unmarshalLSP(raw, i)
+				n, err := x.LabelDetails.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -5042,7 +5228,7 @@ func (x *CompletionItem) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		case keyEquals(key, `documentation`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -5125,7 +5311,7 @@ func (x *CompletionItem) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.InsertTextMode = InsertTextMode(v)
 			i = n
 		case keyEquals(key, `textEdit`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -5146,7 +5332,7 @@ func (x *CompletionItem) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		case keyEquals(key, `additionalTextEdits`):
-			v, n, err := unmarshalSliceTextEdit(raw, i, x.AdditionalTextEdits)
+			v, n, err := unmarshalSliceTextEdit(raw, i, depth+1, x.AdditionalTextEdits)
 			if err != nil {
 				return n, err
 			}
@@ -5160,20 +5346,20 @@ func (x *CompletionItem) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.CommitCharacters = v
 			i = n
 		case keyEquals(key, `command`):
-			n, err := x.Command.unmarshalLSP(raw, i)
+			n, err := x.Command.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `data`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			x.Data = jsontext.Value(val)
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -5191,7 +5377,7 @@ func (x *CompletionItem) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *CompletionItem) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -5207,7 +5393,10 @@ func (x *CompletionItem) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CompletionItemApplyKinds) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CompletionItemApplyKinds) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CompletionItemApplyKinds{}
 		return n, nil
@@ -5242,7 +5431,7 @@ func (x *CompletionItemApplyKinds) unmarshalLSP(raw []byte, i int) (int, error) 
 			x.Data = ApplyKind(v)
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -5260,7 +5449,7 @@ func (x *CompletionItemApplyKinds) unmarshalLSP(raw []byte, i int) (int, error) 
 }
 
 func (x *CompletionItemApplyKinds) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -5276,7 +5465,10 @@ func (x *CompletionItemApplyKinds) UnmarshalJSONFrom(dec *jsontext.Decoder) erro
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CompletionItemDefaults) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CompletionItemDefaults) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CompletionItemDefaults{}
 		return n, nil
@@ -5304,7 +5496,7 @@ func (x *CompletionItemDefaults) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.CommitCharacters = v
 			i = n
 		case keyEquals(key, `editRange`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -5327,14 +5519,14 @@ func (x *CompletionItemDefaults) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.InsertTextMode = InsertTextMode(v)
 			i = n
 		case keyEquals(key, `data`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			x.Data = jsontext.Value(val)
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -5352,7 +5544,7 @@ func (x *CompletionItemDefaults) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *CompletionItemDefaults) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -5368,7 +5560,10 @@ func (x *CompletionItemDefaults) UnmarshalJSONFrom(dec *jsontext.Decoder) error 
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CompletionItemLabelDetails) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CompletionItemLabelDetails) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CompletionItemLabelDetails{}
 		return n, nil
@@ -5419,7 +5614,7 @@ func (x *CompletionItemLabelDetails) unmarshalLSP(raw []byte, i int) (int, error
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -5437,7 +5632,7 @@ func (x *CompletionItemLabelDetails) unmarshalLSP(raw []byte, i int) (int, error
 }
 
 func (x *CompletionItemLabelDetails) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -5453,7 +5648,10 @@ func (x *CompletionItemLabelDetails) UnmarshalJSONFrom(dec *jsontext.Decoder) er
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CompletionItemTagOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CompletionItemTagOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CompletionItemTagOptions{}
 		return n, nil
@@ -5481,7 +5679,7 @@ func (x *CompletionItemTagOptions) unmarshalLSP(raw []byte, i int) (int, error) 
 			x.ValueSet = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -5499,7 +5697,7 @@ func (x *CompletionItemTagOptions) unmarshalLSP(raw []byte, i int) (int, error) 
 }
 
 func (x *CompletionItemTagOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -5515,7 +5713,10 @@ func (x *CompletionItemTagOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) erro
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CompletionList) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CompletionList) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CompletionList{}
 		return n, nil
@@ -5550,7 +5751,7 @@ func (x *CompletionList) unmarshalLSP(raw []byte, i int) (int, error) {
 				if x.ItemDefaults == nil {
 					x.ItemDefaults = new(CompletionItemDefaults)
 				}
-				n, err := x.ItemDefaults.unmarshalLSP(raw, i)
+				n, err := x.ItemDefaults.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -5564,21 +5765,21 @@ func (x *CompletionList) unmarshalLSP(raw []byte, i int) (int, error) {
 				if x.ApplyKind == nil {
 					x.ApplyKind = new(CompletionItemApplyKinds)
 				}
-				n, err := x.ApplyKind.unmarshalLSP(raw, i)
+				n, err := x.ApplyKind.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
 				i = n
 			}
 		case keyEquals(key, `items`):
-			v, n, err := unmarshalSliceCompletionItem(raw, i, x.Items)
+			v, n, err := unmarshalSliceCompletionItem(raw, i, depth+1, x.Items)
 			if err != nil {
 				return n, err
 			}
 			x.Items = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -5596,7 +5797,7 @@ func (x *CompletionList) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *CompletionList) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -5612,7 +5813,10 @@ func (x *CompletionList) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CompletionListCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CompletionListCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CompletionListCapabilities{}
 		return n, nil
@@ -5655,7 +5859,7 @@ func (x *CompletionListCapabilities) unmarshalLSP(raw []byte, i int) (int, error
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -5673,7 +5877,7 @@ func (x *CompletionListCapabilities) unmarshalLSP(raw []byte, i int) (int, error
 }
 
 func (x *CompletionListCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -5689,7 +5893,10 @@ func (x *CompletionListCapabilities) UnmarshalJSONFrom(dec *jsontext.Decoder) er
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CompletionOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CompletionOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CompletionOptions{}
 		return n, nil
@@ -5761,14 +5968,14 @@ func (x *CompletionOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 				if x.CompletionItem == nil {
 					x.CompletionItem = new(ServerCompletionItemOptions)
 				}
-				n, err := x.CompletionItem.unmarshalLSP(raw, i)
+				n, err := x.CompletionItem.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -5786,7 +5993,7 @@ func (x *CompletionOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *CompletionOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -5802,7 +6009,10 @@ func (x *CompletionOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CompletionParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CompletionParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CompletionParams{}
 		return n, nil
@@ -5823,19 +6033,19 @@ func (x *CompletionParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `position`):
-			n, err := x.Position.unmarshalLSP(raw, i)
+			n, err := x.Position.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -5844,7 +6054,7 @@ func (x *CompletionParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -5853,13 +6063,13 @@ func (x *CompletionParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `context`):
-			n, err := x.Context.unmarshalLSP(raw, i)
+			n, err := x.Context.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -5877,7 +6087,7 @@ func (x *CompletionParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *CompletionParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -5893,7 +6103,10 @@ func (x *CompletionParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CompletionRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CompletionRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CompletionRegistrationOptions{}
 		return n, nil
@@ -5914,7 +6127,7 @@ func (x *CompletionRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, er
 		_ = key
 		switch {
 		case keyEquals(key, `documentSelector`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -5974,14 +6187,14 @@ func (x *CompletionRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, er
 				if x.CompletionItem == nil {
 					x.CompletionItem = new(ServerCompletionItemOptions)
 				}
-				n, err := x.CompletionItem.unmarshalLSP(raw, i)
+				n, err := x.CompletionItem.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -5999,7 +6212,7 @@ func (x *CompletionRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, er
 }
 
 func (x *CompletionRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -6015,7 +6228,10 @@ func (x *CompletionRegistrationOptions) UnmarshalJSONFrom(dec *jsontext.Decoder)
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ConfigurationItem) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ConfigurationItem) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ConfigurationItem{}
 		return n, nil
@@ -6066,7 +6282,7 @@ func (x *ConfigurationItem) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -6084,7 +6300,7 @@ func (x *ConfigurationItem) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *ConfigurationItem) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -6100,7 +6316,10 @@ func (x *ConfigurationItem) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ConfigurationParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ConfigurationParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ConfigurationParams{}
 		return n, nil
@@ -6121,14 +6340,14 @@ func (x *ConfigurationParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `items`):
-			v, n, err := unmarshalSliceConfigurationItem(raw, i, x.Items)
+			v, n, err := unmarshalSliceConfigurationItem(raw, i, depth+1, x.Items)
 			if err != nil {
 				return n, err
 			}
 			x.Items = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -6146,7 +6365,7 @@ func (x *ConfigurationParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *ConfigurationParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -6162,7 +6381,10 @@ func (x *ConfigurationParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CreateFile) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CreateFile) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CreateFile{}
 		return n, nil
@@ -6211,14 +6433,14 @@ func (x *CreateFile) unmarshalLSP(raw []byte, i int) (int, error) {
 				if x.Options == nil {
 					x.Options = new(CreateFileOptions)
 				}
-				n, err := x.Options.unmarshalLSP(raw, i)
+				n, err := x.Options.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -6236,7 +6458,7 @@ func (x *CreateFile) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *CreateFile) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -6252,7 +6474,10 @@ func (x *CreateFile) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CreateFileOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CreateFileOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CreateFileOptions{}
 		return n, nil
@@ -6303,7 +6528,7 @@ func (x *CreateFileOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -6321,7 +6546,7 @@ func (x *CreateFileOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *CreateFileOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -6337,7 +6562,10 @@ func (x *CreateFileOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *CreateFilesParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *CreateFilesParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CreateFilesParams{}
 		return n, nil
@@ -6358,14 +6586,14 @@ func (x *CreateFilesParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `files`):
-			v, n, err := unmarshalSliceFileCreate(raw, i, x.Files)
+			v, n, err := unmarshalSliceFileCreate(raw, i, depth+1, x.Files)
 			if err != nil {
 				return n, err
 			}
 			x.Files = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -6383,7 +6611,7 @@ func (x *CreateFilesParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *CreateFilesParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -6399,7 +6627,10 @@ func (x *CreateFilesParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DeclarationClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DeclarationClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DeclarationClientCapabilities{}
 		return n, nil
@@ -6450,7 +6681,7 @@ func (x *DeclarationClientCapabilities) unmarshalLSP(raw []byte, i int) (int, er
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -6468,7 +6699,7 @@ func (x *DeclarationClientCapabilities) unmarshalLSP(raw []byte, i int) (int, er
 }
 
 func (x *DeclarationClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -6484,7 +6715,10 @@ func (x *DeclarationClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Decoder)
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DeclarationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DeclarationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DeclarationOptions{}
 		return n, nil
@@ -6520,7 +6754,7 @@ func (x *DeclarationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -6538,7 +6772,7 @@ func (x *DeclarationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *DeclarationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -6554,7 +6788,10 @@ func (x *DeclarationOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DeclarationParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DeclarationParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DeclarationParams{}
 		return n, nil
@@ -6575,19 +6812,19 @@ func (x *DeclarationParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `position`):
-			n, err := x.Position.unmarshalLSP(raw, i)
+			n, err := x.Position.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -6596,7 +6833,7 @@ func (x *DeclarationParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -6605,7 +6842,7 @@ func (x *DeclarationParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -6623,7 +6860,7 @@ func (x *DeclarationParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *DeclarationParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -6639,7 +6876,10 @@ func (x *DeclarationParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DeclarationRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DeclarationRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DeclarationRegistrationOptions{}
 		return n, nil
@@ -6675,7 +6915,7 @@ func (x *DeclarationRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, e
 				i = n
 			}
 		case keyEquals(key, `documentSelector`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -6699,7 +6939,7 @@ func (x *DeclarationRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, e
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -6717,7 +6957,7 @@ func (x *DeclarationRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, e
 }
 
 func (x *DeclarationRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -6733,7 +6973,10 @@ func (x *DeclarationRegistrationOptions) UnmarshalJSONFrom(dec *jsontext.Decoder
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DefinitionClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DefinitionClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DefinitionClientCapabilities{}
 		return n, nil
@@ -6784,7 +7027,7 @@ func (x *DefinitionClientCapabilities) unmarshalLSP(raw []byte, i int) (int, err
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -6802,7 +7045,7 @@ func (x *DefinitionClientCapabilities) unmarshalLSP(raw []byte, i int) (int, err
 }
 
 func (x *DefinitionClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -6818,7 +7061,10 @@ func (x *DefinitionClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Decoder) 
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DefinitionOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DefinitionOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DefinitionOptions{}
 		return n, nil
@@ -6854,7 +7100,7 @@ func (x *DefinitionOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -6872,7 +7118,7 @@ func (x *DefinitionOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *DefinitionOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -6888,7 +7134,10 @@ func (x *DefinitionOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DefinitionParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DefinitionParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DefinitionParams{}
 		return n, nil
@@ -6909,19 +7158,19 @@ func (x *DefinitionParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `position`):
-			n, err := x.Position.unmarshalLSP(raw, i)
+			n, err := x.Position.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -6930,7 +7179,7 @@ func (x *DefinitionParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -6939,7 +7188,7 @@ func (x *DefinitionParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -6957,7 +7206,7 @@ func (x *DefinitionParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *DefinitionParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -6973,7 +7222,10 @@ func (x *DefinitionParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DefinitionRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DefinitionRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DefinitionRegistrationOptions{}
 		return n, nil
@@ -6994,7 +7246,7 @@ func (x *DefinitionRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, er
 		_ = key
 		switch {
 		case keyEquals(key, `documentSelector`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -7018,7 +7270,7 @@ func (x *DefinitionRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, er
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -7036,7 +7288,7 @@ func (x *DefinitionRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, er
 }
 
 func (x *DefinitionRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -7052,7 +7304,10 @@ func (x *DefinitionRegistrationOptions) UnmarshalJSONFrom(dec *jsontext.Decoder)
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DeleteFile) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DeleteFile) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DeleteFile{}
 		return n, nil
@@ -7101,14 +7356,14 @@ func (x *DeleteFile) unmarshalLSP(raw []byte, i int) (int, error) {
 				if x.Options == nil {
 					x.Options = new(DeleteFileOptions)
 				}
-				n, err := x.Options.unmarshalLSP(raw, i)
+				n, err := x.Options.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -7126,7 +7381,7 @@ func (x *DeleteFile) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *DeleteFile) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -7142,7 +7397,10 @@ func (x *DeleteFile) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DeleteFileOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DeleteFileOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DeleteFileOptions{}
 		return n, nil
@@ -7193,7 +7451,7 @@ func (x *DeleteFileOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -7211,7 +7469,7 @@ func (x *DeleteFileOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *DeleteFileOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -7227,7 +7485,10 @@ func (x *DeleteFileOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DeleteFilesParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DeleteFilesParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DeleteFilesParams{}
 		return n, nil
@@ -7248,14 +7509,14 @@ func (x *DeleteFilesParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `files`):
-			v, n, err := unmarshalSliceFileDelete(raw, i, x.Files)
+			v, n, err := unmarshalSliceFileDelete(raw, i, depth+1, x.Files)
 			if err != nil {
 				return n, err
 			}
 			x.Files = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -7273,7 +7534,7 @@ func (x *DeleteFilesParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *DeleteFilesParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -7289,7 +7550,10 @@ func (x *DeleteFilesParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *Diagnostic) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *Diagnostic) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = Diagnostic{}
 		return n, nil
@@ -7310,7 +7574,7 @@ func (x *Diagnostic) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `range`):
-			n, err := x.Range.unmarshalLSP(raw, i)
+			n, err := x.Range.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -7323,7 +7587,7 @@ func (x *Diagnostic) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Severity = DiagnosticSeverity(v)
 			i = n
 		case keyEquals(key, `code`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -7332,7 +7596,7 @@ func (x *Diagnostic) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `codeDescription`):
-			n, err := x.CodeDescription.unmarshalLSP(raw, i)
+			n, err := x.CodeDescription.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -7350,7 +7614,7 @@ func (x *Diagnostic) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		case keyEquals(key, `message`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -7365,21 +7629,21 @@ func (x *Diagnostic) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `relatedInformation`):
-			v, n, err := unmarshalSliceDiagnosticRelatedInformation(raw, i, x.RelatedInformation)
+			v, n, err := unmarshalSliceDiagnosticRelatedInformation(raw, i, depth+1, x.RelatedInformation)
 			if err != nil {
 				return n, err
 			}
 			x.RelatedInformation = v
 			i = n
 		case keyEquals(key, `data`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			x.Data = jsontext.Value(val)
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -7397,7 +7661,7 @@ func (x *Diagnostic) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *Diagnostic) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -7413,7 +7677,10 @@ func (x *Diagnostic) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DiagnosticClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DiagnosticClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DiagnosticClientCapabilities{}
 		return n, nil
@@ -7449,7 +7716,7 @@ func (x *DiagnosticClientCapabilities) unmarshalLSP(raw []byte, i int) (int, err
 				i = n
 			}
 		case keyEquals(key, `tagSupport`):
-			n, err := x.TagSupport.unmarshalLSP(raw, i)
+			n, err := x.TagSupport.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -7530,7 +7797,7 @@ func (x *DiagnosticClientCapabilities) unmarshalLSP(raw []byte, i int) (int, err
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -7548,7 +7815,7 @@ func (x *DiagnosticClientCapabilities) unmarshalLSP(raw []byte, i int) (int, err
 }
 
 func (x *DiagnosticClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -7564,7 +7831,10 @@ func (x *DiagnosticClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Decoder) 
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DiagnosticOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DiagnosticOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DiagnosticOptions{}
 		return n, nil
@@ -7629,7 +7899,7 @@ func (x *DiagnosticOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.WorkspaceDiagnostics = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -7647,7 +7917,7 @@ func (x *DiagnosticOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *DiagnosticOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -7663,7 +7933,10 @@ func (x *DiagnosticOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DiagnosticRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DiagnosticRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DiagnosticRegistrationOptions{}
 		return n, nil
@@ -7684,7 +7957,7 @@ func (x *DiagnosticRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, er
 		_ = key
 		switch {
 		case keyEquals(key, `documentSelector`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -7752,7 +8025,7 @@ func (x *DiagnosticRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, er
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -7770,7 +8043,7 @@ func (x *DiagnosticRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, er
 }
 
 func (x *DiagnosticRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -7786,7 +8059,10 @@ func (x *DiagnosticRegistrationOptions) UnmarshalJSONFrom(dec *jsontext.Decoder)
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DiagnosticRelatedInformation) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DiagnosticRelatedInformation) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DiagnosticRelatedInformation{}
 		return n, nil
@@ -7807,7 +8083,7 @@ func (x *DiagnosticRelatedInformation) unmarshalLSP(raw []byte, i int) (int, err
 		_ = key
 		switch {
 		case keyEquals(key, `location`):
-			n, err := x.Location.unmarshalLSP(raw, i)
+			n, err := x.Location.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -7820,7 +8096,7 @@ func (x *DiagnosticRelatedInformation) unmarshalLSP(raw []byte, i int) (int, err
 			x.Message = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -7838,7 +8114,7 @@ func (x *DiagnosticRelatedInformation) unmarshalLSP(raw []byte, i int) (int, err
 }
 
 func (x *DiagnosticRelatedInformation) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -7854,7 +8130,10 @@ func (x *DiagnosticRelatedInformation) UnmarshalJSONFrom(dec *jsontext.Decoder) 
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DiagnosticServerCancellationData) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DiagnosticServerCancellationData) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DiagnosticServerCancellationData{}
 		return n, nil
@@ -7882,7 +8161,7 @@ func (x *DiagnosticServerCancellationData) unmarshalLSP(raw []byte, i int) (int,
 			x.RetriggerRequest = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -7900,7 +8179,7 @@ func (x *DiagnosticServerCancellationData) unmarshalLSP(raw []byte, i int) (int,
 }
 
 func (x *DiagnosticServerCancellationData) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -7916,7 +8195,10 @@ func (x *DiagnosticServerCancellationData) UnmarshalJSONFrom(dec *jsontext.Decod
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DiagnosticWorkspaceClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DiagnosticWorkspaceClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DiagnosticWorkspaceClientCapabilities{}
 		return n, nil
@@ -7952,7 +8234,7 @@ func (x *DiagnosticWorkspaceClientCapabilities) unmarshalLSP(raw []byte, i int) 
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -7970,7 +8252,7 @@ func (x *DiagnosticWorkspaceClientCapabilities) unmarshalLSP(raw []byte, i int) 
 }
 
 func (x *DiagnosticWorkspaceClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -7986,7 +8268,10 @@ func (x *DiagnosticWorkspaceClientCapabilities) UnmarshalJSONFrom(dec *jsontext.
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DiagnosticsCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DiagnosticsCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DiagnosticsCapabilities{}
 		return n, nil
@@ -8022,7 +8307,7 @@ func (x *DiagnosticsCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		case keyEquals(key, `tagSupport`):
-			n, err := x.TagSupport.unmarshalLSP(raw, i)
+			n, err := x.TagSupport.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -8058,7 +8343,7 @@ func (x *DiagnosticsCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -8076,7 +8361,7 @@ func (x *DiagnosticsCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *DiagnosticsCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -8092,7 +8377,10 @@ func (x *DiagnosticsCapabilities) UnmarshalJSONFrom(dec *jsontext.Decoder) error
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DidChangeConfigurationClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DidChangeConfigurationClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DidChangeConfigurationClientCapabilities{}
 		return n, nil
@@ -8128,7 +8416,7 @@ func (x *DidChangeConfigurationClientCapabilities) unmarshalLSP(raw []byte, i in
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -8146,7 +8434,7 @@ func (x *DidChangeConfigurationClientCapabilities) unmarshalLSP(raw []byte, i in
 }
 
 func (x *DidChangeConfigurationClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -8162,7 +8450,10 @@ func (x *DidChangeConfigurationClientCapabilities) UnmarshalJSONFrom(dec *jsonte
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DidChangeConfigurationParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DidChangeConfigurationParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DidChangeConfigurationParams{}
 		return n, nil
@@ -8183,14 +8474,14 @@ func (x *DidChangeConfigurationParams) unmarshalLSP(raw []byte, i int) (int, err
 		_ = key
 		switch {
 		case keyEquals(key, `settings`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			x.Settings = jsontext.Value(val)
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -8208,7 +8499,7 @@ func (x *DidChangeConfigurationParams) unmarshalLSP(raw []byte, i int) (int, err
 }
 
 func (x *DidChangeConfigurationParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -8224,7 +8515,10 @@ func (x *DidChangeConfigurationParams) UnmarshalJSONFrom(dec *jsontext.Decoder) 
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DidChangeConfigurationRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DidChangeConfigurationRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DidChangeConfigurationRegistrationOptions{}
 		return n, nil
@@ -8245,7 +8539,7 @@ func (x *DidChangeConfigurationRegistrationOptions) unmarshalLSP(raw []byte, i i
 		_ = key
 		switch {
 		case keyEquals(key, `section`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -8254,7 +8548,7 @@ func (x *DidChangeConfigurationRegistrationOptions) unmarshalLSP(raw []byte, i i
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -8272,7 +8566,7 @@ func (x *DidChangeConfigurationRegistrationOptions) unmarshalLSP(raw []byte, i i
 }
 
 func (x *DidChangeConfigurationRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -8288,7 +8582,10 @@ func (x *DidChangeConfigurationRegistrationOptions) UnmarshalJSONFrom(dec *jsont
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DidChangeNotebookDocumentParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DidChangeNotebookDocumentParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DidChangeNotebookDocumentParams{}
 		return n, nil
@@ -8309,19 +8606,19 @@ func (x *DidChangeNotebookDocumentParams) unmarshalLSP(raw []byte, i int) (int, 
 		_ = key
 		switch {
 		case keyEquals(key, `notebookDocument`):
-			n, err := x.NotebookDocument.unmarshalLSP(raw, i)
+			n, err := x.NotebookDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `change`):
-			n, err := x.Change.unmarshalLSP(raw, i)
+			n, err := x.Change.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -8339,7 +8636,7 @@ func (x *DidChangeNotebookDocumentParams) unmarshalLSP(raw []byte, i int) (int, 
 }
 
 func (x *DidChangeNotebookDocumentParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -8355,7 +8652,10 @@ func (x *DidChangeNotebookDocumentParams) UnmarshalJSONFrom(dec *jsontext.Decode
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DidChangeTextDocumentParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DidChangeTextDocumentParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DidChangeTextDocumentParams{}
 		return n, nil
@@ -8376,20 +8676,20 @@ func (x *DidChangeTextDocumentParams) unmarshalLSP(raw []byte, i int) (int, erro
 		_ = key
 		switch {
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `contentChanges`):
-			v, n, err := unmarshalSliceTextDocumentContentChangeEvent(raw, i, x.ContentChanges)
+			v, n, err := unmarshalSliceTextDocumentContentChangeEvent(raw, i, depth+1, x.ContentChanges)
 			if err != nil {
 				return n, err
 			}
 			x.ContentChanges = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -8407,7 +8707,7 @@ func (x *DidChangeTextDocumentParams) unmarshalLSP(raw []byte, i int) (int, erro
 }
 
 func (x *DidChangeTextDocumentParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -8423,7 +8723,10 @@ func (x *DidChangeTextDocumentParams) UnmarshalJSONFrom(dec *jsontext.Decoder) e
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DidChangeWatchedFilesClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DidChangeWatchedFilesClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DidChangeWatchedFilesClientCapabilities{}
 		return n, nil
@@ -8474,7 +8777,7 @@ func (x *DidChangeWatchedFilesClientCapabilities) unmarshalLSP(raw []byte, i int
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -8492,7 +8795,7 @@ func (x *DidChangeWatchedFilesClientCapabilities) unmarshalLSP(raw []byte, i int
 }
 
 func (x *DidChangeWatchedFilesClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -8508,7 +8811,10 @@ func (x *DidChangeWatchedFilesClientCapabilities) UnmarshalJSONFrom(dec *jsontex
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DidChangeWatchedFilesParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DidChangeWatchedFilesParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DidChangeWatchedFilesParams{}
 		return n, nil
@@ -8529,14 +8835,14 @@ func (x *DidChangeWatchedFilesParams) unmarshalLSP(raw []byte, i int) (int, erro
 		_ = key
 		switch {
 		case keyEquals(key, `changes`):
-			v, n, err := unmarshalSliceFileEvent(raw, i, x.Changes)
+			v, n, err := unmarshalSliceFileEvent(raw, i, depth+1, x.Changes)
 			if err != nil {
 				return n, err
 			}
 			x.Changes = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -8554,7 +8860,7 @@ func (x *DidChangeWatchedFilesParams) unmarshalLSP(raw []byte, i int) (int, erro
 }
 
 func (x *DidChangeWatchedFilesParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -8570,7 +8876,10 @@ func (x *DidChangeWatchedFilesParams) UnmarshalJSONFrom(dec *jsontext.Decoder) e
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DidChangeWatchedFilesRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DidChangeWatchedFilesRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DidChangeWatchedFilesRegistrationOptions{}
 		return n, nil
@@ -8591,14 +8900,14 @@ func (x *DidChangeWatchedFilesRegistrationOptions) unmarshalLSP(raw []byte, i in
 		_ = key
 		switch {
 		case keyEquals(key, `watchers`):
-			v, n, err := unmarshalSliceFileSystemWatcher(raw, i, x.Watchers)
+			v, n, err := unmarshalSliceFileSystemWatcher(raw, i, depth+1, x.Watchers)
 			if err != nil {
 				return n, err
 			}
 			x.Watchers = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -8616,7 +8925,7 @@ func (x *DidChangeWatchedFilesRegistrationOptions) unmarshalLSP(raw []byte, i in
 }
 
 func (x *DidChangeWatchedFilesRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -8632,7 +8941,10 @@ func (x *DidChangeWatchedFilesRegistrationOptions) UnmarshalJSONFrom(dec *jsonte
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DidChangeWorkspaceFoldersParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DidChangeWorkspaceFoldersParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DidChangeWorkspaceFoldersParams{}
 		return n, nil
@@ -8653,13 +8965,13 @@ func (x *DidChangeWorkspaceFoldersParams) unmarshalLSP(raw []byte, i int) (int, 
 		_ = key
 		switch {
 		case keyEquals(key, `event`):
-			n, err := x.Event.unmarshalLSP(raw, i)
+			n, err := x.Event.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -8677,7 +8989,7 @@ func (x *DidChangeWorkspaceFoldersParams) unmarshalLSP(raw []byte, i int) (int, 
 }
 
 func (x *DidChangeWorkspaceFoldersParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -8693,7 +9005,10 @@ func (x *DidChangeWorkspaceFoldersParams) UnmarshalJSONFrom(dec *jsontext.Decode
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DidCloseNotebookDocumentParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DidCloseNotebookDocumentParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DidCloseNotebookDocumentParams{}
 		return n, nil
@@ -8714,20 +9029,20 @@ func (x *DidCloseNotebookDocumentParams) unmarshalLSP(raw []byte, i int) (int, e
 		_ = key
 		switch {
 		case keyEquals(key, `notebookDocument`):
-			n, err := x.NotebookDocument.unmarshalLSP(raw, i)
+			n, err := x.NotebookDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `cellTextDocuments`):
-			v, n, err := unmarshalSliceTextDocumentIdentifier(raw, i, x.CellTextDocuments)
+			v, n, err := unmarshalSliceTextDocumentIdentifier(raw, i, depth+1, x.CellTextDocuments)
 			if err != nil {
 				return n, err
 			}
 			x.CellTextDocuments = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -8745,7 +9060,7 @@ func (x *DidCloseNotebookDocumentParams) unmarshalLSP(raw []byte, i int) (int, e
 }
 
 func (x *DidCloseNotebookDocumentParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -8761,7 +9076,10 @@ func (x *DidCloseNotebookDocumentParams) UnmarshalJSONFrom(dec *jsontext.Decoder
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DidCloseTextDocumentParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DidCloseTextDocumentParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DidCloseTextDocumentParams{}
 		return n, nil
@@ -8782,13 +9100,13 @@ func (x *DidCloseTextDocumentParams) unmarshalLSP(raw []byte, i int) (int, error
 		_ = key
 		switch {
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -8806,7 +9124,7 @@ func (x *DidCloseTextDocumentParams) unmarshalLSP(raw []byte, i int) (int, error
 }
 
 func (x *DidCloseTextDocumentParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -8822,7 +9140,10 @@ func (x *DidCloseTextDocumentParams) UnmarshalJSONFrom(dec *jsontext.Decoder) er
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DidOpenNotebookDocumentParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DidOpenNotebookDocumentParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DidOpenNotebookDocumentParams{}
 		return n, nil
@@ -8843,20 +9164,20 @@ func (x *DidOpenNotebookDocumentParams) unmarshalLSP(raw []byte, i int) (int, er
 		_ = key
 		switch {
 		case keyEquals(key, `notebookDocument`):
-			n, err := x.NotebookDocument.unmarshalLSP(raw, i)
+			n, err := x.NotebookDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `cellTextDocuments`):
-			v, n, err := unmarshalSliceTextDocumentItem(raw, i, x.CellTextDocuments)
+			v, n, err := unmarshalSliceTextDocumentItem(raw, i, depth+1, x.CellTextDocuments)
 			if err != nil {
 				return n, err
 			}
 			x.CellTextDocuments = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -8874,7 +9195,7 @@ func (x *DidOpenNotebookDocumentParams) unmarshalLSP(raw []byte, i int) (int, er
 }
 
 func (x *DidOpenNotebookDocumentParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -8890,7 +9211,10 @@ func (x *DidOpenNotebookDocumentParams) UnmarshalJSONFrom(dec *jsontext.Decoder)
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DidOpenTextDocumentParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DidOpenTextDocumentParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DidOpenTextDocumentParams{}
 		return n, nil
@@ -8911,13 +9235,13 @@ func (x *DidOpenTextDocumentParams) unmarshalLSP(raw []byte, i int) (int, error)
 		_ = key
 		switch {
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -8935,7 +9259,7 @@ func (x *DidOpenTextDocumentParams) unmarshalLSP(raw []byte, i int) (int, error)
 }
 
 func (x *DidOpenTextDocumentParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -8951,7 +9275,10 @@ func (x *DidOpenTextDocumentParams) UnmarshalJSONFrom(dec *jsontext.Decoder) err
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DidSaveNotebookDocumentParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DidSaveNotebookDocumentParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DidSaveNotebookDocumentParams{}
 		return n, nil
@@ -8972,13 +9299,13 @@ func (x *DidSaveNotebookDocumentParams) unmarshalLSP(raw []byte, i int) (int, er
 		_ = key
 		switch {
 		case keyEquals(key, `notebookDocument`):
-			n, err := x.NotebookDocument.unmarshalLSP(raw, i)
+			n, err := x.NotebookDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -8996,7 +9323,7 @@ func (x *DidSaveNotebookDocumentParams) unmarshalLSP(raw []byte, i int) (int, er
 }
 
 func (x *DidSaveNotebookDocumentParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -9012,7 +9339,10 @@ func (x *DidSaveNotebookDocumentParams) UnmarshalJSONFrom(dec *jsontext.Decoder)
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DidSaveTextDocumentParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DidSaveTextDocumentParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DidSaveTextDocumentParams{}
 		return n, nil
@@ -9033,7 +9363,7 @@ func (x *DidSaveTextDocumentParams) unmarshalLSP(raw []byte, i int) (int, error)
 		_ = key
 		switch {
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -9054,7 +9384,7 @@ func (x *DidSaveTextDocumentParams) unmarshalLSP(raw []byte, i int) (int, error)
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -9072,7 +9402,7 @@ func (x *DidSaveTextDocumentParams) unmarshalLSP(raw []byte, i int) (int, error)
 }
 
 func (x *DidSaveTextDocumentParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -9088,7 +9418,10 @@ func (x *DidSaveTextDocumentParams) UnmarshalJSONFrom(dec *jsontext.Decoder) err
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DocumentColorClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DocumentColorClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DocumentColorClientCapabilities{}
 		return n, nil
@@ -9124,7 +9457,7 @@ func (x *DocumentColorClientCapabilities) unmarshalLSP(raw []byte, i int) (int, 
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -9142,7 +9475,7 @@ func (x *DocumentColorClientCapabilities) unmarshalLSP(raw []byte, i int) (int, 
 }
 
 func (x *DocumentColorClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -9158,7 +9491,10 @@ func (x *DocumentColorClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Decode
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DocumentColorOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DocumentColorOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DocumentColorOptions{}
 		return n, nil
@@ -9194,7 +9530,7 @@ func (x *DocumentColorOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -9212,7 +9548,7 @@ func (x *DocumentColorOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *DocumentColorOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -9228,7 +9564,10 @@ func (x *DocumentColorOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DocumentColorParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DocumentColorParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DocumentColorParams{}
 		return n, nil
@@ -9249,7 +9588,7 @@ func (x *DocumentColorParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -9258,7 +9597,7 @@ func (x *DocumentColorParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -9267,13 +9606,13 @@ func (x *DocumentColorParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -9291,7 +9630,7 @@ func (x *DocumentColorParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *DocumentColorParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -9307,7 +9646,10 @@ func (x *DocumentColorParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DocumentColorRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DocumentColorRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DocumentColorRegistrationOptions{}
 		return n, nil
@@ -9328,7 +9670,7 @@ func (x *DocumentColorRegistrationOptions) unmarshalLSP(raw []byte, i int) (int,
 		_ = key
 		switch {
 		case keyEquals(key, `documentSelector`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -9367,7 +9709,7 @@ func (x *DocumentColorRegistrationOptions) unmarshalLSP(raw []byte, i int) (int,
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -9385,7 +9727,7 @@ func (x *DocumentColorRegistrationOptions) unmarshalLSP(raw []byte, i int) (int,
 }
 
 func (x *DocumentColorRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -9401,7 +9743,10 @@ func (x *DocumentColorRegistrationOptions) UnmarshalJSONFrom(dec *jsontext.Decod
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DocumentDiagnosticParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DocumentDiagnosticParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DocumentDiagnosticParams{}
 		return n, nil
@@ -9422,7 +9767,7 @@ func (x *DocumentDiagnosticParams) unmarshalLSP(raw []byte, i int) (int, error) 
 		_ = key
 		switch {
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -9431,7 +9776,7 @@ func (x *DocumentDiagnosticParams) unmarshalLSP(raw []byte, i int) (int, error) 
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -9440,7 +9785,7 @@ func (x *DocumentDiagnosticParams) unmarshalLSP(raw []byte, i int) (int, error) 
 			}
 			i = n
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -9476,7 +9821,7 @@ func (x *DocumentDiagnosticParams) unmarshalLSP(raw []byte, i int) (int, error) 
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -9494,7 +9839,7 @@ func (x *DocumentDiagnosticParams) unmarshalLSP(raw []byte, i int) (int, error) 
 }
 
 func (x *DocumentDiagnosticParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -9510,7 +9855,10 @@ func (x *DocumentDiagnosticParams) UnmarshalJSONFrom(dec *jsontext.Decoder) erro
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DocumentDiagnosticReportPartialResult) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DocumentDiagnosticReportPartialResult) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DocumentDiagnosticReportPartialResult{}
 		return n, nil
@@ -9531,7 +9879,7 @@ func (x *DocumentDiagnosticReportPartialResult) unmarshalLSP(raw []byte, i int) 
 		_ = key
 		switch {
 		case keyEquals(key, `relatedDocuments`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -9540,7 +9888,7 @@ func (x *DocumentDiagnosticReportPartialResult) unmarshalLSP(raw []byte, i int) 
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -9558,7 +9906,7 @@ func (x *DocumentDiagnosticReportPartialResult) unmarshalLSP(raw []byte, i int) 
 }
 
 func (x *DocumentDiagnosticReportPartialResult) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -9574,7 +9922,10 @@ func (x *DocumentDiagnosticReportPartialResult) UnmarshalJSONFrom(dec *jsontext.
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DocumentFormattingClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DocumentFormattingClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DocumentFormattingClientCapabilities{}
 		return n, nil
@@ -9610,7 +9961,7 @@ func (x *DocumentFormattingClientCapabilities) unmarshalLSP(raw []byte, i int) (
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -9628,7 +9979,7 @@ func (x *DocumentFormattingClientCapabilities) unmarshalLSP(raw []byte, i int) (
 }
 
 func (x *DocumentFormattingClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -9644,7 +9995,10 @@ func (x *DocumentFormattingClientCapabilities) UnmarshalJSONFrom(dec *jsontext.D
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DocumentFormattingOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DocumentFormattingOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DocumentFormattingOptions{}
 		return n, nil
@@ -9680,7 +10034,7 @@ func (x *DocumentFormattingOptions) unmarshalLSP(raw []byte, i int) (int, error)
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -9698,7 +10052,7 @@ func (x *DocumentFormattingOptions) unmarshalLSP(raw []byte, i int) (int, error)
 }
 
 func (x *DocumentFormattingOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -9714,7 +10068,10 @@ func (x *DocumentFormattingOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) err
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DocumentFormattingParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DocumentFormattingParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DocumentFormattingParams{}
 		return n, nil
@@ -9735,7 +10092,7 @@ func (x *DocumentFormattingParams) unmarshalLSP(raw []byte, i int) (int, error) 
 		_ = key
 		switch {
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -9744,19 +10101,19 @@ func (x *DocumentFormattingParams) unmarshalLSP(raw []byte, i int) (int, error) 
 			}
 			i = n
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `options`):
-			n, err := x.Options.unmarshalLSP(raw, i)
+			n, err := x.Options.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -9774,7 +10131,7 @@ func (x *DocumentFormattingParams) unmarshalLSP(raw []byte, i int) (int, error) 
 }
 
 func (x *DocumentFormattingParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -9790,7 +10147,10 @@ func (x *DocumentFormattingParams) UnmarshalJSONFrom(dec *jsontext.Decoder) erro
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DocumentFormattingRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DocumentFormattingRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DocumentFormattingRegistrationOptions{}
 		return n, nil
@@ -9811,7 +10171,7 @@ func (x *DocumentFormattingRegistrationOptions) unmarshalLSP(raw []byte, i int) 
 		_ = key
 		switch {
 		case keyEquals(key, `documentSelector`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -9835,7 +10195,7 @@ func (x *DocumentFormattingRegistrationOptions) unmarshalLSP(raw []byte, i int) 
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -9853,7 +10213,7 @@ func (x *DocumentFormattingRegistrationOptions) unmarshalLSP(raw []byte, i int) 
 }
 
 func (x *DocumentFormattingRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -9869,7 +10229,10 @@ func (x *DocumentFormattingRegistrationOptions) UnmarshalJSONFrom(dec *jsontext.
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DocumentHighlight) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DocumentHighlight) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DocumentHighlight{}
 		return n, nil
@@ -9890,7 +10253,7 @@ func (x *DocumentHighlight) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `range`):
-			n, err := x.Range.unmarshalLSP(raw, i)
+			n, err := x.Range.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -9903,7 +10266,7 @@ func (x *DocumentHighlight) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Kind = DocumentHighlightKind(v)
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -9921,7 +10284,7 @@ func (x *DocumentHighlight) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *DocumentHighlight) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -9937,7 +10300,10 @@ func (x *DocumentHighlight) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DocumentHighlightClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DocumentHighlightClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DocumentHighlightClientCapabilities{}
 		return n, nil
@@ -9973,7 +10339,7 @@ func (x *DocumentHighlightClientCapabilities) unmarshalLSP(raw []byte, i int) (i
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -9991,7 +10357,7 @@ func (x *DocumentHighlightClientCapabilities) unmarshalLSP(raw []byte, i int) (i
 }
 
 func (x *DocumentHighlightClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -10007,7 +10373,10 @@ func (x *DocumentHighlightClientCapabilities) UnmarshalJSONFrom(dec *jsontext.De
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DocumentHighlightOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DocumentHighlightOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DocumentHighlightOptions{}
 		return n, nil
@@ -10043,7 +10412,7 @@ func (x *DocumentHighlightOptions) unmarshalLSP(raw []byte, i int) (int, error) 
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -10061,7 +10430,7 @@ func (x *DocumentHighlightOptions) unmarshalLSP(raw []byte, i int) (int, error) 
 }
 
 func (x *DocumentHighlightOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -10077,7 +10446,10 @@ func (x *DocumentHighlightOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) erro
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DocumentHighlightParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DocumentHighlightParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DocumentHighlightParams{}
 		return n, nil
@@ -10098,19 +10470,19 @@ func (x *DocumentHighlightParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `position`):
-			n, err := x.Position.unmarshalLSP(raw, i)
+			n, err := x.Position.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -10119,7 +10491,7 @@ func (x *DocumentHighlightParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -10128,7 +10500,7 @@ func (x *DocumentHighlightParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -10146,7 +10518,7 @@ func (x *DocumentHighlightParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *DocumentHighlightParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -10162,7 +10534,10 @@ func (x *DocumentHighlightParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DocumentHighlightRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DocumentHighlightRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DocumentHighlightRegistrationOptions{}
 		return n, nil
@@ -10183,7 +10558,7 @@ func (x *DocumentHighlightRegistrationOptions) unmarshalLSP(raw []byte, i int) (
 		_ = key
 		switch {
 		case keyEquals(key, `documentSelector`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -10207,7 +10582,7 @@ func (x *DocumentHighlightRegistrationOptions) unmarshalLSP(raw []byte, i int) (
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -10225,7 +10600,7 @@ func (x *DocumentHighlightRegistrationOptions) unmarshalLSP(raw []byte, i int) (
 }
 
 func (x *DocumentHighlightRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -10241,7 +10616,10 @@ func (x *DocumentHighlightRegistrationOptions) UnmarshalJSONFrom(dec *jsontext.D
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DocumentLink) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DocumentLink) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DocumentLink{}
 		return n, nil
@@ -10262,7 +10640,7 @@ func (x *DocumentLink) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `range`):
-			n, err := x.Range.unmarshalLSP(raw, i)
+			n, err := x.Range.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -10298,14 +10676,14 @@ func (x *DocumentLink) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		case keyEquals(key, `data`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			x.Data = jsontext.Value(val)
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -10323,7 +10701,7 @@ func (x *DocumentLink) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *DocumentLink) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -10339,7 +10717,10 @@ func (x *DocumentLink) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DocumentLinkClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DocumentLinkClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DocumentLinkClientCapabilities{}
 		return n, nil
@@ -10390,7 +10771,7 @@ func (x *DocumentLinkClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -10408,7 +10789,7 @@ func (x *DocumentLinkClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 }
 
 func (x *DocumentLinkClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -10424,7 +10805,10 @@ func (x *DocumentLinkClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Decoder
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DocumentLinkOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DocumentLinkOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DocumentLinkOptions{}
 		return n, nil
@@ -10475,7 +10859,7 @@ func (x *DocumentLinkOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -10493,7 +10877,7 @@ func (x *DocumentLinkOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *DocumentLinkOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -10509,7 +10893,10 @@ func (x *DocumentLinkOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DocumentLinkParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DocumentLinkParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DocumentLinkParams{}
 		return n, nil
@@ -10530,7 +10917,7 @@ func (x *DocumentLinkParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -10539,7 +10926,7 @@ func (x *DocumentLinkParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -10548,13 +10935,13 @@ func (x *DocumentLinkParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -10572,7 +10959,7 @@ func (x *DocumentLinkParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *DocumentLinkParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -10588,7 +10975,10 @@ func (x *DocumentLinkParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DocumentLinkRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DocumentLinkRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DocumentLinkRegistrationOptions{}
 		return n, nil
@@ -10609,7 +10999,7 @@ func (x *DocumentLinkRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, 
 		_ = key
 		switch {
 		case keyEquals(key, `documentSelector`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -10648,7 +11038,7 @@ func (x *DocumentLinkRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, 
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -10666,7 +11056,7 @@ func (x *DocumentLinkRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, 
 }
 
 func (x *DocumentLinkRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -10682,7 +11072,10 @@ func (x *DocumentLinkRegistrationOptions) UnmarshalJSONFrom(dec *jsontext.Decode
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DocumentOnTypeFormattingClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DocumentOnTypeFormattingClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DocumentOnTypeFormattingClientCapabilities{}
 		return n, nil
@@ -10718,7 +11111,7 @@ func (x *DocumentOnTypeFormattingClientCapabilities) unmarshalLSP(raw []byte, i 
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -10736,7 +11129,7 @@ func (x *DocumentOnTypeFormattingClientCapabilities) unmarshalLSP(raw []byte, i 
 }
 
 func (x *DocumentOnTypeFormattingClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -10752,7 +11145,10 @@ func (x *DocumentOnTypeFormattingClientCapabilities) UnmarshalJSONFrom(dec *json
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DocumentOnTypeFormattingOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DocumentOnTypeFormattingOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DocumentOnTypeFormattingOptions{}
 		return n, nil
@@ -10787,7 +11183,7 @@ func (x *DocumentOnTypeFormattingOptions) unmarshalLSP(raw []byte, i int) (int, 
 			x.MoreTriggerCharacter = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -10805,7 +11201,7 @@ func (x *DocumentOnTypeFormattingOptions) unmarshalLSP(raw []byte, i int) (int, 
 }
 
 func (x *DocumentOnTypeFormattingOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -10821,7 +11217,10 @@ func (x *DocumentOnTypeFormattingOptions) UnmarshalJSONFrom(dec *jsontext.Decode
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DocumentOnTypeFormattingParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DocumentOnTypeFormattingParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DocumentOnTypeFormattingParams{}
 		return n, nil
@@ -10842,13 +11241,13 @@ func (x *DocumentOnTypeFormattingParams) unmarshalLSP(raw []byte, i int) (int, e
 		_ = key
 		switch {
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `position`):
-			n, err := x.Position.unmarshalLSP(raw, i)
+			n, err := x.Position.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -10861,13 +11260,13 @@ func (x *DocumentOnTypeFormattingParams) unmarshalLSP(raw []byte, i int) (int, e
 			x.Ch = v
 			i = n
 		case keyEquals(key, `options`):
-			n, err := x.Options.unmarshalLSP(raw, i)
+			n, err := x.Options.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -10885,7 +11284,7 @@ func (x *DocumentOnTypeFormattingParams) unmarshalLSP(raw []byte, i int) (int, e
 }
 
 func (x *DocumentOnTypeFormattingParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -10901,7 +11300,10 @@ func (x *DocumentOnTypeFormattingParams) UnmarshalJSONFrom(dec *jsontext.Decoder
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DocumentOnTypeFormattingRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DocumentOnTypeFormattingRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DocumentOnTypeFormattingRegistrationOptions{}
 		return n, nil
@@ -10922,7 +11324,7 @@ func (x *DocumentOnTypeFormattingRegistrationOptions) unmarshalLSP(raw []byte, i
 		_ = key
 		switch {
 		case keyEquals(key, `documentSelector`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -10945,7 +11347,7 @@ func (x *DocumentOnTypeFormattingRegistrationOptions) unmarshalLSP(raw []byte, i
 			x.MoreTriggerCharacter = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -10963,7 +11365,7 @@ func (x *DocumentOnTypeFormattingRegistrationOptions) unmarshalLSP(raw []byte, i
 }
 
 func (x *DocumentOnTypeFormattingRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -10979,7 +11381,10 @@ func (x *DocumentOnTypeFormattingRegistrationOptions) UnmarshalJSONFrom(dec *jso
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DocumentRangeFormattingClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DocumentRangeFormattingClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DocumentRangeFormattingClientCapabilities{}
 		return n, nil
@@ -11030,7 +11435,7 @@ func (x *DocumentRangeFormattingClientCapabilities) unmarshalLSP(raw []byte, i i
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -11048,7 +11453,7 @@ func (x *DocumentRangeFormattingClientCapabilities) unmarshalLSP(raw []byte, i i
 }
 
 func (x *DocumentRangeFormattingClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -11064,7 +11469,10 @@ func (x *DocumentRangeFormattingClientCapabilities) UnmarshalJSONFrom(dec *jsont
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DocumentRangeFormattingOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DocumentRangeFormattingOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DocumentRangeFormattingOptions{}
 		return n, nil
@@ -11115,7 +11523,7 @@ func (x *DocumentRangeFormattingOptions) unmarshalLSP(raw []byte, i int) (int, e
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -11133,7 +11541,7 @@ func (x *DocumentRangeFormattingOptions) unmarshalLSP(raw []byte, i int) (int, e
 }
 
 func (x *DocumentRangeFormattingOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -11149,7 +11557,10 @@ func (x *DocumentRangeFormattingOptions) UnmarshalJSONFrom(dec *jsontext.Decoder
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DocumentRangeFormattingParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DocumentRangeFormattingParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DocumentRangeFormattingParams{}
 		return n, nil
@@ -11170,7 +11581,7 @@ func (x *DocumentRangeFormattingParams) unmarshalLSP(raw []byte, i int) (int, er
 		_ = key
 		switch {
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -11179,25 +11590,25 @@ func (x *DocumentRangeFormattingParams) unmarshalLSP(raw []byte, i int) (int, er
 			}
 			i = n
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `range`):
-			n, err := x.Range.unmarshalLSP(raw, i)
+			n, err := x.Range.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `options`):
-			n, err := x.Options.unmarshalLSP(raw, i)
+			n, err := x.Options.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -11215,7 +11626,7 @@ func (x *DocumentRangeFormattingParams) unmarshalLSP(raw []byte, i int) (int, er
 }
 
 func (x *DocumentRangeFormattingParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -11231,7 +11642,10 @@ func (x *DocumentRangeFormattingParams) UnmarshalJSONFrom(dec *jsontext.Decoder)
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DocumentRangeFormattingRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DocumentRangeFormattingRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DocumentRangeFormattingRegistrationOptions{}
 		return n, nil
@@ -11252,7 +11666,7 @@ func (x *DocumentRangeFormattingRegistrationOptions) unmarshalLSP(raw []byte, i 
 		_ = key
 		switch {
 		case keyEquals(key, `documentSelector`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -11291,7 +11705,7 @@ func (x *DocumentRangeFormattingRegistrationOptions) unmarshalLSP(raw []byte, i 
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -11309,7 +11723,7 @@ func (x *DocumentRangeFormattingRegistrationOptions) unmarshalLSP(raw []byte, i 
 }
 
 func (x *DocumentRangeFormattingRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -11325,7 +11739,10 @@ func (x *DocumentRangeFormattingRegistrationOptions) UnmarshalJSONFrom(dec *json
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DocumentRangesFormattingParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DocumentRangesFormattingParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DocumentRangesFormattingParams{}
 		return n, nil
@@ -11346,7 +11763,7 @@ func (x *DocumentRangesFormattingParams) unmarshalLSP(raw []byte, i int) (int, e
 		_ = key
 		switch {
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -11355,26 +11772,26 @@ func (x *DocumentRangesFormattingParams) unmarshalLSP(raw []byte, i int) (int, e
 			}
 			i = n
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `ranges`):
-			v, n, err := unmarshalSliceRange(raw, i, x.Ranges)
+			v, n, err := unmarshalSliceRange(raw, i, depth+1, x.Ranges)
 			if err != nil {
 				return n, err
 			}
 			x.Ranges = v
 			i = n
 		case keyEquals(key, `options`):
-			n, err := x.Options.unmarshalLSP(raw, i)
+			n, err := x.Options.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -11392,7 +11809,7 @@ func (x *DocumentRangesFormattingParams) unmarshalLSP(raw []byte, i int) (int, e
 }
 
 func (x *DocumentRangesFormattingParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -11408,7 +11825,10 @@ func (x *DocumentRangesFormattingParams) UnmarshalJSONFrom(dec *jsontext.Decoder
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DocumentSymbol) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DocumentSymbol) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DocumentSymbol{}
 		return n, nil
@@ -11480,26 +11900,26 @@ func (x *DocumentSymbol) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		case keyEquals(key, `range`):
-			n, err := x.Range.unmarshalLSP(raw, i)
+			n, err := x.Range.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `selectionRange`):
-			n, err := x.SelectionRange.unmarshalLSP(raw, i)
+			n, err := x.SelectionRange.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `children`):
-			v, n, err := unmarshalSliceDocumentSymbol(raw, i, x.Children)
+			v, n, err := unmarshalSliceDocumentSymbol(raw, i, depth+1, x.Children)
 			if err != nil {
 				return n, err
 			}
 			x.Children = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -11517,7 +11937,7 @@ func (x *DocumentSymbol) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *DocumentSymbol) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -11533,7 +11953,10 @@ func (x *DocumentSymbol) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DocumentSymbolClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DocumentSymbolClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DocumentSymbolClientCapabilities{}
 		return n, nil
@@ -11576,7 +11999,7 @@ func (x *DocumentSymbolClientCapabilities) unmarshalLSP(raw []byte, i int) (int,
 				if x.SymbolKind == nil {
 					x.SymbolKind = new(ClientSymbolKindOptions)
 				}
-				n, err := x.SymbolKind.unmarshalLSP(raw, i)
+				n, err := x.SymbolKind.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -11598,7 +12021,7 @@ func (x *DocumentSymbolClientCapabilities) unmarshalLSP(raw []byte, i int) (int,
 				i = n
 			}
 		case keyEquals(key, `tagSupport`):
-			n, err := x.TagSupport.unmarshalLSP(raw, i)
+			n, err := x.TagSupport.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -11619,7 +12042,7 @@ func (x *DocumentSymbolClientCapabilities) unmarshalLSP(raw []byte, i int) (int,
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -11637,7 +12060,7 @@ func (x *DocumentSymbolClientCapabilities) unmarshalLSP(raw []byte, i int) (int,
 }
 
 func (x *DocumentSymbolClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -11653,7 +12076,10 @@ func (x *DocumentSymbolClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Decod
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DocumentSymbolOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DocumentSymbolOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DocumentSymbolOptions{}
 		return n, nil
@@ -11704,7 +12130,7 @@ func (x *DocumentSymbolOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -11722,7 +12148,7 @@ func (x *DocumentSymbolOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *DocumentSymbolOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -11738,7 +12164,10 @@ func (x *DocumentSymbolOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DocumentSymbolParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DocumentSymbolParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DocumentSymbolParams{}
 		return n, nil
@@ -11759,7 +12188,7 @@ func (x *DocumentSymbolParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -11768,7 +12197,7 @@ func (x *DocumentSymbolParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -11777,13 +12206,13 @@ func (x *DocumentSymbolParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -11801,7 +12230,7 @@ func (x *DocumentSymbolParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *DocumentSymbolParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -11817,7 +12246,10 @@ func (x *DocumentSymbolParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *DocumentSymbolRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *DocumentSymbolRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = DocumentSymbolRegistrationOptions{}
 		return n, nil
@@ -11838,7 +12270,7 @@ func (x *DocumentSymbolRegistrationOptions) unmarshalLSP(raw []byte, i int) (int
 		_ = key
 		switch {
 		case keyEquals(key, `documentSelector`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -11877,7 +12309,7 @@ func (x *DocumentSymbolRegistrationOptions) unmarshalLSP(raw []byte, i int) (int
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -11895,7 +12327,7 @@ func (x *DocumentSymbolRegistrationOptions) unmarshalLSP(raw []byte, i int) (int
 }
 
 func (x *DocumentSymbolRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -11911,7 +12343,10 @@ func (x *DocumentSymbolRegistrationOptions) UnmarshalJSONFrom(dec *jsontext.Deco
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *EditRangeWithInsertReplace) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *EditRangeWithInsertReplace) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = EditRangeWithInsertReplace{}
 		return n, nil
@@ -11932,19 +12367,19 @@ func (x *EditRangeWithInsertReplace) unmarshalLSP(raw []byte, i int) (int, error
 		_ = key
 		switch {
 		case keyEquals(key, `insert`):
-			n, err := x.Insert.unmarshalLSP(raw, i)
+			n, err := x.Insert.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `replace`):
-			n, err := x.Replace.unmarshalLSP(raw, i)
+			n, err := x.Replace.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -11962,7 +12397,7 @@ func (x *EditRangeWithInsertReplace) unmarshalLSP(raw []byte, i int) (int, error
 }
 
 func (x *EditRangeWithInsertReplace) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -11978,7 +12413,10 @@ func (x *EditRangeWithInsertReplace) UnmarshalJSONFrom(dec *jsontext.Decoder) er
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ExecuteCommandClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ExecuteCommandClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ExecuteCommandClientCapabilities{}
 		return n, nil
@@ -12014,7 +12452,7 @@ func (x *ExecuteCommandClientCapabilities) unmarshalLSP(raw []byte, i int) (int,
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -12032,7 +12470,7 @@ func (x *ExecuteCommandClientCapabilities) unmarshalLSP(raw []byte, i int) (int,
 }
 
 func (x *ExecuteCommandClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -12048,7 +12486,10 @@ func (x *ExecuteCommandClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Decod
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ExecuteCommandOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ExecuteCommandOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ExecuteCommandOptions{}
 		return n, nil
@@ -12091,7 +12532,7 @@ func (x *ExecuteCommandOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Commands = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -12109,7 +12550,7 @@ func (x *ExecuteCommandOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *ExecuteCommandOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -12125,7 +12566,10 @@ func (x *ExecuteCommandOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ExecuteCommandParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ExecuteCommandParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ExecuteCommandParams{}
 		return n, nil
@@ -12146,7 +12590,7 @@ func (x *ExecuteCommandParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -12162,7 +12606,7 @@ func (x *ExecuteCommandParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Command = v
 			i = n
 		case keyEquals(key, `arguments`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -12171,7 +12615,7 @@ func (x *ExecuteCommandParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -12189,7 +12633,7 @@ func (x *ExecuteCommandParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *ExecuteCommandParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -12205,7 +12649,10 @@ func (x *ExecuteCommandParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ExecuteCommandRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ExecuteCommandRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ExecuteCommandRegistrationOptions{}
 		return n, nil
@@ -12248,7 +12695,7 @@ func (x *ExecuteCommandRegistrationOptions) unmarshalLSP(raw []byte, i int) (int
 			x.Commands = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -12266,7 +12713,7 @@ func (x *ExecuteCommandRegistrationOptions) unmarshalLSP(raw []byte, i int) (int
 }
 
 func (x *ExecuteCommandRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -12282,7 +12729,10 @@ func (x *ExecuteCommandRegistrationOptions) UnmarshalJSONFrom(dec *jsontext.Deco
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ExecutionSummary) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ExecutionSummary) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ExecutionSummary{}
 		return n, nil
@@ -12325,7 +12775,7 @@ func (x *ExecutionSummary) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -12343,7 +12793,7 @@ func (x *ExecutionSummary) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *ExecutionSummary) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -12359,7 +12809,10 @@ func (x *ExecutionSummary) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *FileCreate) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *FileCreate) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = FileCreate{}
 		return n, nil
@@ -12387,7 +12840,7 @@ func (x *FileCreate) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.URI = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -12405,7 +12858,7 @@ func (x *FileCreate) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *FileCreate) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -12421,7 +12874,10 @@ func (x *FileCreate) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *FileDelete) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *FileDelete) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = FileDelete{}
 		return n, nil
@@ -12449,7 +12905,7 @@ func (x *FileDelete) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.URI = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -12467,7 +12923,7 @@ func (x *FileDelete) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *FileDelete) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -12483,7 +12939,10 @@ func (x *FileDelete) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *FileEvent) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *FileEvent) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = FileEvent{}
 		return n, nil
@@ -12518,7 +12977,7 @@ func (x *FileEvent) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Type = FileChangeType(v)
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -12536,7 +12995,7 @@ func (x *FileEvent) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *FileEvent) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -12552,7 +13011,10 @@ func (x *FileEvent) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *FileOperationClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *FileOperationClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = FileOperationClientCapabilities{}
 		return n, nil
@@ -12678,7 +13140,7 @@ func (x *FileOperationClientCapabilities) unmarshalLSP(raw []byte, i int) (int, 
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -12696,7 +13158,7 @@ func (x *FileOperationClientCapabilities) unmarshalLSP(raw []byte, i int) (int, 
 }
 
 func (x *FileOperationClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -12712,7 +13174,10 @@ func (x *FileOperationClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Decode
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *FileOperationFilter) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *FileOperationFilter) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = FileOperationFilter{}
 		return n, nil
@@ -12748,13 +13213,13 @@ func (x *FileOperationFilter) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		case keyEquals(key, `pattern`):
-			n, err := x.Pattern.unmarshalLSP(raw, i)
+			n, err := x.Pattern.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -12772,7 +13237,7 @@ func (x *FileOperationFilter) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *FileOperationFilter) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -12788,7 +13253,10 @@ func (x *FileOperationFilter) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *FileOperationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *FileOperationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = FileOperationOptions{}
 		return n, nil
@@ -12809,43 +13277,43 @@ func (x *FileOperationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `didCreate`):
-			n, err := x.DidCreate.unmarshalLSP(raw, i)
+			n, err := x.DidCreate.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `willCreate`):
-			n, err := x.WillCreate.unmarshalLSP(raw, i)
+			n, err := x.WillCreate.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `didRename`):
-			n, err := x.DidRename.unmarshalLSP(raw, i)
+			n, err := x.DidRename.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `willRename`):
-			n, err := x.WillRename.unmarshalLSP(raw, i)
+			n, err := x.WillRename.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `didDelete`):
-			n, err := x.DidDelete.unmarshalLSP(raw, i)
+			n, err := x.DidDelete.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `willDelete`):
-			n, err := x.WillDelete.unmarshalLSP(raw, i)
+			n, err := x.WillDelete.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -12863,7 +13331,7 @@ func (x *FileOperationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *FileOperationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -12879,7 +13347,10 @@ func (x *FileOperationOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *FileOperationPattern) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *FileOperationPattern) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = FileOperationPattern{}
 		return n, nil
@@ -12921,14 +13392,14 @@ func (x *FileOperationPattern) unmarshalLSP(raw []byte, i int) (int, error) {
 				if x.Options == nil {
 					x.Options = new(FileOperationPatternOptions)
 				}
-				n, err := x.Options.unmarshalLSP(raw, i)
+				n, err := x.Options.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -12946,7 +13417,7 @@ func (x *FileOperationPattern) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *FileOperationPattern) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -12962,7 +13433,10 @@ func (x *FileOperationPattern) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *FileOperationPatternOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *FileOperationPatternOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = FileOperationPatternOptions{}
 		return n, nil
@@ -12998,7 +13472,7 @@ func (x *FileOperationPatternOptions) unmarshalLSP(raw []byte, i int) (int, erro
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -13016,7 +13490,7 @@ func (x *FileOperationPatternOptions) unmarshalLSP(raw []byte, i int) (int, erro
 }
 
 func (x *FileOperationPatternOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -13032,7 +13506,10 @@ func (x *FileOperationPatternOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) e
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *FileOperationRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *FileOperationRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = FileOperationRegistrationOptions{}
 		return n, nil
@@ -13053,14 +13530,14 @@ func (x *FileOperationRegistrationOptions) unmarshalLSP(raw []byte, i int) (int,
 		_ = key
 		switch {
 		case keyEquals(key, `filters`):
-			v, n, err := unmarshalSliceFileOperationFilter(raw, i, x.Filters)
+			v, n, err := unmarshalSliceFileOperationFilter(raw, i, depth+1, x.Filters)
 			if err != nil {
 				return n, err
 			}
 			x.Filters = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -13078,7 +13555,7 @@ func (x *FileOperationRegistrationOptions) unmarshalLSP(raw []byte, i int) (int,
 }
 
 func (x *FileOperationRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -13094,7 +13571,10 @@ func (x *FileOperationRegistrationOptions) UnmarshalJSONFrom(dec *jsontext.Decod
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *FileRename) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *FileRename) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = FileRename{}
 		return n, nil
@@ -13129,7 +13609,7 @@ func (x *FileRename) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.NewURI = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -13147,7 +13627,7 @@ func (x *FileRename) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *FileRename) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -13163,7 +13643,10 @@ func (x *FileRename) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *FileSystemWatcher) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *FileSystemWatcher) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = FileSystemWatcher{}
 		return n, nil
@@ -13184,7 +13667,7 @@ func (x *FileSystemWatcher) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `globPattern`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -13200,7 +13683,7 @@ func (x *FileSystemWatcher) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Kind = WatchKind(v)
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -13218,7 +13701,7 @@ func (x *FileSystemWatcher) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *FileSystemWatcher) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -13234,7 +13717,10 @@ func (x *FileSystemWatcher) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *FoldingRange) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *FoldingRange) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = FoldingRange{}
 		return n, nil
@@ -13321,7 +13807,7 @@ func (x *FoldingRange) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -13339,7 +13825,7 @@ func (x *FoldingRange) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *FoldingRange) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -13355,7 +13841,10 @@ func (x *FoldingRange) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *FoldingRangeClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *FoldingRangeClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = FoldingRangeClientCapabilities{}
 		return n, nil
@@ -13428,7 +13917,7 @@ func (x *FoldingRangeClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 				if x.FoldingRangeKind == nil {
 					x.FoldingRangeKind = new(ClientFoldingRangeKindOptions)
 				}
-				n, err := x.FoldingRangeKind.unmarshalLSP(raw, i)
+				n, err := x.FoldingRangeKind.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -13442,14 +13931,14 @@ func (x *FoldingRangeClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 				if x.FoldingRange == nil {
 					x.FoldingRange = new(ClientFoldingRangeOptions)
 				}
-				n, err := x.FoldingRange.unmarshalLSP(raw, i)
+				n, err := x.FoldingRange.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -13467,7 +13956,7 @@ func (x *FoldingRangeClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 }
 
 func (x *FoldingRangeClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -13483,7 +13972,10 @@ func (x *FoldingRangeClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Decoder
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *FoldingRangeOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *FoldingRangeOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = FoldingRangeOptions{}
 		return n, nil
@@ -13519,7 +14011,7 @@ func (x *FoldingRangeOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -13537,7 +14029,7 @@ func (x *FoldingRangeOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *FoldingRangeOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -13553,7 +14045,10 @@ func (x *FoldingRangeOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *FoldingRangeParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *FoldingRangeParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = FoldingRangeParams{}
 		return n, nil
@@ -13574,7 +14069,7 @@ func (x *FoldingRangeParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -13583,7 +14078,7 @@ func (x *FoldingRangeParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -13592,13 +14087,13 @@ func (x *FoldingRangeParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -13616,7 +14111,7 @@ func (x *FoldingRangeParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *FoldingRangeParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -13632,7 +14127,10 @@ func (x *FoldingRangeParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *FoldingRangeRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *FoldingRangeRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = FoldingRangeRegistrationOptions{}
 		return n, nil
@@ -13653,7 +14151,7 @@ func (x *FoldingRangeRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, 
 		_ = key
 		switch {
 		case keyEquals(key, `documentSelector`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -13692,7 +14190,7 @@ func (x *FoldingRangeRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, 
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -13710,7 +14208,7 @@ func (x *FoldingRangeRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, 
 }
 
 func (x *FoldingRangeRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -13726,7 +14224,10 @@ func (x *FoldingRangeRegistrationOptions) UnmarshalJSONFrom(dec *jsontext.Decode
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *FoldingRangeWorkspaceClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *FoldingRangeWorkspaceClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = FoldingRangeWorkspaceClientCapabilities{}
 		return n, nil
@@ -13762,7 +14263,7 @@ func (x *FoldingRangeWorkspaceClientCapabilities) unmarshalLSP(raw []byte, i int
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -13780,7 +14281,7 @@ func (x *FoldingRangeWorkspaceClientCapabilities) unmarshalLSP(raw []byte, i int
 }
 
 func (x *FoldingRangeWorkspaceClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -13796,7 +14297,10 @@ func (x *FoldingRangeWorkspaceClientCapabilities) UnmarshalJSONFrom(dec *jsontex
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *FormattingOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *FormattingOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = FormattingOptions{}
 		return n, nil
@@ -13876,7 +14380,7 @@ func (x *FormattingOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -13894,7 +14398,7 @@ func (x *FormattingOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *FormattingOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -13910,7 +14414,10 @@ func (x *FormattingOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *FullDocumentDiagnosticReport) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *FullDocumentDiagnosticReport) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = FullDocumentDiagnosticReport{}
 		return n, nil
@@ -13953,14 +14460,14 @@ func (x *FullDocumentDiagnosticReport) unmarshalLSP(raw []byte, i int) (int, err
 				i = n
 			}
 		case keyEquals(key, `items`):
-			v, n, err := unmarshalSliceDiagnostic(raw, i, x.Items)
+			v, n, err := unmarshalSliceDiagnostic(raw, i, depth+1, x.Items)
 			if err != nil {
 				return n, err
 			}
 			x.Items = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -13978,7 +14485,7 @@ func (x *FullDocumentDiagnosticReport) unmarshalLSP(raw []byte, i int) (int, err
 }
 
 func (x *FullDocumentDiagnosticReport) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -13994,7 +14501,10 @@ func (x *FullDocumentDiagnosticReport) UnmarshalJSONFrom(dec *jsontext.Decoder) 
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *GeneralClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *GeneralClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = GeneralClientCapabilities{}
 		return n, nil
@@ -14015,19 +14525,19 @@ func (x *GeneralClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error)
 		_ = key
 		switch {
 		case keyEquals(key, `staleRequestSupport`):
-			n, err := x.StaleRequestSupport.unmarshalLSP(raw, i)
+			n, err := x.StaleRequestSupport.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `regularExpressions`):
-			n, err := x.RegularExpressions.unmarshalLSP(raw, i)
+			n, err := x.RegularExpressions.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `markdown`):
-			n, err := x.Markdown.unmarshalLSP(raw, i)
+			n, err := x.Markdown.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -14040,7 +14550,7 @@ func (x *GeneralClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error)
 			x.PositionEncodings = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -14058,7 +14568,7 @@ func (x *GeneralClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error)
 }
 
 func (x *GeneralClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -14074,7 +14584,10 @@ func (x *GeneralClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Decoder) err
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *Hover) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *Hover) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = Hover{}
 		return n, nil
@@ -14095,7 +14608,7 @@ func (x *Hover) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `contents`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -14111,14 +14624,14 @@ func (x *Hover) unmarshalLSP(raw []byte, i int) (int, error) {
 				if x.Range == nil {
 					x.Range = new(Range)
 				}
-				n, err := x.Range.unmarshalLSP(raw, i)
+				n, err := x.Range.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -14136,7 +14649,7 @@ func (x *Hover) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *Hover) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -14152,7 +14665,10 @@ func (x *Hover) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *HoverClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *HoverClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = HoverClientCapabilities{}
 		return n, nil
@@ -14195,7 +14711,7 @@ func (x *HoverClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.ContentFormat = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -14213,7 +14729,7 @@ func (x *HoverClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *HoverClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -14229,7 +14745,10 @@ func (x *HoverClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Decoder) error
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *HoverOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *HoverOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = HoverOptions{}
 		return n, nil
@@ -14265,7 +14784,7 @@ func (x *HoverOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -14283,7 +14802,7 @@ func (x *HoverOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *HoverOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -14299,7 +14818,10 @@ func (x *HoverOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *HoverParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *HoverParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = HoverParams{}
 		return n, nil
@@ -14320,19 +14842,19 @@ func (x *HoverParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `position`):
-			n, err := x.Position.unmarshalLSP(raw, i)
+			n, err := x.Position.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -14341,7 +14863,7 @@ func (x *HoverParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -14359,7 +14881,7 @@ func (x *HoverParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *HoverParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -14375,7 +14897,10 @@ func (x *HoverParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *HoverRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *HoverRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = HoverRegistrationOptions{}
 		return n, nil
@@ -14396,7 +14921,7 @@ func (x *HoverRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) 
 		_ = key
 		switch {
 		case keyEquals(key, `documentSelector`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -14420,7 +14945,7 @@ func (x *HoverRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) 
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -14438,7 +14963,7 @@ func (x *HoverRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) 
 }
 
 func (x *HoverRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -14454,7 +14979,10 @@ func (x *HoverRegistrationOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) erro
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ImplementationClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ImplementationClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ImplementationClientCapabilities{}
 		return n, nil
@@ -14505,7 +15033,7 @@ func (x *ImplementationClientCapabilities) unmarshalLSP(raw []byte, i int) (int,
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -14523,7 +15051,7 @@ func (x *ImplementationClientCapabilities) unmarshalLSP(raw []byte, i int) (int,
 }
 
 func (x *ImplementationClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -14539,7 +15067,10 @@ func (x *ImplementationClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Decod
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ImplementationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ImplementationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ImplementationOptions{}
 		return n, nil
@@ -14575,7 +15106,7 @@ func (x *ImplementationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -14593,7 +15124,7 @@ func (x *ImplementationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *ImplementationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -14609,7 +15140,10 @@ func (x *ImplementationOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ImplementationParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ImplementationParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ImplementationParams{}
 		return n, nil
@@ -14630,19 +15164,19 @@ func (x *ImplementationParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `position`):
-			n, err := x.Position.unmarshalLSP(raw, i)
+			n, err := x.Position.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -14651,7 +15185,7 @@ func (x *ImplementationParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -14660,7 +15194,7 @@ func (x *ImplementationParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -14678,7 +15212,7 @@ func (x *ImplementationParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *ImplementationParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -14694,7 +15228,10 @@ func (x *ImplementationParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ImplementationRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ImplementationRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ImplementationRegistrationOptions{}
 		return n, nil
@@ -14715,7 +15252,7 @@ func (x *ImplementationRegistrationOptions) unmarshalLSP(raw []byte, i int) (int
 		_ = key
 		switch {
 		case keyEquals(key, `documentSelector`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -14754,7 +15291,7 @@ func (x *ImplementationRegistrationOptions) unmarshalLSP(raw []byte, i int) (int
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -14772,7 +15309,7 @@ func (x *ImplementationRegistrationOptions) unmarshalLSP(raw []byte, i int) (int
 }
 
 func (x *ImplementationRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -14788,7 +15325,10 @@ func (x *ImplementationRegistrationOptions) UnmarshalJSONFrom(dec *jsontext.Deco
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *InitializeError) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *InitializeError) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = InitializeError{}
 		return n, nil
@@ -14816,7 +15356,7 @@ func (x *InitializeError) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Retry = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -14834,7 +15374,7 @@ func (x *InitializeError) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *InitializeError) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -14850,7 +15390,10 @@ func (x *InitializeError) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *InitializeParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *InitializeParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = InitializeParams{}
 		return n, nil
@@ -14871,7 +15414,7 @@ func (x *InitializeParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -14884,7 +15427,7 @@ func (x *InitializeParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				x.WorkspaceFolders = Nullable[[]WorkspaceFolder]{set: true, null: true}
 				i = n
 			} else {
-				val, n, err := dvValue(raw, i)
+				val, n, err := dvValueDepth(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -14911,7 +15454,7 @@ func (x *InitializeParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		case keyEquals(key, `clientInfo`):
-			n, err := x.ClientInfo.unmarshalLSP(raw, i)
+			n, err := x.ClientInfo.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -14959,13 +15502,13 @@ func (x *InitializeParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		case keyEquals(key, `capabilities`):
-			n, err := x.Capabilities.unmarshalLSP(raw, i)
+			n, err := x.Capabilities.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `initializationOptions`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -14979,7 +15522,7 @@ func (x *InitializeParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Trace = TraceValue(v)
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -14997,7 +15540,7 @@ func (x *InitializeParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *InitializeParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -15013,7 +15556,10 @@ func (x *InitializeParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *InitializeResult) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *InitializeResult) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = InitializeResult{}
 		return n, nil
@@ -15034,19 +15580,19 @@ func (x *InitializeResult) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `capabilities`):
-			n, err := x.Capabilities.unmarshalLSP(raw, i)
+			n, err := x.Capabilities.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `serverInfo`):
-			n, err := x.ServerInfo.unmarshalLSP(raw, i)
+			n, err := x.ServerInfo.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -15064,7 +15610,7 @@ func (x *InitializeResult) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *InitializeResult) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -15080,7 +15626,10 @@ func (x *InitializeResult) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *InitializedParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *InitializedParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = InitializedParams{}
 		return n, nil
@@ -15101,7 +15650,7 @@ func (x *InitializedParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -15119,7 +15668,7 @@ func (x *InitializedParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *InitializedParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -15135,7 +15684,10 @@ func (x *InitializedParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *InlayHint) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *InlayHint) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = InlayHint{}
 		return n, nil
@@ -15156,13 +15708,13 @@ func (x *InlayHint) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `position`):
-			n, err := x.Position.unmarshalLSP(raw, i)
+			n, err := x.Position.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `label`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -15178,14 +15730,14 @@ func (x *InlayHint) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Kind = InlayHintKind(v)
 			i = n
 		case keyEquals(key, `textEdits`):
-			v, n, err := unmarshalSliceTextEdit(raw, i, x.TextEdits)
+			v, n, err := unmarshalSliceTextEdit(raw, i, depth+1, x.TextEdits)
 			if err != nil {
 				return n, err
 			}
 			x.TextEdits = v
 			i = n
 		case keyEquals(key, `tooltip`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -15224,14 +15776,14 @@ func (x *InlayHint) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		case keyEquals(key, `data`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			x.Data = jsontext.Value(val)
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -15249,7 +15801,7 @@ func (x *InlayHint) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *InlayHint) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -15265,7 +15817,10 @@ func (x *InlayHint) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *InlayHintClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *InlayHintClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = InlayHintClientCapabilities{}
 		return n, nil
@@ -15301,13 +15856,13 @@ func (x *InlayHintClientCapabilities) unmarshalLSP(raw []byte, i int) (int, erro
 				i = n
 			}
 		case keyEquals(key, `resolveSupport`):
-			n, err := x.ResolveSupport.unmarshalLSP(raw, i)
+			n, err := x.ResolveSupport.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -15325,7 +15880,7 @@ func (x *InlayHintClientCapabilities) unmarshalLSP(raw []byte, i int) (int, erro
 }
 
 func (x *InlayHintClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -15341,7 +15896,10 @@ func (x *InlayHintClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Decoder) e
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *InlayHintLabelPart) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *InlayHintLabelPart) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = InlayHintLabelPart{}
 		return n, nil
@@ -15369,7 +15927,7 @@ func (x *InlayHintLabelPart) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Value = v
 			i = n
 		case keyEquals(key, `tooltip`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -15378,19 +15936,19 @@ func (x *InlayHintLabelPart) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `location`):
-			n, err := x.Location.unmarshalLSP(raw, i)
+			n, err := x.Location.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `command`):
-			n, err := x.Command.unmarshalLSP(raw, i)
+			n, err := x.Command.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -15408,7 +15966,7 @@ func (x *InlayHintLabelPart) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *InlayHintLabelPart) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -15424,7 +15982,10 @@ func (x *InlayHintLabelPart) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *InlayHintOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *InlayHintOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = InlayHintOptions{}
 		return n, nil
@@ -15475,7 +16036,7 @@ func (x *InlayHintOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -15493,7 +16054,7 @@ func (x *InlayHintOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *InlayHintOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -15509,7 +16070,10 @@ func (x *InlayHintOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *InlayHintParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *InlayHintParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = InlayHintParams{}
 		return n, nil
@@ -15530,7 +16094,7 @@ func (x *InlayHintParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -15539,19 +16103,19 @@ func (x *InlayHintParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `range`):
-			n, err := x.Range.unmarshalLSP(raw, i)
+			n, err := x.Range.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -15569,7 +16133,7 @@ func (x *InlayHintParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *InlayHintParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -15585,7 +16149,10 @@ func (x *InlayHintParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *InlayHintRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *InlayHintRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = InlayHintRegistrationOptions{}
 		return n, nil
@@ -15636,7 +16203,7 @@ func (x *InlayHintRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, err
 				i = n
 			}
 		case keyEquals(key, `documentSelector`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -15660,7 +16227,7 @@ func (x *InlayHintRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, err
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -15678,7 +16245,7 @@ func (x *InlayHintRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, err
 }
 
 func (x *InlayHintRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -15694,7 +16261,10 @@ func (x *InlayHintRegistrationOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) 
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *InlayHintWorkspaceClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *InlayHintWorkspaceClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = InlayHintWorkspaceClientCapabilities{}
 		return n, nil
@@ -15730,7 +16300,7 @@ func (x *InlayHintWorkspaceClientCapabilities) unmarshalLSP(raw []byte, i int) (
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -15748,7 +16318,7 @@ func (x *InlayHintWorkspaceClientCapabilities) unmarshalLSP(raw []byte, i int) (
 }
 
 func (x *InlayHintWorkspaceClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -15764,7 +16334,10 @@ func (x *InlayHintWorkspaceClientCapabilities) UnmarshalJSONFrom(dec *jsontext.D
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *InlineCompletionClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *InlineCompletionClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = InlineCompletionClientCapabilities{}
 		return n, nil
@@ -15800,7 +16373,7 @@ func (x *InlineCompletionClientCapabilities) unmarshalLSP(raw []byte, i int) (in
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -15818,7 +16391,7 @@ func (x *InlineCompletionClientCapabilities) unmarshalLSP(raw []byte, i int) (in
 }
 
 func (x *InlineCompletionClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -15834,7 +16407,10 @@ func (x *InlineCompletionClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Dec
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *InlineCompletionContext) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *InlineCompletionContext) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = InlineCompletionContext{}
 		return n, nil
@@ -15862,13 +16438,13 @@ func (x *InlineCompletionContext) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.TriggerKind = InlineCompletionTriggerKind(v)
 			i = n
 		case keyEquals(key, `selectedCompletionInfo`):
-			n, err := x.SelectedCompletionInfo.unmarshalLSP(raw, i)
+			n, err := x.SelectedCompletionInfo.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -15886,7 +16462,7 @@ func (x *InlineCompletionContext) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *InlineCompletionContext) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -15902,7 +16478,10 @@ func (x *InlineCompletionContext) UnmarshalJSONFrom(dec *jsontext.Decoder) error
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *InlineCompletionItem) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *InlineCompletionItem) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = InlineCompletionItem{}
 		return n, nil
@@ -15923,7 +16502,7 @@ func (x *InlineCompletionItem) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `insertText`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -15954,20 +16533,20 @@ func (x *InlineCompletionItem) unmarshalLSP(raw []byte, i int) (int, error) {
 				if x.Range == nil {
 					x.Range = new(Range)
 				}
-				n, err := x.Range.unmarshalLSP(raw, i)
+				n, err := x.Range.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
 				i = n
 			}
 		case keyEquals(key, `command`):
-			n, err := x.Command.unmarshalLSP(raw, i)
+			n, err := x.Command.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -15985,7 +16564,7 @@ func (x *InlineCompletionItem) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *InlineCompletionItem) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -16001,7 +16580,10 @@ func (x *InlineCompletionItem) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *InlineCompletionList) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *InlineCompletionList) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = InlineCompletionList{}
 		return n, nil
@@ -16022,14 +16604,14 @@ func (x *InlineCompletionList) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `items`):
-			v, n, err := unmarshalSliceInlineCompletionItem(raw, i, x.Items)
+			v, n, err := unmarshalSliceInlineCompletionItem(raw, i, depth+1, x.Items)
 			if err != nil {
 				return n, err
 			}
 			x.Items = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -16047,7 +16629,7 @@ func (x *InlineCompletionList) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *InlineCompletionList) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -16063,7 +16645,10 @@ func (x *InlineCompletionList) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *InlineCompletionOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *InlineCompletionOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = InlineCompletionOptions{}
 		return n, nil
@@ -16099,7 +16684,7 @@ func (x *InlineCompletionOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -16117,7 +16702,7 @@ func (x *InlineCompletionOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *InlineCompletionOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -16133,7 +16718,10 @@ func (x *InlineCompletionOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *InlineCompletionParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *InlineCompletionParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = InlineCompletionParams{}
 		return n, nil
@@ -16154,19 +16742,19 @@ func (x *InlineCompletionParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `position`):
-			n, err := x.Position.unmarshalLSP(raw, i)
+			n, err := x.Position.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -16175,13 +16763,13 @@ func (x *InlineCompletionParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `context`):
-			n, err := x.Context.unmarshalLSP(raw, i)
+			n, err := x.Context.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -16199,7 +16787,7 @@ func (x *InlineCompletionParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *InlineCompletionParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -16215,7 +16803,10 @@ func (x *InlineCompletionParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error 
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *InlineCompletionRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *InlineCompletionRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = InlineCompletionRegistrationOptions{}
 		return n, nil
@@ -16251,7 +16842,7 @@ func (x *InlineCompletionRegistrationOptions) unmarshalLSP(raw []byte, i int) (i
 				i = n
 			}
 		case keyEquals(key, `documentSelector`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -16275,7 +16866,7 @@ func (x *InlineCompletionRegistrationOptions) unmarshalLSP(raw []byte, i int) (i
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -16293,7 +16884,7 @@ func (x *InlineCompletionRegistrationOptions) unmarshalLSP(raw []byte, i int) (i
 }
 
 func (x *InlineCompletionRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -16309,7 +16900,10 @@ func (x *InlineCompletionRegistrationOptions) UnmarshalJSONFrom(dec *jsontext.De
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *InlineValueClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *InlineValueClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = InlineValueClientCapabilities{}
 		return n, nil
@@ -16345,7 +16939,7 @@ func (x *InlineValueClientCapabilities) unmarshalLSP(raw []byte, i int) (int, er
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -16363,7 +16957,7 @@ func (x *InlineValueClientCapabilities) unmarshalLSP(raw []byte, i int) (int, er
 }
 
 func (x *InlineValueClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -16379,7 +16973,10 @@ func (x *InlineValueClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Decoder)
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *InlineValueContext) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *InlineValueContext) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = InlineValueContext{}
 		return n, nil
@@ -16407,13 +17004,13 @@ func (x *InlineValueContext) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.FrameID = v
 			i = n
 		case keyEquals(key, `stoppedLocation`):
-			n, err := x.StoppedLocation.unmarshalLSP(raw, i)
+			n, err := x.StoppedLocation.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -16431,7 +17028,7 @@ func (x *InlineValueContext) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *InlineValueContext) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -16447,7 +17044,10 @@ func (x *InlineValueContext) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *InlineValueEvaluatableExpression) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *InlineValueEvaluatableExpression) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = InlineValueEvaluatableExpression{}
 		return n, nil
@@ -16468,7 +17068,7 @@ func (x *InlineValueEvaluatableExpression) unmarshalLSP(raw []byte, i int) (int,
 		_ = key
 		switch {
 		case keyEquals(key, `range`):
-			n, err := x.Range.unmarshalLSP(raw, i)
+			n, err := x.Range.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -16489,7 +17089,7 @@ func (x *InlineValueEvaluatableExpression) unmarshalLSP(raw []byte, i int) (int,
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -16507,7 +17107,7 @@ func (x *InlineValueEvaluatableExpression) unmarshalLSP(raw []byte, i int) (int,
 }
 
 func (x *InlineValueEvaluatableExpression) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -16523,7 +17123,10 @@ func (x *InlineValueEvaluatableExpression) UnmarshalJSONFrom(dec *jsontext.Decod
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *InlineValueOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *InlineValueOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = InlineValueOptions{}
 		return n, nil
@@ -16559,7 +17162,7 @@ func (x *InlineValueOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -16577,7 +17180,7 @@ func (x *InlineValueOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *InlineValueOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -16593,7 +17196,10 @@ func (x *InlineValueOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *InlineValueParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *InlineValueParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = InlineValueParams{}
 		return n, nil
@@ -16614,7 +17220,7 @@ func (x *InlineValueParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -16623,25 +17229,25 @@ func (x *InlineValueParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `range`):
-			n, err := x.Range.unmarshalLSP(raw, i)
+			n, err := x.Range.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `context`):
-			n, err := x.Context.unmarshalLSP(raw, i)
+			n, err := x.Context.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -16659,7 +17265,7 @@ func (x *InlineValueParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *InlineValueParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -16675,7 +17281,10 @@ func (x *InlineValueParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *InlineValueRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *InlineValueRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = InlineValueRegistrationOptions{}
 		return n, nil
@@ -16711,7 +17320,7 @@ func (x *InlineValueRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, e
 				i = n
 			}
 		case keyEquals(key, `documentSelector`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -16735,7 +17344,7 @@ func (x *InlineValueRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, e
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -16753,7 +17362,7 @@ func (x *InlineValueRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, e
 }
 
 func (x *InlineValueRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -16769,7 +17378,10 @@ func (x *InlineValueRegistrationOptions) UnmarshalJSONFrom(dec *jsontext.Decoder
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *InlineValueText) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *InlineValueText) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = InlineValueText{}
 		return n, nil
@@ -16790,7 +17402,7 @@ func (x *InlineValueText) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `range`):
-			n, err := x.Range.unmarshalLSP(raw, i)
+			n, err := x.Range.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -16803,7 +17415,7 @@ func (x *InlineValueText) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Text = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -16821,7 +17433,7 @@ func (x *InlineValueText) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *InlineValueText) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -16837,7 +17449,10 @@ func (x *InlineValueText) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *InlineValueVariableLookup) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *InlineValueVariableLookup) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = InlineValueVariableLookup{}
 		return n, nil
@@ -16858,7 +17473,7 @@ func (x *InlineValueVariableLookup) unmarshalLSP(raw []byte, i int) (int, error)
 		_ = key
 		switch {
 		case keyEquals(key, `range`):
-			n, err := x.Range.unmarshalLSP(raw, i)
+			n, err := x.Range.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -16886,7 +17501,7 @@ func (x *InlineValueVariableLookup) unmarshalLSP(raw []byte, i int) (int, error)
 			x.CaseSensitiveLookup = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -16904,7 +17519,7 @@ func (x *InlineValueVariableLookup) unmarshalLSP(raw []byte, i int) (int, error)
 }
 
 func (x *InlineValueVariableLookup) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -16920,7 +17535,10 @@ func (x *InlineValueVariableLookup) UnmarshalJSONFrom(dec *jsontext.Decoder) err
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *InlineValueWorkspaceClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *InlineValueWorkspaceClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = InlineValueWorkspaceClientCapabilities{}
 		return n, nil
@@ -16956,7 +17574,7 @@ func (x *InlineValueWorkspaceClientCapabilities) unmarshalLSP(raw []byte, i int)
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -16974,7 +17592,7 @@ func (x *InlineValueWorkspaceClientCapabilities) unmarshalLSP(raw []byte, i int)
 }
 
 func (x *InlineValueWorkspaceClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -16990,7 +17608,10 @@ func (x *InlineValueWorkspaceClientCapabilities) UnmarshalJSONFrom(dec *jsontext
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *InsertReplaceEdit) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *InsertReplaceEdit) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = InsertReplaceEdit{}
 		return n, nil
@@ -17018,19 +17639,19 @@ func (x *InsertReplaceEdit) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.NewText = v
 			i = n
 		case keyEquals(key, `insert`):
-			n, err := x.Insert.unmarshalLSP(raw, i)
+			n, err := x.Insert.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `replace`):
-			n, err := x.Replace.unmarshalLSP(raw, i)
+			n, err := x.Replace.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -17048,7 +17669,7 @@ func (x *InsertReplaceEdit) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *InsertReplaceEdit) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -17064,7 +17685,10 @@ func (x *InsertReplaceEdit) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *LinkedEditingRangeClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *LinkedEditingRangeClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = LinkedEditingRangeClientCapabilities{}
 		return n, nil
@@ -17100,7 +17724,7 @@ func (x *LinkedEditingRangeClientCapabilities) unmarshalLSP(raw []byte, i int) (
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -17118,7 +17742,7 @@ func (x *LinkedEditingRangeClientCapabilities) unmarshalLSP(raw []byte, i int) (
 }
 
 func (x *LinkedEditingRangeClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -17134,7 +17758,10 @@ func (x *LinkedEditingRangeClientCapabilities) UnmarshalJSONFrom(dec *jsontext.D
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *LinkedEditingRangeOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *LinkedEditingRangeOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = LinkedEditingRangeOptions{}
 		return n, nil
@@ -17170,7 +17797,7 @@ func (x *LinkedEditingRangeOptions) unmarshalLSP(raw []byte, i int) (int, error)
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -17188,7 +17815,7 @@ func (x *LinkedEditingRangeOptions) unmarshalLSP(raw []byte, i int) (int, error)
 }
 
 func (x *LinkedEditingRangeOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -17204,7 +17831,10 @@ func (x *LinkedEditingRangeOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) err
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *LinkedEditingRangeParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *LinkedEditingRangeParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = LinkedEditingRangeParams{}
 		return n, nil
@@ -17225,19 +17855,19 @@ func (x *LinkedEditingRangeParams) unmarshalLSP(raw []byte, i int) (int, error) 
 		_ = key
 		switch {
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `position`):
-			n, err := x.Position.unmarshalLSP(raw, i)
+			n, err := x.Position.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -17246,7 +17876,7 @@ func (x *LinkedEditingRangeParams) unmarshalLSP(raw []byte, i int) (int, error) 
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -17264,7 +17894,7 @@ func (x *LinkedEditingRangeParams) unmarshalLSP(raw []byte, i int) (int, error) 
 }
 
 func (x *LinkedEditingRangeParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -17280,7 +17910,10 @@ func (x *LinkedEditingRangeParams) UnmarshalJSONFrom(dec *jsontext.Decoder) erro
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *LinkedEditingRangeRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *LinkedEditingRangeRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = LinkedEditingRangeRegistrationOptions{}
 		return n, nil
@@ -17301,7 +17934,7 @@ func (x *LinkedEditingRangeRegistrationOptions) unmarshalLSP(raw []byte, i int) 
 		_ = key
 		switch {
 		case keyEquals(key, `documentSelector`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -17340,7 +17973,7 @@ func (x *LinkedEditingRangeRegistrationOptions) unmarshalLSP(raw []byte, i int) 
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -17358,7 +17991,7 @@ func (x *LinkedEditingRangeRegistrationOptions) unmarshalLSP(raw []byte, i int) 
 }
 
 func (x *LinkedEditingRangeRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -17374,7 +18007,10 @@ func (x *LinkedEditingRangeRegistrationOptions) UnmarshalJSONFrom(dec *jsontext.
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *LinkedEditingRanges) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *LinkedEditingRanges) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = LinkedEditingRanges{}
 		return n, nil
@@ -17395,7 +18031,7 @@ func (x *LinkedEditingRanges) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `ranges`):
-			v, n, err := unmarshalSliceRange(raw, i, x.Ranges)
+			v, n, err := unmarshalSliceRange(raw, i, depth+1, x.Ranges)
 			if err != nil {
 				return n, err
 			}
@@ -17417,7 +18053,7 @@ func (x *LinkedEditingRanges) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -17435,7 +18071,7 @@ func (x *LinkedEditingRanges) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *LinkedEditingRanges) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -17451,7 +18087,10 @@ func (x *LinkedEditingRanges) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *Location) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *Location) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = Location{}
 		return n, nil
@@ -17479,13 +18118,13 @@ func (x *Location) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.URI = v
 			i = n
 		case keyEquals(key, `range`):
-			n, err := x.Range.unmarshalLSP(raw, i)
+			n, err := x.Range.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -17503,7 +18142,7 @@ func (x *Location) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *Location) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -17519,7 +18158,10 @@ func (x *Location) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *LocationLink) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *LocationLink) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = LocationLink{}
 		return n, nil
@@ -17547,7 +18189,7 @@ func (x *LocationLink) unmarshalLSP(raw []byte, i int) (int, error) {
 				if x.OriginSelectionRange == nil {
 					x.OriginSelectionRange = new(Range)
 				}
-				n, err := x.OriginSelectionRange.unmarshalLSP(raw, i)
+				n, err := x.OriginSelectionRange.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -17561,19 +18203,19 @@ func (x *LocationLink) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.TargetURI = v
 			i = n
 		case keyEquals(key, `targetRange`):
-			n, err := x.TargetRange.unmarshalLSP(raw, i)
+			n, err := x.TargetRange.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `targetSelectionRange`):
-			n, err := x.TargetSelectionRange.unmarshalLSP(raw, i)
+			n, err := x.TargetSelectionRange.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -17591,7 +18233,7 @@ func (x *LocationLink) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *LocationLink) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -17607,7 +18249,10 @@ func (x *LocationLink) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *LocationUriOnly) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *LocationUriOnly) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = LocationUriOnly{}
 		return n, nil
@@ -17635,7 +18280,7 @@ func (x *LocationUriOnly) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.URI = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -17653,7 +18298,7 @@ func (x *LocationUriOnly) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *LocationUriOnly) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -17669,7 +18314,10 @@ func (x *LocationUriOnly) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *LogMessageParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *LogMessageParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = LogMessageParams{}
 		return n, nil
@@ -17704,7 +18352,7 @@ func (x *LogMessageParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Message = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -17722,7 +18370,7 @@ func (x *LogMessageParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *LogMessageParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -17738,7 +18386,10 @@ func (x *LogMessageParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *LogTraceParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *LogTraceParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = LogTraceParams{}
 		return n, nil
@@ -17781,7 +18432,7 @@ func (x *LogTraceParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -17799,7 +18450,7 @@ func (x *LogTraceParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *LogTraceParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -17815,7 +18466,10 @@ func (x *LogTraceParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *MarkdownClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *MarkdownClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = MarkdownClientCapabilities{}
 		return n, nil
@@ -17865,7 +18519,7 @@ func (x *MarkdownClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error
 			x.AllowedTags = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -17883,7 +18537,7 @@ func (x *MarkdownClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error
 }
 
 func (x *MarkdownClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -17899,7 +18553,10 @@ func (x *MarkdownClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Decoder) er
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *MarkedStringWithLanguage) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *MarkedStringWithLanguage) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = MarkedStringWithLanguage{}
 		return n, nil
@@ -17934,7 +18591,7 @@ func (x *MarkedStringWithLanguage) unmarshalLSP(raw []byte, i int) (int, error) 
 			x.Value = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -17952,7 +18609,7 @@ func (x *MarkedStringWithLanguage) unmarshalLSP(raw []byte, i int) (int, error) 
 }
 
 func (x *MarkedStringWithLanguage) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -17968,7 +18625,10 @@ func (x *MarkedStringWithLanguage) UnmarshalJSONFrom(dec *jsontext.Decoder) erro
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *MarkupContent) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *MarkupContent) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = MarkupContent{}
 		return n, nil
@@ -18003,7 +18663,7 @@ func (x *MarkupContent) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Value = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -18021,7 +18681,7 @@ func (x *MarkupContent) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *MarkupContent) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -18037,7 +18697,10 @@ func (x *MarkupContent) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *MessageActionItem) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *MessageActionItem) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = MessageActionItem{}
 		return n, nil
@@ -18065,7 +18728,7 @@ func (x *MessageActionItem) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Title = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -18083,7 +18746,7 @@ func (x *MessageActionItem) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *MessageActionItem) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -18099,7 +18762,10 @@ func (x *MessageActionItem) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *Moniker) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *Moniker) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = Moniker{}
 		return n, nil
@@ -18148,7 +18814,7 @@ func (x *Moniker) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Kind = MonikerKind(v)
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -18166,7 +18832,7 @@ func (x *Moniker) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *Moniker) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -18182,7 +18848,10 @@ func (x *Moniker) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *MonikerClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *MonikerClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = MonikerClientCapabilities{}
 		return n, nil
@@ -18218,7 +18887,7 @@ func (x *MonikerClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error)
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -18236,7 +18905,7 @@ func (x *MonikerClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error)
 }
 
 func (x *MonikerClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -18252,7 +18921,10 @@ func (x *MonikerClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Decoder) err
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *MonikerOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *MonikerOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = MonikerOptions{}
 		return n, nil
@@ -18288,7 +18960,7 @@ func (x *MonikerOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -18306,7 +18978,7 @@ func (x *MonikerOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *MonikerOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -18322,7 +18994,10 @@ func (x *MonikerOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *MonikerParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *MonikerParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = MonikerParams{}
 		return n, nil
@@ -18343,19 +19018,19 @@ func (x *MonikerParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `position`):
-			n, err := x.Position.unmarshalLSP(raw, i)
+			n, err := x.Position.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -18364,7 +19039,7 @@ func (x *MonikerParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -18373,7 +19048,7 @@ func (x *MonikerParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -18391,7 +19066,7 @@ func (x *MonikerParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *MonikerParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -18407,7 +19082,10 @@ func (x *MonikerParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *MonikerRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *MonikerRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = MonikerRegistrationOptions{}
 		return n, nil
@@ -18428,7 +19106,7 @@ func (x *MonikerRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error
 		_ = key
 		switch {
 		case keyEquals(key, `documentSelector`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -18452,7 +19130,7 @@ func (x *MonikerRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -18470,7 +19148,7 @@ func (x *MonikerRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error
 }
 
 func (x *MonikerRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -18486,7 +19164,10 @@ func (x *MonikerRegistrationOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) er
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *NotebookCell) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *NotebookCell) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = NotebookCell{}
 		return n, nil
@@ -18521,7 +19202,7 @@ func (x *NotebookCell) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Document = v
 			i = n
 		case keyEquals(key, `metadata`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -18537,14 +19218,14 @@ func (x *NotebookCell) unmarshalLSP(raw []byte, i int) (int, error) {
 				if x.ExecutionSummary == nil {
 					x.ExecutionSummary = new(ExecutionSummary)
 				}
-				n, err := x.ExecutionSummary.unmarshalLSP(raw, i)
+				n, err := x.ExecutionSummary.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -18562,7 +19243,7 @@ func (x *NotebookCell) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *NotebookCell) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -18578,7 +19259,10 @@ func (x *NotebookCell) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *NotebookCellArrayChange) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *NotebookCellArrayChange) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = NotebookCellArrayChange{}
 		return n, nil
@@ -18613,14 +19297,14 @@ func (x *NotebookCellArrayChange) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.DeleteCount = v
 			i = n
 		case keyEquals(key, `cells`):
-			v, n, err := unmarshalSliceNotebookCell(raw, i, x.Cells)
+			v, n, err := unmarshalSliceNotebookCell(raw, i, depth+1, x.Cells)
 			if err != nil {
 				return n, err
 			}
 			x.Cells = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -18638,7 +19322,7 @@ func (x *NotebookCellArrayChange) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *NotebookCellArrayChange) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -18654,7 +19338,10 @@ func (x *NotebookCellArrayChange) UnmarshalJSONFrom(dec *jsontext.Decoder) error
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *NotebookCellLanguage) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *NotebookCellLanguage) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = NotebookCellLanguage{}
 		return n, nil
@@ -18682,7 +19369,7 @@ func (x *NotebookCellLanguage) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Language = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -18700,7 +19387,7 @@ func (x *NotebookCellLanguage) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *NotebookCellLanguage) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -18716,7 +19403,10 @@ func (x *NotebookCellLanguage) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *NotebookCellTextDocumentFilter) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *NotebookCellTextDocumentFilter) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = NotebookCellTextDocumentFilter{}
 		return n, nil
@@ -18737,7 +19427,7 @@ func (x *NotebookCellTextDocumentFilter) unmarshalLSP(raw []byte, i int) (int, e
 		_ = key
 		switch {
 		case keyEquals(key, `notebook`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -18761,7 +19451,7 @@ func (x *NotebookCellTextDocumentFilter) unmarshalLSP(raw []byte, i int) (int, e
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -18779,7 +19469,7 @@ func (x *NotebookCellTextDocumentFilter) unmarshalLSP(raw []byte, i int) (int, e
 }
 
 func (x *NotebookCellTextDocumentFilter) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -18795,7 +19485,10 @@ func (x *NotebookCellTextDocumentFilter) UnmarshalJSONFrom(dec *jsontext.Decoder
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *NotebookDocument) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *NotebookDocument) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = NotebookDocument{}
 		return n, nil
@@ -18837,7 +19530,7 @@ func (x *NotebookDocument) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Version = v
 			i = n
 		case keyEquals(key, `metadata`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -18846,14 +19539,14 @@ func (x *NotebookDocument) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `cells`):
-			v, n, err := unmarshalSliceNotebookCell(raw, i, x.Cells)
+			v, n, err := unmarshalSliceNotebookCell(raw, i, depth+1, x.Cells)
 			if err != nil {
 				return n, err
 			}
 			x.Cells = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -18871,7 +19564,7 @@ func (x *NotebookDocument) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *NotebookDocument) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -18887,7 +19580,10 @@ func (x *NotebookDocument) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *NotebookDocumentCellChangeStructure) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *NotebookDocumentCellChangeStructure) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = NotebookDocumentCellChangeStructure{}
 		return n, nil
@@ -18908,27 +19604,27 @@ func (x *NotebookDocumentCellChangeStructure) unmarshalLSP(raw []byte, i int) (i
 		_ = key
 		switch {
 		case keyEquals(key, `array`):
-			n, err := x.Array.unmarshalLSP(raw, i)
+			n, err := x.Array.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `didOpen`):
-			v, n, err := unmarshalSliceTextDocumentItem(raw, i, x.DidOpen)
+			v, n, err := unmarshalSliceTextDocumentItem(raw, i, depth+1, x.DidOpen)
 			if err != nil {
 				return n, err
 			}
 			x.DidOpen = v
 			i = n
 		case keyEquals(key, `didClose`):
-			v, n, err := unmarshalSliceTextDocumentIdentifier(raw, i, x.DidClose)
+			v, n, err := unmarshalSliceTextDocumentIdentifier(raw, i, depth+1, x.DidClose)
 			if err != nil {
 				return n, err
 			}
 			x.DidClose = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -18946,7 +19642,7 @@ func (x *NotebookDocumentCellChangeStructure) unmarshalLSP(raw []byte, i int) (i
 }
 
 func (x *NotebookDocumentCellChangeStructure) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -18962,7 +19658,10 @@ func (x *NotebookDocumentCellChangeStructure) UnmarshalJSONFrom(dec *jsontext.De
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *NotebookDocumentCellChanges) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *NotebookDocumentCellChanges) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = NotebookDocumentCellChanges{}
 		return n, nil
@@ -18990,28 +19689,28 @@ func (x *NotebookDocumentCellChanges) unmarshalLSP(raw []byte, i int) (int, erro
 				if x.Structure == nil {
 					x.Structure = new(NotebookDocumentCellChangeStructure)
 				}
-				n, err := x.Structure.unmarshalLSP(raw, i)
+				n, err := x.Structure.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
 				i = n
 			}
 		case keyEquals(key, `data`):
-			v, n, err := unmarshalSliceNotebookCell(raw, i, x.Data)
+			v, n, err := unmarshalSliceNotebookCell(raw, i, depth+1, x.Data)
 			if err != nil {
 				return n, err
 			}
 			x.Data = v
 			i = n
 		case keyEquals(key, `textContent`):
-			v, n, err := unmarshalSliceNotebookDocumentCellContentChanges(raw, i, x.TextContent)
+			v, n, err := unmarshalSliceNotebookDocumentCellContentChanges(raw, i, depth+1, x.TextContent)
 			if err != nil {
 				return n, err
 			}
 			x.TextContent = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -19029,7 +19728,7 @@ func (x *NotebookDocumentCellChanges) unmarshalLSP(raw []byte, i int) (int, erro
 }
 
 func (x *NotebookDocumentCellChanges) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -19045,7 +19744,10 @@ func (x *NotebookDocumentCellChanges) UnmarshalJSONFrom(dec *jsontext.Decoder) e
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *NotebookDocumentCellContentChanges) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *NotebookDocumentCellContentChanges) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = NotebookDocumentCellContentChanges{}
 		return n, nil
@@ -19066,20 +19768,20 @@ func (x *NotebookDocumentCellContentChanges) unmarshalLSP(raw []byte, i int) (in
 		_ = key
 		switch {
 		case keyEquals(key, `document`):
-			n, err := x.Document.unmarshalLSP(raw, i)
+			n, err := x.Document.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `changes`):
-			v, n, err := unmarshalSliceTextDocumentContentChangeEvent(raw, i, x.Changes)
+			v, n, err := unmarshalSliceTextDocumentContentChangeEvent(raw, i, depth+1, x.Changes)
 			if err != nil {
 				return n, err
 			}
 			x.Changes = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -19097,7 +19799,7 @@ func (x *NotebookDocumentCellContentChanges) unmarshalLSP(raw []byte, i int) (in
 }
 
 func (x *NotebookDocumentCellContentChanges) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -19113,7 +19815,10 @@ func (x *NotebookDocumentCellContentChanges) UnmarshalJSONFrom(dec *jsontext.Dec
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *NotebookDocumentChangeEvent) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *NotebookDocumentChangeEvent) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = NotebookDocumentChangeEvent{}
 		return n, nil
@@ -19134,7 +19839,7 @@ func (x *NotebookDocumentChangeEvent) unmarshalLSP(raw []byte, i int) (int, erro
 		_ = key
 		switch {
 		case keyEquals(key, `metadata`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -19150,14 +19855,14 @@ func (x *NotebookDocumentChangeEvent) unmarshalLSP(raw []byte, i int) (int, erro
 				if x.Cells == nil {
 					x.Cells = new(NotebookDocumentCellChanges)
 				}
-				n, err := x.Cells.unmarshalLSP(raw, i)
+				n, err := x.Cells.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -19175,7 +19880,7 @@ func (x *NotebookDocumentChangeEvent) unmarshalLSP(raw []byte, i int) (int, erro
 }
 
 func (x *NotebookDocumentChangeEvent) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -19191,7 +19896,10 @@ func (x *NotebookDocumentChangeEvent) UnmarshalJSONFrom(dec *jsontext.Decoder) e
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *NotebookDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *NotebookDocumentClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = NotebookDocumentClientCapabilities{}
 		return n, nil
@@ -19212,13 +19920,13 @@ func (x *NotebookDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (in
 		_ = key
 		switch {
 		case keyEquals(key, `synchronization`):
-			n, err := x.Synchronization.unmarshalLSP(raw, i)
+			n, err := x.Synchronization.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -19236,7 +19944,7 @@ func (x *NotebookDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (in
 }
 
 func (x *NotebookDocumentClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -19252,7 +19960,10 @@ func (x *NotebookDocumentClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Dec
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *NotebookDocumentFilterNotebookType) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *NotebookDocumentFilterNotebookType) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = NotebookDocumentFilterNotebookType{}
 		return n, nil
@@ -19295,7 +20006,7 @@ func (x *NotebookDocumentFilterNotebookType) unmarshalLSP(raw []byte, i int) (in
 				i = n
 			}
 		case keyEquals(key, `pattern`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -19304,7 +20015,7 @@ func (x *NotebookDocumentFilterNotebookType) unmarshalLSP(raw []byte, i int) (in
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -19322,7 +20033,7 @@ func (x *NotebookDocumentFilterNotebookType) unmarshalLSP(raw []byte, i int) (in
 }
 
 func (x *NotebookDocumentFilterNotebookType) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -19338,7 +20049,10 @@ func (x *NotebookDocumentFilterNotebookType) UnmarshalJSONFrom(dec *jsontext.Dec
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *NotebookDocumentFilterPattern) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *NotebookDocumentFilterPattern) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = NotebookDocumentFilterPattern{}
 		return n, nil
@@ -19389,7 +20103,7 @@ func (x *NotebookDocumentFilterPattern) unmarshalLSP(raw []byte, i int) (int, er
 				i = n
 			}
 		case keyEquals(key, `pattern`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -19398,7 +20112,7 @@ func (x *NotebookDocumentFilterPattern) unmarshalLSP(raw []byte, i int) (int, er
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -19416,7 +20130,7 @@ func (x *NotebookDocumentFilterPattern) unmarshalLSP(raw []byte, i int) (int, er
 }
 
 func (x *NotebookDocumentFilterPattern) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -19432,7 +20146,10 @@ func (x *NotebookDocumentFilterPattern) UnmarshalJSONFrom(dec *jsontext.Decoder)
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *NotebookDocumentFilterScheme) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *NotebookDocumentFilterScheme) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = NotebookDocumentFilterScheme{}
 		return n, nil
@@ -19475,7 +20192,7 @@ func (x *NotebookDocumentFilterScheme) unmarshalLSP(raw []byte, i int) (int, err
 			x.Scheme = v
 			i = n
 		case keyEquals(key, `pattern`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -19484,7 +20201,7 @@ func (x *NotebookDocumentFilterScheme) unmarshalLSP(raw []byte, i int) (int, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -19502,7 +20219,7 @@ func (x *NotebookDocumentFilterScheme) unmarshalLSP(raw []byte, i int) (int, err
 }
 
 func (x *NotebookDocumentFilterScheme) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -19518,7 +20235,10 @@ func (x *NotebookDocumentFilterScheme) UnmarshalJSONFrom(dec *jsontext.Decoder) 
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *NotebookDocumentFilterWithCells) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *NotebookDocumentFilterWithCells) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = NotebookDocumentFilterWithCells{}
 		return n, nil
@@ -19539,7 +20259,7 @@ func (x *NotebookDocumentFilterWithCells) unmarshalLSP(raw []byte, i int) (int, 
 		_ = key
 		switch {
 		case keyEquals(key, `notebook`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -19548,14 +20268,14 @@ func (x *NotebookDocumentFilterWithCells) unmarshalLSP(raw []byte, i int) (int, 
 			}
 			i = n
 		case keyEquals(key, `cells`):
-			v, n, err := unmarshalSliceNotebookCellLanguage(raw, i, x.Cells)
+			v, n, err := unmarshalSliceNotebookCellLanguage(raw, i, depth+1, x.Cells)
 			if err != nil {
 				return n, err
 			}
 			x.Cells = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -19573,7 +20293,7 @@ func (x *NotebookDocumentFilterWithCells) unmarshalLSP(raw []byte, i int) (int, 
 }
 
 func (x *NotebookDocumentFilterWithCells) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -19589,7 +20309,10 @@ func (x *NotebookDocumentFilterWithCells) UnmarshalJSONFrom(dec *jsontext.Decode
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *NotebookDocumentFilterWithNotebook) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *NotebookDocumentFilterWithNotebook) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = NotebookDocumentFilterWithNotebook{}
 		return n, nil
@@ -19610,7 +20333,7 @@ func (x *NotebookDocumentFilterWithNotebook) unmarshalLSP(raw []byte, i int) (in
 		_ = key
 		switch {
 		case keyEquals(key, `notebook`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -19619,14 +20342,14 @@ func (x *NotebookDocumentFilterWithNotebook) unmarshalLSP(raw []byte, i int) (in
 			}
 			i = n
 		case keyEquals(key, `cells`):
-			v, n, err := unmarshalSliceNotebookCellLanguage(raw, i, x.Cells)
+			v, n, err := unmarshalSliceNotebookCellLanguage(raw, i, depth+1, x.Cells)
 			if err != nil {
 				return n, err
 			}
 			x.Cells = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -19644,7 +20367,7 @@ func (x *NotebookDocumentFilterWithNotebook) unmarshalLSP(raw []byte, i int) (in
 }
 
 func (x *NotebookDocumentFilterWithNotebook) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -19660,7 +20383,10 @@ func (x *NotebookDocumentFilterWithNotebook) UnmarshalJSONFrom(dec *jsontext.Dec
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *NotebookDocumentIdentifier) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *NotebookDocumentIdentifier) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = NotebookDocumentIdentifier{}
 		return n, nil
@@ -19688,7 +20414,7 @@ func (x *NotebookDocumentIdentifier) unmarshalLSP(raw []byte, i int) (int, error
 			x.URI = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -19706,7 +20432,7 @@ func (x *NotebookDocumentIdentifier) unmarshalLSP(raw []byte, i int) (int, error
 }
 
 func (x *NotebookDocumentIdentifier) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -19722,7 +20448,10 @@ func (x *NotebookDocumentIdentifier) UnmarshalJSONFrom(dec *jsontext.Decoder) er
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *NotebookDocumentSyncClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *NotebookDocumentSyncClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = NotebookDocumentSyncClientCapabilities{}
 		return n, nil
@@ -19773,7 +20502,7 @@ func (x *NotebookDocumentSyncClientCapabilities) unmarshalLSP(raw []byte, i int)
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -19791,7 +20520,7 @@ func (x *NotebookDocumentSyncClientCapabilities) unmarshalLSP(raw []byte, i int)
 }
 
 func (x *NotebookDocumentSyncClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -19807,7 +20536,10 @@ func (x *NotebookDocumentSyncClientCapabilities) UnmarshalJSONFrom(dec *jsontext
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *NotebookDocumentSyncOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *NotebookDocumentSyncOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = NotebookDocumentSyncOptions{}
 		return n, nil
@@ -19828,7 +20560,7 @@ func (x *NotebookDocumentSyncOptions) unmarshalLSP(raw []byte, i int) (int, erro
 		_ = key
 		switch {
 		case keyEquals(key, `notebookSelector`):
-			v, n, err := unmarshalSliceNotebookSelector(raw, i, x.NotebookSelector)
+			v, n, err := unmarshalSliceNotebookSelector(raw, i, depth+1, x.NotebookSelector)
 			if err != nil {
 				return n, err
 			}
@@ -19850,7 +20582,7 @@ func (x *NotebookDocumentSyncOptions) unmarshalLSP(raw []byte, i int) (int, erro
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -19868,7 +20600,7 @@ func (x *NotebookDocumentSyncOptions) unmarshalLSP(raw []byte, i int) (int, erro
 }
 
 func (x *NotebookDocumentSyncOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -19884,7 +20616,10 @@ func (x *NotebookDocumentSyncOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) e
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *NotebookDocumentSyncRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *NotebookDocumentSyncRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = NotebookDocumentSyncRegistrationOptions{}
 		return n, nil
@@ -19905,7 +20640,7 @@ func (x *NotebookDocumentSyncRegistrationOptions) unmarshalLSP(raw []byte, i int
 		_ = key
 		switch {
 		case keyEquals(key, `notebookSelector`):
-			v, n, err := unmarshalSliceNotebookSelector(raw, i, x.NotebookSelector)
+			v, n, err := unmarshalSliceNotebookSelector(raw, i, depth+1, x.NotebookSelector)
 			if err != nil {
 				return n, err
 			}
@@ -19942,7 +20677,7 @@ func (x *NotebookDocumentSyncRegistrationOptions) unmarshalLSP(raw []byte, i int
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -19960,7 +20695,7 @@ func (x *NotebookDocumentSyncRegistrationOptions) unmarshalLSP(raw []byte, i int
 }
 
 func (x *NotebookDocumentSyncRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -19976,7 +20711,10 @@ func (x *NotebookDocumentSyncRegistrationOptions) UnmarshalJSONFrom(dec *jsontex
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *OptionalVersionedTextDocumentIdentifier) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *OptionalVersionedTextDocumentIdentifier) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = OptionalVersionedTextDocumentIdentifier{}
 		return n, nil
@@ -20019,7 +20757,7 @@ func (x *OptionalVersionedTextDocumentIdentifier) unmarshalLSP(raw []byte, i int
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -20037,7 +20775,7 @@ func (x *OptionalVersionedTextDocumentIdentifier) unmarshalLSP(raw []byte, i int
 }
 
 func (x *OptionalVersionedTextDocumentIdentifier) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -20053,7 +20791,10 @@ func (x *OptionalVersionedTextDocumentIdentifier) UnmarshalJSONFrom(dec *jsontex
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ParameterInformation) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ParameterInformation) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ParameterInformation{}
 		return n, nil
@@ -20074,7 +20815,7 @@ func (x *ParameterInformation) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `label`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -20083,7 +20824,7 @@ func (x *ParameterInformation) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `documentation`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -20092,7 +20833,7 @@ func (x *ParameterInformation) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -20110,7 +20851,7 @@ func (x *ParameterInformation) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *ParameterInformation) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -20126,7 +20867,10 @@ func (x *ParameterInformation) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *PartialResultParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *PartialResultParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = PartialResultParams{}
 		return n, nil
@@ -20147,7 +20891,7 @@ func (x *PartialResultParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `partialResultToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -20156,7 +20900,7 @@ func (x *PartialResultParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -20174,7 +20918,7 @@ func (x *PartialResultParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *PartialResultParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -20190,7 +20934,10 @@ func (x *PartialResultParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *Position) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *Position) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = Position{}
 		return n, nil
@@ -20225,7 +20972,7 @@ func (x *Position) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Character = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -20243,7 +20990,7 @@ func (x *Position) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *Position) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -20259,7 +21006,10 @@ func (x *Position) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *PrepareRenameDefaultBehavior) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *PrepareRenameDefaultBehavior) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = PrepareRenameDefaultBehavior{}
 		return n, nil
@@ -20287,7 +21037,7 @@ func (x *PrepareRenameDefaultBehavior) unmarshalLSP(raw []byte, i int) (int, err
 			x.DefaultBehavior = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -20305,7 +21055,7 @@ func (x *PrepareRenameDefaultBehavior) unmarshalLSP(raw []byte, i int) (int, err
 }
 
 func (x *PrepareRenameDefaultBehavior) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -20321,7 +21071,10 @@ func (x *PrepareRenameDefaultBehavior) UnmarshalJSONFrom(dec *jsontext.Decoder) 
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *PrepareRenameParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *PrepareRenameParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = PrepareRenameParams{}
 		return n, nil
@@ -20342,19 +21095,19 @@ func (x *PrepareRenameParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `position`):
-			n, err := x.Position.unmarshalLSP(raw, i)
+			n, err := x.Position.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -20363,7 +21116,7 @@ func (x *PrepareRenameParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -20381,7 +21134,7 @@ func (x *PrepareRenameParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *PrepareRenameParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -20397,7 +21150,10 @@ func (x *PrepareRenameParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *PrepareRenamePlaceholder) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *PrepareRenamePlaceholder) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = PrepareRenamePlaceholder{}
 		return n, nil
@@ -20418,7 +21174,7 @@ func (x *PrepareRenamePlaceholder) unmarshalLSP(raw []byte, i int) (int, error) 
 		_ = key
 		switch {
 		case keyEquals(key, `range`):
-			n, err := x.Range.unmarshalLSP(raw, i)
+			n, err := x.Range.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -20431,7 +21187,7 @@ func (x *PrepareRenamePlaceholder) unmarshalLSP(raw []byte, i int) (int, error) 
 			x.Placeholder = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -20449,7 +21205,7 @@ func (x *PrepareRenamePlaceholder) unmarshalLSP(raw []byte, i int) (int, error) 
 }
 
 func (x *PrepareRenamePlaceholder) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -20465,7 +21221,10 @@ func (x *PrepareRenamePlaceholder) UnmarshalJSONFrom(dec *jsontext.Decoder) erro
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *PreviousResultId) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *PreviousResultId) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = PreviousResultId{}
 		return n, nil
@@ -20500,7 +21259,7 @@ func (x *PreviousResultId) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Value = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -20518,7 +21277,7 @@ func (x *PreviousResultId) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *PreviousResultId) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -20534,7 +21293,10 @@ func (x *PreviousResultId) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ProgressParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ProgressParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ProgressParams{}
 		return n, nil
@@ -20555,7 +21317,7 @@ func (x *ProgressParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `token`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -20564,14 +21326,14 @@ func (x *ProgressParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `value`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			x.Value = jsontext.Value(val)
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -20589,7 +21351,7 @@ func (x *ProgressParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *ProgressParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -20605,7 +21367,10 @@ func (x *ProgressParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *PublishDiagnosticsClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *PublishDiagnosticsClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = PublishDiagnosticsClientCapabilities{}
 		return n, nil
@@ -20641,7 +21406,7 @@ func (x *PublishDiagnosticsClientCapabilities) unmarshalLSP(raw []byte, i int) (
 				i = n
 			}
 		case keyEquals(key, `tagSupport`):
-			n, err := x.TagSupport.unmarshalLSP(raw, i)
+			n, err := x.TagSupport.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -20692,7 +21457,7 @@ func (x *PublishDiagnosticsClientCapabilities) unmarshalLSP(raw []byte, i int) (
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -20710,7 +21475,7 @@ func (x *PublishDiagnosticsClientCapabilities) unmarshalLSP(raw []byte, i int) (
 }
 
 func (x *PublishDiagnosticsClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -20726,7 +21491,10 @@ func (x *PublishDiagnosticsClientCapabilities) UnmarshalJSONFrom(dec *jsontext.D
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *PublishDiagnosticsParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *PublishDiagnosticsParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = PublishDiagnosticsParams{}
 		return n, nil
@@ -20766,14 +21534,14 @@ func (x *PublishDiagnosticsParams) unmarshalLSP(raw []byte, i int) (int, error) 
 				i = n
 			}
 		case keyEquals(key, `diagnostics`):
-			v, n, err := unmarshalSliceDiagnostic(raw, i, x.Diagnostics)
+			v, n, err := unmarshalSliceDiagnostic(raw, i, depth+1, x.Diagnostics)
 			if err != nil {
 				return n, err
 			}
 			x.Diagnostics = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -20791,7 +21559,7 @@ func (x *PublishDiagnosticsParams) unmarshalLSP(raw []byte, i int) (int, error) 
 }
 
 func (x *PublishDiagnosticsParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -20807,7 +21575,10 @@ func (x *PublishDiagnosticsParams) UnmarshalJSONFrom(dec *jsontext.Decoder) erro
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *Range) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *Range) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = Range{}
 		return n, nil
@@ -20828,19 +21599,19 @@ func (x *Range) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `start`):
-			n, err := x.Start.unmarshalLSP(raw, i)
+			n, err := x.Start.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `end`):
-			n, err := x.End.unmarshalLSP(raw, i)
+			n, err := x.End.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -20858,7 +21629,7 @@ func (x *Range) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *Range) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -20874,7 +21645,10 @@ func (x *Range) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ReferenceClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ReferenceClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ReferenceClientCapabilities{}
 		return n, nil
@@ -20910,7 +21684,7 @@ func (x *ReferenceClientCapabilities) unmarshalLSP(raw []byte, i int) (int, erro
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -20928,7 +21702,7 @@ func (x *ReferenceClientCapabilities) unmarshalLSP(raw []byte, i int) (int, erro
 }
 
 func (x *ReferenceClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -20944,7 +21718,10 @@ func (x *ReferenceClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Decoder) e
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ReferenceContext) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ReferenceContext) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ReferenceContext{}
 		return n, nil
@@ -20972,7 +21749,7 @@ func (x *ReferenceContext) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.IncludeDeclaration = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -20990,7 +21767,7 @@ func (x *ReferenceContext) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *ReferenceContext) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -21006,7 +21783,10 @@ func (x *ReferenceContext) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ReferenceOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ReferenceOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ReferenceOptions{}
 		return n, nil
@@ -21042,7 +21822,7 @@ func (x *ReferenceOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -21060,7 +21840,7 @@ func (x *ReferenceOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *ReferenceOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -21076,7 +21856,10 @@ func (x *ReferenceOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ReferenceParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ReferenceParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ReferenceParams{}
 		return n, nil
@@ -21097,19 +21880,19 @@ func (x *ReferenceParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `position`):
-			n, err := x.Position.unmarshalLSP(raw, i)
+			n, err := x.Position.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -21118,7 +21901,7 @@ func (x *ReferenceParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -21127,13 +21910,13 @@ func (x *ReferenceParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `context`):
-			n, err := x.Context.unmarshalLSP(raw, i)
+			n, err := x.Context.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -21151,7 +21934,7 @@ func (x *ReferenceParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *ReferenceParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -21167,7 +21950,10 @@ func (x *ReferenceParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ReferenceRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ReferenceRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ReferenceRegistrationOptions{}
 		return n, nil
@@ -21188,7 +21974,7 @@ func (x *ReferenceRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, err
 		_ = key
 		switch {
 		case keyEquals(key, `documentSelector`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -21212,7 +21998,7 @@ func (x *ReferenceRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, err
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -21230,7 +22016,7 @@ func (x *ReferenceRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, err
 }
 
 func (x *ReferenceRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -21246,7 +22032,10 @@ func (x *ReferenceRegistrationOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) 
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *Registration) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *Registration) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = Registration{}
 		return n, nil
@@ -21281,14 +22070,14 @@ func (x *Registration) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Method = v
 			i = n
 		case keyEquals(key, `registerOptions`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			x.RegisterOptions = jsontext.Value(val)
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -21306,7 +22095,7 @@ func (x *Registration) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *Registration) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -21322,7 +22111,10 @@ func (x *Registration) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *RegistrationParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *RegistrationParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = RegistrationParams{}
 		return n, nil
@@ -21343,14 +22135,14 @@ func (x *RegistrationParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `registrations`):
-			v, n, err := unmarshalSliceRegistration(raw, i, x.Registrations)
+			v, n, err := unmarshalSliceRegistration(raw, i, depth+1, x.Registrations)
 			if err != nil {
 				return n, err
 			}
 			x.Registrations = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -21368,7 +22160,7 @@ func (x *RegistrationParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *RegistrationParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -21384,7 +22176,10 @@ func (x *RegistrationParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *RegularExpressionsClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *RegularExpressionsClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = RegularExpressionsClientCapabilities{}
 		return n, nil
@@ -21427,7 +22222,7 @@ func (x *RegularExpressionsClientCapabilities) unmarshalLSP(raw []byte, i int) (
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -21445,7 +22240,7 @@ func (x *RegularExpressionsClientCapabilities) unmarshalLSP(raw []byte, i int) (
 }
 
 func (x *RegularExpressionsClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -21461,7 +22256,10 @@ func (x *RegularExpressionsClientCapabilities) UnmarshalJSONFrom(dec *jsontext.D
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *RelatedFullDocumentDiagnosticReport) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *RelatedFullDocumentDiagnosticReport) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = RelatedFullDocumentDiagnosticReport{}
 		return n, nil
@@ -21504,14 +22302,14 @@ func (x *RelatedFullDocumentDiagnosticReport) unmarshalLSP(raw []byte, i int) (i
 				i = n
 			}
 		case keyEquals(key, `items`):
-			v, n, err := unmarshalSliceDiagnostic(raw, i, x.Items)
+			v, n, err := unmarshalSliceDiagnostic(raw, i, depth+1, x.Items)
 			if err != nil {
 				return n, err
 			}
 			x.Items = v
 			i = n
 		case keyEquals(key, `relatedDocuments`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -21520,7 +22318,7 @@ func (x *RelatedFullDocumentDiagnosticReport) unmarshalLSP(raw []byte, i int) (i
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -21538,7 +22336,7 @@ func (x *RelatedFullDocumentDiagnosticReport) unmarshalLSP(raw []byte, i int) (i
 }
 
 func (x *RelatedFullDocumentDiagnosticReport) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -21554,7 +22352,10 @@ func (x *RelatedFullDocumentDiagnosticReport) UnmarshalJSONFrom(dec *jsontext.De
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *RelatedUnchangedDocumentDiagnosticReport) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *RelatedUnchangedDocumentDiagnosticReport) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = RelatedUnchangedDocumentDiagnosticReport{}
 		return n, nil
@@ -21589,7 +22390,7 @@ func (x *RelatedUnchangedDocumentDiagnosticReport) unmarshalLSP(raw []byte, i in
 			x.ResultID = v
 			i = n
 		case keyEquals(key, `relatedDocuments`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -21598,7 +22399,7 @@ func (x *RelatedUnchangedDocumentDiagnosticReport) unmarshalLSP(raw []byte, i in
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -21616,7 +22417,7 @@ func (x *RelatedUnchangedDocumentDiagnosticReport) unmarshalLSP(raw []byte, i in
 }
 
 func (x *RelatedUnchangedDocumentDiagnosticReport) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -21632,7 +22433,10 @@ func (x *RelatedUnchangedDocumentDiagnosticReport) UnmarshalJSONFrom(dec *jsonte
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *RelativePattern) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *RelativePattern) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = RelativePattern{}
 		return n, nil
@@ -21653,7 +22457,7 @@ func (x *RelativePattern) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `baseUri`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -21669,7 +22473,7 @@ func (x *RelativePattern) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Pattern = Pattern(v)
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -21687,7 +22491,7 @@ func (x *RelativePattern) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *RelativePattern) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -21703,7 +22507,10 @@ func (x *RelativePattern) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *RenameClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *RenameClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = RenameClientCapabilities{}
 		return n, nil
@@ -21776,7 +22583,7 @@ func (x *RenameClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) 
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -21794,7 +22601,7 @@ func (x *RenameClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) 
 }
 
 func (x *RenameClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -21810,7 +22617,10 @@ func (x *RenameClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Decoder) erro
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *RenameFile) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *RenameFile) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = RenameFile{}
 		return n, nil
@@ -21866,14 +22676,14 @@ func (x *RenameFile) unmarshalLSP(raw []byte, i int) (int, error) {
 				if x.Options == nil {
 					x.Options = new(RenameFileOptions)
 				}
-				n, err := x.Options.unmarshalLSP(raw, i)
+				n, err := x.Options.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -21891,7 +22701,7 @@ func (x *RenameFile) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *RenameFile) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -21907,7 +22717,10 @@ func (x *RenameFile) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *RenameFileOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *RenameFileOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = RenameFileOptions{}
 		return n, nil
@@ -21958,7 +22771,7 @@ func (x *RenameFileOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -21976,7 +22789,7 @@ func (x *RenameFileOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *RenameFileOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -21992,7 +22805,10 @@ func (x *RenameFileOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *RenameFilesParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *RenameFilesParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = RenameFilesParams{}
 		return n, nil
@@ -22013,14 +22829,14 @@ func (x *RenameFilesParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `files`):
-			v, n, err := unmarshalSliceFileRename(raw, i, x.Files)
+			v, n, err := unmarshalSliceFileRename(raw, i, depth+1, x.Files)
 			if err != nil {
 				return n, err
 			}
 			x.Files = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -22038,7 +22854,7 @@ func (x *RenameFilesParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *RenameFilesParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -22054,7 +22870,10 @@ func (x *RenameFilesParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *RenameOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *RenameOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = RenameOptions{}
 		return n, nil
@@ -22105,7 +22924,7 @@ func (x *RenameOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -22123,7 +22942,7 @@ func (x *RenameOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *RenameOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -22139,7 +22958,10 @@ func (x *RenameOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *RenameParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *RenameParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = RenameParams{}
 		return n, nil
@@ -22160,19 +22982,19 @@ func (x *RenameParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `position`):
-			n, err := x.Position.unmarshalLSP(raw, i)
+			n, err := x.Position.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -22188,7 +23010,7 @@ func (x *RenameParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.NewName = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -22206,7 +23028,7 @@ func (x *RenameParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *RenameParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -22222,7 +23044,10 @@ func (x *RenameParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *RenameRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *RenameRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = RenameRegistrationOptions{}
 		return n, nil
@@ -22243,7 +23068,7 @@ func (x *RenameRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error)
 		_ = key
 		switch {
 		case keyEquals(key, `documentSelector`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -22282,7 +23107,7 @@ func (x *RenameRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error)
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -22300,7 +23125,7 @@ func (x *RenameRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error)
 }
 
 func (x *RenameRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -22316,7 +23141,10 @@ func (x *RenameRegistrationOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) err
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ResourceOperation) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ResourceOperation) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ResourceOperation{}
 		return n, nil
@@ -22351,7 +23179,7 @@ func (x *ResourceOperation) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.AnnotationID = ChangeAnnotationIdentifier(v)
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -22369,7 +23197,7 @@ func (x *ResourceOperation) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *ResourceOperation) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -22385,7 +23213,10 @@ func (x *ResourceOperation) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *SaveOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *SaveOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = SaveOptions{}
 		return n, nil
@@ -22421,7 +23252,7 @@ func (x *SaveOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -22439,7 +23270,7 @@ func (x *SaveOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *SaveOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -22455,7 +23286,10 @@ func (x *SaveOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *SelectedCompletionInfo) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *SelectedCompletionInfo) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = SelectedCompletionInfo{}
 		return n, nil
@@ -22476,7 +23310,7 @@ func (x *SelectedCompletionInfo) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `range`):
-			n, err := x.Range.unmarshalLSP(raw, i)
+			n, err := x.Range.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -22489,7 +23323,7 @@ func (x *SelectedCompletionInfo) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Text = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -22507,7 +23341,7 @@ func (x *SelectedCompletionInfo) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *SelectedCompletionInfo) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -22523,7 +23357,10 @@ func (x *SelectedCompletionInfo) UnmarshalJSONFrom(dec *jsontext.Decoder) error 
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *SelectionRange) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *SelectionRange) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = SelectionRange{}
 		return n, nil
@@ -22544,7 +23381,7 @@ func (x *SelectionRange) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `range`):
-			n, err := x.Range.unmarshalLSP(raw, i)
+			n, err := x.Range.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -22557,14 +23394,14 @@ func (x *SelectionRange) unmarshalLSP(raw []byte, i int) (int, error) {
 				if x.Parent == nil {
 					x.Parent = new(SelectionRange)
 				}
-				n, err := x.Parent.unmarshalLSP(raw, i)
+				n, err := x.Parent.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -22582,7 +23419,7 @@ func (x *SelectionRange) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *SelectionRange) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -22598,7 +23435,10 @@ func (x *SelectionRange) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *SelectionRangeClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *SelectionRangeClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = SelectionRangeClientCapabilities{}
 		return n, nil
@@ -22634,7 +23474,7 @@ func (x *SelectionRangeClientCapabilities) unmarshalLSP(raw []byte, i int) (int,
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -22652,7 +23492,7 @@ func (x *SelectionRangeClientCapabilities) unmarshalLSP(raw []byte, i int) (int,
 }
 
 func (x *SelectionRangeClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -22668,7 +23508,10 @@ func (x *SelectionRangeClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Decod
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *SelectionRangeOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *SelectionRangeOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = SelectionRangeOptions{}
 		return n, nil
@@ -22704,7 +23547,7 @@ func (x *SelectionRangeOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -22722,7 +23565,7 @@ func (x *SelectionRangeOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *SelectionRangeOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -22738,7 +23581,10 @@ func (x *SelectionRangeOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *SelectionRangeParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *SelectionRangeParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = SelectionRangeParams{}
 		return n, nil
@@ -22759,7 +23605,7 @@ func (x *SelectionRangeParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -22768,7 +23614,7 @@ func (x *SelectionRangeParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -22777,20 +23623,20 @@ func (x *SelectionRangeParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `positions`):
-			v, n, err := unmarshalSlicePosition(raw, i, x.Positions)
+			v, n, err := unmarshalSlicePosition(raw, i, depth+1, x.Positions)
 			if err != nil {
 				return n, err
 			}
 			x.Positions = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -22808,7 +23654,7 @@ func (x *SelectionRangeParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *SelectionRangeParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -22824,7 +23670,10 @@ func (x *SelectionRangeParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *SelectionRangeRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *SelectionRangeRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = SelectionRangeRegistrationOptions{}
 		return n, nil
@@ -22860,7 +23709,7 @@ func (x *SelectionRangeRegistrationOptions) unmarshalLSP(raw []byte, i int) (int
 				i = n
 			}
 		case keyEquals(key, `documentSelector`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -22884,7 +23733,7 @@ func (x *SelectionRangeRegistrationOptions) unmarshalLSP(raw []byte, i int) (int
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -22902,7 +23751,7 @@ func (x *SelectionRangeRegistrationOptions) unmarshalLSP(raw []byte, i int) (int
 }
 
 func (x *SelectionRangeRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -22918,7 +23767,10 @@ func (x *SelectionRangeRegistrationOptions) UnmarshalJSONFrom(dec *jsontext.Deco
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *SemanticTokens) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *SemanticTokens) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = SemanticTokens{}
 		return n, nil
@@ -22961,7 +23813,7 @@ func (x *SemanticTokens) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Data = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -22979,7 +23831,7 @@ func (x *SemanticTokens) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *SemanticTokens) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -22995,7 +23847,10 @@ func (x *SemanticTokens) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *SemanticTokensClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *SemanticTokensClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = SemanticTokensClientCapabilities{}
 		return n, nil
@@ -23031,7 +23886,7 @@ func (x *SemanticTokensClientCapabilities) unmarshalLSP(raw []byte, i int) (int,
 				i = n
 			}
 		case keyEquals(key, `requests`):
-			n, err := x.Requests.unmarshalLSP(raw, i)
+			n, err := x.Requests.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -23118,7 +23973,7 @@ func (x *SemanticTokensClientCapabilities) unmarshalLSP(raw []byte, i int) (int,
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -23136,7 +23991,7 @@ func (x *SemanticTokensClientCapabilities) unmarshalLSP(raw []byte, i int) (int,
 }
 
 func (x *SemanticTokensClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -23152,7 +24007,10 @@ func (x *SemanticTokensClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Decod
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *SemanticTokensDelta) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *SemanticTokensDelta) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = SemanticTokensDelta{}
 		return n, nil
@@ -23188,14 +24046,14 @@ func (x *SemanticTokensDelta) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		case keyEquals(key, `edits`):
-			v, n, err := unmarshalSliceSemanticTokensEdit(raw, i, x.Edits)
+			v, n, err := unmarshalSliceSemanticTokensEdit(raw, i, depth+1, x.Edits)
 			if err != nil {
 				return n, err
 			}
 			x.Edits = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -23213,7 +24071,7 @@ func (x *SemanticTokensDelta) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *SemanticTokensDelta) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -23229,7 +24087,10 @@ func (x *SemanticTokensDelta) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *SemanticTokensDeltaParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *SemanticTokensDeltaParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = SemanticTokensDeltaParams{}
 		return n, nil
@@ -23250,7 +24111,7 @@ func (x *SemanticTokensDeltaParams) unmarshalLSP(raw []byte, i int) (int, error)
 		_ = key
 		switch {
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -23259,7 +24120,7 @@ func (x *SemanticTokensDeltaParams) unmarshalLSP(raw []byte, i int) (int, error)
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -23268,7 +24129,7 @@ func (x *SemanticTokensDeltaParams) unmarshalLSP(raw []byte, i int) (int, error)
 			}
 			i = n
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -23281,7 +24142,7 @@ func (x *SemanticTokensDeltaParams) unmarshalLSP(raw []byte, i int) (int, error)
 			x.PreviousResultID = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -23299,7 +24160,7 @@ func (x *SemanticTokensDeltaParams) unmarshalLSP(raw []byte, i int) (int, error)
 }
 
 func (x *SemanticTokensDeltaParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -23315,7 +24176,10 @@ func (x *SemanticTokensDeltaParams) UnmarshalJSONFrom(dec *jsontext.Decoder) err
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *SemanticTokensDeltaPartialResult) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *SemanticTokensDeltaPartialResult) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = SemanticTokensDeltaPartialResult{}
 		return n, nil
@@ -23336,14 +24200,14 @@ func (x *SemanticTokensDeltaPartialResult) unmarshalLSP(raw []byte, i int) (int,
 		_ = key
 		switch {
 		case keyEquals(key, `edits`):
-			v, n, err := unmarshalSliceSemanticTokensEdit(raw, i, x.Edits)
+			v, n, err := unmarshalSliceSemanticTokensEdit(raw, i, depth+1, x.Edits)
 			if err != nil {
 				return n, err
 			}
 			x.Edits = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -23361,7 +24225,7 @@ func (x *SemanticTokensDeltaPartialResult) unmarshalLSP(raw []byte, i int) (int,
 }
 
 func (x *SemanticTokensDeltaPartialResult) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -23377,7 +24241,10 @@ func (x *SemanticTokensDeltaPartialResult) UnmarshalJSONFrom(dec *jsontext.Decod
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *SemanticTokensEdit) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *SemanticTokensEdit) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = SemanticTokensEdit{}
 		return n, nil
@@ -23419,7 +24286,7 @@ func (x *SemanticTokensEdit) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Data = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -23437,7 +24304,7 @@ func (x *SemanticTokensEdit) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *SemanticTokensEdit) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -23453,7 +24320,10 @@ func (x *SemanticTokensEdit) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *SemanticTokensFullDelta) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *SemanticTokensFullDelta) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = SemanticTokensFullDelta{}
 		return n, nil
@@ -23489,7 +24359,7 @@ func (x *SemanticTokensFullDelta) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -23507,7 +24377,7 @@ func (x *SemanticTokensFullDelta) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *SemanticTokensFullDelta) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -23523,7 +24393,10 @@ func (x *SemanticTokensFullDelta) UnmarshalJSONFrom(dec *jsontext.Decoder) error
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *SemanticTokensLegend) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *SemanticTokensLegend) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = SemanticTokensLegend{}
 		return n, nil
@@ -23558,7 +24431,7 @@ func (x *SemanticTokensLegend) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.TokenModifiers = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -23576,7 +24449,7 @@ func (x *SemanticTokensLegend) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *SemanticTokensLegend) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -23592,7 +24465,10 @@ func (x *SemanticTokensLegend) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *SemanticTokensOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *SemanticTokensOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = SemanticTokensOptions{}
 		return n, nil
@@ -23628,13 +24504,13 @@ func (x *SemanticTokensOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		case keyEquals(key, `legend`):
-			n, err := x.Legend.unmarshalLSP(raw, i)
+			n, err := x.Legend.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `range`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -23643,7 +24519,7 @@ func (x *SemanticTokensOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `full`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -23652,7 +24528,7 @@ func (x *SemanticTokensOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -23670,7 +24546,7 @@ func (x *SemanticTokensOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *SemanticTokensOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -23686,7 +24562,10 @@ func (x *SemanticTokensOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *SemanticTokensOptionsRange) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *SemanticTokensOptionsRange) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = SemanticTokensOptionsRange{}
 		return n, nil
@@ -23707,7 +24586,7 @@ func (x *SemanticTokensOptionsRange) unmarshalLSP(raw []byte, i int) (int, error
 		_ = key
 		switch {
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -23725,7 +24604,7 @@ func (x *SemanticTokensOptionsRange) unmarshalLSP(raw []byte, i int) (int, error
 }
 
 func (x *SemanticTokensOptionsRange) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -23741,7 +24620,10 @@ func (x *SemanticTokensOptionsRange) UnmarshalJSONFrom(dec *jsontext.Decoder) er
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *SemanticTokensParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *SemanticTokensParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = SemanticTokensParams{}
 		return n, nil
@@ -23762,7 +24644,7 @@ func (x *SemanticTokensParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -23771,7 +24653,7 @@ func (x *SemanticTokensParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -23780,13 +24662,13 @@ func (x *SemanticTokensParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -23804,7 +24686,7 @@ func (x *SemanticTokensParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *SemanticTokensParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -23820,7 +24702,10 @@ func (x *SemanticTokensParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *SemanticTokensPartialResult) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *SemanticTokensPartialResult) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = SemanticTokensPartialResult{}
 		return n, nil
@@ -23848,7 +24733,7 @@ func (x *SemanticTokensPartialResult) unmarshalLSP(raw []byte, i int) (int, erro
 			x.Data = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -23866,7 +24751,7 @@ func (x *SemanticTokensPartialResult) unmarshalLSP(raw []byte, i int) (int, erro
 }
 
 func (x *SemanticTokensPartialResult) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -23882,7 +24767,10 @@ func (x *SemanticTokensPartialResult) UnmarshalJSONFrom(dec *jsontext.Decoder) e
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *SemanticTokensRangeParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *SemanticTokensRangeParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = SemanticTokensRangeParams{}
 		return n, nil
@@ -23903,7 +24791,7 @@ func (x *SemanticTokensRangeParams) unmarshalLSP(raw []byte, i int) (int, error)
 		_ = key
 		switch {
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -23912,7 +24800,7 @@ func (x *SemanticTokensRangeParams) unmarshalLSP(raw []byte, i int) (int, error)
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -23921,19 +24809,19 @@ func (x *SemanticTokensRangeParams) unmarshalLSP(raw []byte, i int) (int, error)
 			}
 			i = n
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `range`):
-			n, err := x.Range.unmarshalLSP(raw, i)
+			n, err := x.Range.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -23951,7 +24839,7 @@ func (x *SemanticTokensRangeParams) unmarshalLSP(raw []byte, i int) (int, error)
 }
 
 func (x *SemanticTokensRangeParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -23967,7 +24855,10 @@ func (x *SemanticTokensRangeParams) UnmarshalJSONFrom(dec *jsontext.Decoder) err
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *SemanticTokensRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *SemanticTokensRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = SemanticTokensRegistrationOptions{}
 		return n, nil
@@ -23988,7 +24879,7 @@ func (x *SemanticTokensRegistrationOptions) unmarshalLSP(raw []byte, i int) (int
 		_ = key
 		switch {
 		case keyEquals(key, `documentSelector`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24012,13 +24903,13 @@ func (x *SemanticTokensRegistrationOptions) unmarshalLSP(raw []byte, i int) (int
 				i = n
 			}
 		case keyEquals(key, `legend`):
-			n, err := x.Legend.unmarshalLSP(raw, i)
+			n, err := x.Legend.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `range`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24027,7 +24918,7 @@ func (x *SemanticTokensRegistrationOptions) unmarshalLSP(raw []byte, i int) (int
 			}
 			i = n
 		case keyEquals(key, `full`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24051,7 +24942,7 @@ func (x *SemanticTokensRegistrationOptions) unmarshalLSP(raw []byte, i int) (int
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24069,7 +24960,7 @@ func (x *SemanticTokensRegistrationOptions) unmarshalLSP(raw []byte, i int) (int
 }
 
 func (x *SemanticTokensRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -24085,7 +24976,10 @@ func (x *SemanticTokensRegistrationOptions) UnmarshalJSONFrom(dec *jsontext.Deco
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *SemanticTokensWorkspaceClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *SemanticTokensWorkspaceClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = SemanticTokensWorkspaceClientCapabilities{}
 		return n, nil
@@ -24121,7 +25015,7 @@ func (x *SemanticTokensWorkspaceClientCapabilities) unmarshalLSP(raw []byte, i i
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24139,7 +25033,7 @@ func (x *SemanticTokensWorkspaceClientCapabilities) unmarshalLSP(raw []byte, i i
 }
 
 func (x *SemanticTokensWorkspaceClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -24155,7 +25049,10 @@ func (x *SemanticTokensWorkspaceClientCapabilities) UnmarshalJSONFrom(dec *jsont
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ServerCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ServerCapabilities{}
 		return n, nil
@@ -24183,7 +25080,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.PositionEncoding = PositionEncodingKind(v)
 			i = n
 		case keyEquals(key, `textDocumentSync`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24192,7 +25089,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `notebookDocumentSync`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24208,14 +25105,14 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				if x.CompletionProvider == nil {
 					x.CompletionProvider = new(CompletionOptions)
 				}
-				n, err := x.CompletionProvider.unmarshalLSP(raw, i)
+				n, err := x.CompletionProvider.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
 				i = n
 			}
 		case keyEquals(key, `hoverProvider`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24231,14 +25128,14 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				if x.SignatureHelpProvider == nil {
 					x.SignatureHelpProvider = new(SignatureHelpOptions)
 				}
-				n, err := x.SignatureHelpProvider.unmarshalLSP(raw, i)
+				n, err := x.SignatureHelpProvider.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
 				i = n
 			}
 		case keyEquals(key, `declarationProvider`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24247,7 +25144,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `definitionProvider`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24256,7 +25153,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `typeDefinitionProvider`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24265,7 +25162,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `implementationProvider`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24274,7 +25171,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `referencesProvider`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24283,7 +25180,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `documentHighlightProvider`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24292,7 +25189,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `documentSymbolProvider`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24301,7 +25198,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `codeActionProvider`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24317,7 +25214,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				if x.CodeLensProvider == nil {
 					x.CodeLensProvider = new(CodeLensOptions)
 				}
-				n, err := x.CodeLensProvider.unmarshalLSP(raw, i)
+				n, err := x.CodeLensProvider.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -24331,14 +25228,14 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				if x.DocumentLinkProvider == nil {
 					x.DocumentLinkProvider = new(DocumentLinkOptions)
 				}
-				n, err := x.DocumentLinkProvider.unmarshalLSP(raw, i)
+				n, err := x.DocumentLinkProvider.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
 				i = n
 			}
 		case keyEquals(key, `colorProvider`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24347,7 +25244,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `workspaceSymbolProvider`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24356,7 +25253,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `documentFormattingProvider`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24365,7 +25262,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `documentRangeFormattingProvider`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24374,13 +25271,13 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `documentOnTypeFormattingProvider`):
-			n, err := x.DocumentOnTypeFormattingProvider.unmarshalLSP(raw, i)
+			n, err := x.DocumentOnTypeFormattingProvider.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `renameProvider`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24389,7 +25286,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `foldingRangeProvider`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24398,7 +25295,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `selectionRangeProvider`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24407,13 +25304,13 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `executeCommandProvider`):
-			n, err := x.ExecuteCommandProvider.unmarshalLSP(raw, i)
+			n, err := x.ExecuteCommandProvider.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `callHierarchyProvider`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24422,7 +25319,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `linkedEditingRangeProvider`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24431,7 +25328,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `semanticTokensProvider`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24440,7 +25337,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `monikerProvider`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24449,7 +25346,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `typeHierarchyProvider`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24458,7 +25355,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `inlineValueProvider`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24467,7 +25364,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `inlayHintProvider`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24476,7 +25373,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `diagnosticProvider`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24485,7 +25382,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `inlineCompletionProvider`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24501,21 +25398,21 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 				if x.Workspace == nil {
 					x.Workspace = new(WorkspaceOptions)
 				}
-				n, err := x.Workspace.unmarshalLSP(raw, i)
+				n, err := x.Workspace.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
 				i = n
 			}
 		case keyEquals(key, `experimental`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			x.Experimental = jsontext.Value(val)
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24533,7 +25430,7 @@ func (x *ServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *ServerCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -24549,7 +25446,10 @@ func (x *ServerCapabilities) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ServerCompletionItemOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ServerCompletionItemOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ServerCompletionItemOptions{}
 		return n, nil
@@ -24585,7 +25485,7 @@ func (x *ServerCompletionItemOptions) unmarshalLSP(raw []byte, i int) (int, erro
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24603,7 +25503,7 @@ func (x *ServerCompletionItemOptions) unmarshalLSP(raw []byte, i int) (int, erro
 }
 
 func (x *ServerCompletionItemOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -24619,7 +25519,10 @@ func (x *ServerCompletionItemOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) e
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ServerInfo) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ServerInfo) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ServerInfo{}
 		return n, nil
@@ -24659,7 +25562,7 @@ func (x *ServerInfo) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24677,7 +25580,7 @@ func (x *ServerInfo) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *ServerInfo) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -24693,7 +25596,10 @@ func (x *ServerInfo) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *SetTraceParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *SetTraceParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = SetTraceParams{}
 		return n, nil
@@ -24721,7 +25627,7 @@ func (x *SetTraceParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Value = TraceValue(v)
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24739,7 +25645,7 @@ func (x *SetTraceParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *SetTraceParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -24755,7 +25661,10 @@ func (x *SetTraceParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ShowDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ShowDocumentClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ShowDocumentClientCapabilities{}
 		return n, nil
@@ -24783,7 +25692,7 @@ func (x *ShowDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 			x.Support = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24801,7 +25710,7 @@ func (x *ShowDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 }
 
 func (x *ShowDocumentClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -24817,7 +25726,10 @@ func (x *ShowDocumentClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Decoder
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ShowDocumentParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ShowDocumentParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ShowDocumentParams{}
 		return n, nil
@@ -24882,14 +25794,14 @@ func (x *ShowDocumentParams) unmarshalLSP(raw []byte, i int) (int, error) {
 				if x.Selection == nil {
 					x.Selection = new(Range)
 				}
-				n, err := x.Selection.unmarshalLSP(raw, i)
+				n, err := x.Selection.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24907,7 +25819,7 @@ func (x *ShowDocumentParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *ShowDocumentParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -24923,7 +25835,10 @@ func (x *ShowDocumentParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ShowDocumentResult) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ShowDocumentResult) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ShowDocumentResult{}
 		return n, nil
@@ -24951,7 +25866,7 @@ func (x *ShowDocumentResult) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Success = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -24969,7 +25884,7 @@ func (x *ShowDocumentResult) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *ShowDocumentResult) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -24985,7 +25900,10 @@ func (x *ShowDocumentResult) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ShowMessageParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ShowMessageParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ShowMessageParams{}
 		return n, nil
@@ -25020,7 +25938,7 @@ func (x *ShowMessageParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Message = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -25038,7 +25956,7 @@ func (x *ShowMessageParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *ShowMessageParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -25054,7 +25972,10 @@ func (x *ShowMessageParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ShowMessageRequestClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ShowMessageRequestClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ShowMessageRequestClientCapabilities{}
 		return n, nil
@@ -25082,14 +26003,14 @@ func (x *ShowMessageRequestClientCapabilities) unmarshalLSP(raw []byte, i int) (
 				if x.MessageActionItem == nil {
 					x.MessageActionItem = new(ClientShowMessageActionItemOptions)
 				}
-				n, err := x.MessageActionItem.unmarshalLSP(raw, i)
+				n, err := x.MessageActionItem.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -25107,7 +26028,7 @@ func (x *ShowMessageRequestClientCapabilities) unmarshalLSP(raw []byte, i int) (
 }
 
 func (x *ShowMessageRequestClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -25123,7 +26044,10 @@ func (x *ShowMessageRequestClientCapabilities) UnmarshalJSONFrom(dec *jsontext.D
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *ShowMessageRequestParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *ShowMessageRequestParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = ShowMessageRequestParams{}
 		return n, nil
@@ -25158,14 +26082,14 @@ func (x *ShowMessageRequestParams) unmarshalLSP(raw []byte, i int) (int, error) 
 			x.Message = v
 			i = n
 		case keyEquals(key, `actions`):
-			v, n, err := unmarshalSliceMessageActionItem(raw, i, x.Actions)
+			v, n, err := unmarshalSliceMessageActionItem(raw, i, depth+1, x.Actions)
 			if err != nil {
 				return n, err
 			}
 			x.Actions = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -25183,7 +26107,7 @@ func (x *ShowMessageRequestParams) unmarshalLSP(raw []byte, i int) (int, error) 
 }
 
 func (x *ShowMessageRequestParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -25199,7 +26123,10 @@ func (x *ShowMessageRequestParams) UnmarshalJSONFrom(dec *jsontext.Decoder) erro
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *SignatureHelp) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *SignatureHelp) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = SignatureHelp{}
 		return n, nil
@@ -25220,7 +26147,7 @@ func (x *SignatureHelp) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `signatures`):
-			v, n, err := unmarshalSliceSignatureInformation(raw, i, x.Signatures)
+			v, n, err := unmarshalSliceSignatureInformation(raw, i, depth+1, x.Signatures)
 			if err != nil {
 				return n, err
 			}
@@ -25254,7 +26181,7 @@ func (x *SignatureHelp) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -25272,7 +26199,7 @@ func (x *SignatureHelp) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *SignatureHelp) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -25288,7 +26215,10 @@ func (x *SignatureHelp) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *SignatureHelpClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *SignatureHelpClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = SignatureHelpClientCapabilities{}
 		return n, nil
@@ -25331,7 +26261,7 @@ func (x *SignatureHelpClientCapabilities) unmarshalLSP(raw []byte, i int) (int, 
 				if x.SignatureInformation == nil {
 					x.SignatureInformation = new(ClientSignatureInformationOptions)
 				}
-				n, err := x.SignatureInformation.unmarshalLSP(raw, i)
+				n, err := x.SignatureInformation.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -25353,7 +26283,7 @@ func (x *SignatureHelpClientCapabilities) unmarshalLSP(raw []byte, i int) (int, 
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -25371,7 +26301,7 @@ func (x *SignatureHelpClientCapabilities) unmarshalLSP(raw []byte, i int) (int, 
 }
 
 func (x *SignatureHelpClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -25387,7 +26317,10 @@ func (x *SignatureHelpClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Decode
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *SignatureHelpContext) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *SignatureHelpContext) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = SignatureHelpContext{}
 		return n, nil
@@ -25437,13 +26370,13 @@ func (x *SignatureHelpContext) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.IsRetrigger = v
 			i = n
 		case keyEquals(key, `activeSignatureHelp`):
-			n, err := x.ActiveSignatureHelp.unmarshalLSP(raw, i)
+			n, err := x.ActiveSignatureHelp.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -25461,7 +26394,7 @@ func (x *SignatureHelpContext) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *SignatureHelpContext) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -25477,7 +26410,10 @@ func (x *SignatureHelpContext) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *SignatureHelpOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *SignatureHelpOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = SignatureHelpOptions{}
 		return n, nil
@@ -25527,7 +26463,7 @@ func (x *SignatureHelpOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.RetriggerCharacters = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -25545,7 +26481,7 @@ func (x *SignatureHelpOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *SignatureHelpOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -25561,7 +26497,10 @@ func (x *SignatureHelpOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *SignatureHelpParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *SignatureHelpParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = SignatureHelpParams{}
 		return n, nil
@@ -25582,19 +26521,19 @@ func (x *SignatureHelpParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `position`):
-			n, err := x.Position.unmarshalLSP(raw, i)
+			n, err := x.Position.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -25603,13 +26542,13 @@ func (x *SignatureHelpParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `context`):
-			n, err := x.Context.unmarshalLSP(raw, i)
+			n, err := x.Context.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -25627,7 +26566,7 @@ func (x *SignatureHelpParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *SignatureHelpParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -25643,7 +26582,10 @@ func (x *SignatureHelpParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *SignatureHelpRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *SignatureHelpRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = SignatureHelpRegistrationOptions{}
 		return n, nil
@@ -25664,7 +26606,7 @@ func (x *SignatureHelpRegistrationOptions) unmarshalLSP(raw []byte, i int) (int,
 		_ = key
 		switch {
 		case keyEquals(key, `documentSelector`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -25702,7 +26644,7 @@ func (x *SignatureHelpRegistrationOptions) unmarshalLSP(raw []byte, i int) (int,
 			x.RetriggerCharacters = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -25720,7 +26662,7 @@ func (x *SignatureHelpRegistrationOptions) unmarshalLSP(raw []byte, i int) (int,
 }
 
 func (x *SignatureHelpRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -25736,7 +26678,10 @@ func (x *SignatureHelpRegistrationOptions) UnmarshalJSONFrom(dec *jsontext.Decod
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *SignatureInformation) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *SignatureInformation) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = SignatureInformation{}
 		return n, nil
@@ -25764,7 +26709,7 @@ func (x *SignatureInformation) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Label = v
 			i = n
 		case keyEquals(key, `documentation`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -25773,7 +26718,7 @@ func (x *SignatureInformation) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `parameters`):
-			v, n, err := unmarshalSliceParameterInformation(raw, i, x.Parameters)
+			v, n, err := unmarshalSliceParameterInformation(raw, i, depth+1, x.Parameters)
 			if err != nil {
 				return n, err
 			}
@@ -25792,7 +26737,7 @@ func (x *SignatureInformation) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -25810,7 +26755,7 @@ func (x *SignatureInformation) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *SignatureInformation) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -25826,7 +26771,10 @@ func (x *SignatureInformation) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *SnippetTextEdit) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *SnippetTextEdit) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = SnippetTextEdit{}
 		return n, nil
@@ -25847,13 +26795,13 @@ func (x *SnippetTextEdit) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `range`):
-			n, err := x.Range.unmarshalLSP(raw, i)
+			n, err := x.Range.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `snippet`):
-			n, err := x.Snippet.unmarshalLSP(raw, i)
+			n, err := x.Snippet.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -25866,7 +26814,7 @@ func (x *SnippetTextEdit) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.AnnotationID = ChangeAnnotationIdentifier(v)
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -25884,7 +26832,7 @@ func (x *SnippetTextEdit) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *SnippetTextEdit) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -25900,7 +26848,10 @@ func (x *SnippetTextEdit) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *StaleRequestSupportOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *StaleRequestSupportOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = StaleRequestSupportOptions{}
 		return n, nil
@@ -25935,7 +26886,7 @@ func (x *StaleRequestSupportOptions) unmarshalLSP(raw []byte, i int) (int, error
 			x.RetryOnContentModified = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -25953,7 +26904,7 @@ func (x *StaleRequestSupportOptions) unmarshalLSP(raw []byte, i int) (int, error
 }
 
 func (x *StaleRequestSupportOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -25969,7 +26920,10 @@ func (x *StaleRequestSupportOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) er
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *StaticRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *StaticRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = StaticRegistrationOptions{}
 		return n, nil
@@ -26005,7 +26959,7 @@ func (x *StaticRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error)
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -26023,7 +26977,7 @@ func (x *StaticRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error)
 }
 
 func (x *StaticRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -26039,7 +26993,10 @@ func (x *StaticRegistrationOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) err
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *StringValue) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *StringValue) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = StringValue{}
 		return n, nil
@@ -26074,7 +27031,7 @@ func (x *StringValue) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Value = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -26092,7 +27049,7 @@ func (x *StringValue) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *StringValue) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -26108,7 +27065,10 @@ func (x *StringValue) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *SymbolInformation) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *SymbolInformation) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = SymbolInformation{}
 		return n, nil
@@ -26180,13 +27140,13 @@ func (x *SymbolInformation) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		case keyEquals(key, `location`):
-			n, err := x.Location.unmarshalLSP(raw, i)
+			n, err := x.Location.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -26204,7 +27164,7 @@ func (x *SymbolInformation) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *SymbolInformation) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -26220,7 +27180,10 @@ func (x *SymbolInformation) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *TextDocumentChangeRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *TextDocumentChangeRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = TextDocumentChangeRegistrationOptions{}
 		return n, nil
@@ -26241,7 +27204,7 @@ func (x *TextDocumentChangeRegistrationOptions) unmarshalLSP(raw []byte, i int) 
 		_ = key
 		switch {
 		case keyEquals(key, `documentSelector`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -26257,7 +27220,7 @@ func (x *TextDocumentChangeRegistrationOptions) unmarshalLSP(raw []byte, i int) 
 			x.SyncKind = TextDocumentSyncKind(v)
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -26275,7 +27238,7 @@ func (x *TextDocumentChangeRegistrationOptions) unmarshalLSP(raw []byte, i int) 
 }
 
 func (x *TextDocumentChangeRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -26291,7 +27254,10 @@ func (x *TextDocumentChangeRegistrationOptions) UnmarshalJSONFrom(dec *jsontext.
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *TextDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *TextDocumentClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = TextDocumentClientCapabilities{}
 		return n, nil
@@ -26319,7 +27285,7 @@ func (x *TextDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 				if x.Synchronization == nil {
 					x.Synchronization = new(TextDocumentSyncClientCapabilities)
 				}
-				n, err := x.Synchronization.unmarshalLSP(raw, i)
+				n, err := x.Synchronization.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -26333,7 +27299,7 @@ func (x *TextDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 				if x.Filters == nil {
 					x.Filters = new(TextDocumentFilterClientCapabilities)
 				}
-				n, err := x.Filters.unmarshalLSP(raw, i)
+				n, err := x.Filters.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -26347,7 +27313,7 @@ func (x *TextDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 				if x.Completion == nil {
 					x.Completion = new(CompletionClientCapabilities)
 				}
-				n, err := x.Completion.unmarshalLSP(raw, i)
+				n, err := x.Completion.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -26361,7 +27327,7 @@ func (x *TextDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 				if x.Hover == nil {
 					x.Hover = new(HoverClientCapabilities)
 				}
-				n, err := x.Hover.unmarshalLSP(raw, i)
+				n, err := x.Hover.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -26375,7 +27341,7 @@ func (x *TextDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 				if x.SignatureHelp == nil {
 					x.SignatureHelp = new(SignatureHelpClientCapabilities)
 				}
-				n, err := x.SignatureHelp.unmarshalLSP(raw, i)
+				n, err := x.SignatureHelp.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -26389,7 +27355,7 @@ func (x *TextDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 				if x.Declaration == nil {
 					x.Declaration = new(DeclarationClientCapabilities)
 				}
-				n, err := x.Declaration.unmarshalLSP(raw, i)
+				n, err := x.Declaration.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -26403,7 +27369,7 @@ func (x *TextDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 				if x.Definition == nil {
 					x.Definition = new(DefinitionClientCapabilities)
 				}
-				n, err := x.Definition.unmarshalLSP(raw, i)
+				n, err := x.Definition.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -26417,7 +27383,7 @@ func (x *TextDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 				if x.TypeDefinition == nil {
 					x.TypeDefinition = new(TypeDefinitionClientCapabilities)
 				}
-				n, err := x.TypeDefinition.unmarshalLSP(raw, i)
+				n, err := x.TypeDefinition.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -26431,7 +27397,7 @@ func (x *TextDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 				if x.Implementation == nil {
 					x.Implementation = new(ImplementationClientCapabilities)
 				}
-				n, err := x.Implementation.unmarshalLSP(raw, i)
+				n, err := x.Implementation.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -26445,7 +27411,7 @@ func (x *TextDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 				if x.References == nil {
 					x.References = new(ReferenceClientCapabilities)
 				}
-				n, err := x.References.unmarshalLSP(raw, i)
+				n, err := x.References.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -26459,7 +27425,7 @@ func (x *TextDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 				if x.DocumentHighlight == nil {
 					x.DocumentHighlight = new(DocumentHighlightClientCapabilities)
 				}
-				n, err := x.DocumentHighlight.unmarshalLSP(raw, i)
+				n, err := x.DocumentHighlight.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -26473,7 +27439,7 @@ func (x *TextDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 				if x.DocumentSymbol == nil {
 					x.DocumentSymbol = new(DocumentSymbolClientCapabilities)
 				}
-				n, err := x.DocumentSymbol.unmarshalLSP(raw, i)
+				n, err := x.DocumentSymbol.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -26487,7 +27453,7 @@ func (x *TextDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 				if x.CodeAction == nil {
 					x.CodeAction = new(CodeActionClientCapabilities)
 				}
-				n, err := x.CodeAction.unmarshalLSP(raw, i)
+				n, err := x.CodeAction.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -26501,7 +27467,7 @@ func (x *TextDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 				if x.CodeLens == nil {
 					x.CodeLens = new(CodeLensClientCapabilities)
 				}
-				n, err := x.CodeLens.unmarshalLSP(raw, i)
+				n, err := x.CodeLens.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -26515,7 +27481,7 @@ func (x *TextDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 				if x.DocumentLink == nil {
 					x.DocumentLink = new(DocumentLinkClientCapabilities)
 				}
-				n, err := x.DocumentLink.unmarshalLSP(raw, i)
+				n, err := x.DocumentLink.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -26529,7 +27495,7 @@ func (x *TextDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 				if x.ColorProvider == nil {
 					x.ColorProvider = new(DocumentColorClientCapabilities)
 				}
-				n, err := x.ColorProvider.unmarshalLSP(raw, i)
+				n, err := x.ColorProvider.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -26543,7 +27509,7 @@ func (x *TextDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 				if x.Formatting == nil {
 					x.Formatting = new(DocumentFormattingClientCapabilities)
 				}
-				n, err := x.Formatting.unmarshalLSP(raw, i)
+				n, err := x.Formatting.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -26557,7 +27523,7 @@ func (x *TextDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 				if x.RangeFormatting == nil {
 					x.RangeFormatting = new(DocumentRangeFormattingClientCapabilities)
 				}
-				n, err := x.RangeFormatting.unmarshalLSP(raw, i)
+				n, err := x.RangeFormatting.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -26571,7 +27537,7 @@ func (x *TextDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 				if x.OnTypeFormatting == nil {
 					x.OnTypeFormatting = new(DocumentOnTypeFormattingClientCapabilities)
 				}
-				n, err := x.OnTypeFormatting.unmarshalLSP(raw, i)
+				n, err := x.OnTypeFormatting.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -26585,7 +27551,7 @@ func (x *TextDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 				if x.Rename == nil {
 					x.Rename = new(RenameClientCapabilities)
 				}
-				n, err := x.Rename.unmarshalLSP(raw, i)
+				n, err := x.Rename.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -26599,7 +27565,7 @@ func (x *TextDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 				if x.FoldingRange == nil {
 					x.FoldingRange = new(FoldingRangeClientCapabilities)
 				}
-				n, err := x.FoldingRange.unmarshalLSP(raw, i)
+				n, err := x.FoldingRange.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -26613,7 +27579,7 @@ func (x *TextDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 				if x.SelectionRange == nil {
 					x.SelectionRange = new(SelectionRangeClientCapabilities)
 				}
-				n, err := x.SelectionRange.unmarshalLSP(raw, i)
+				n, err := x.SelectionRange.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -26627,7 +27593,7 @@ func (x *TextDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 				if x.PublishDiagnostics == nil {
 					x.PublishDiagnostics = new(PublishDiagnosticsClientCapabilities)
 				}
-				n, err := x.PublishDiagnostics.unmarshalLSP(raw, i)
+				n, err := x.PublishDiagnostics.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -26641,14 +27607,14 @@ func (x *TextDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 				if x.CallHierarchy == nil {
 					x.CallHierarchy = new(CallHierarchyClientCapabilities)
 				}
-				n, err := x.CallHierarchy.unmarshalLSP(raw, i)
+				n, err := x.CallHierarchy.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
 				i = n
 			}
 		case keyEquals(key, `semanticTokens`):
-			n, err := x.SemanticTokens.unmarshalLSP(raw, i)
+			n, err := x.SemanticTokens.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -26661,7 +27627,7 @@ func (x *TextDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 				if x.LinkedEditingRange == nil {
 					x.LinkedEditingRange = new(LinkedEditingRangeClientCapabilities)
 				}
-				n, err := x.LinkedEditingRange.unmarshalLSP(raw, i)
+				n, err := x.LinkedEditingRange.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -26675,7 +27641,7 @@ func (x *TextDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 				if x.Moniker == nil {
 					x.Moniker = new(MonikerClientCapabilities)
 				}
-				n, err := x.Moniker.unmarshalLSP(raw, i)
+				n, err := x.Moniker.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -26689,7 +27655,7 @@ func (x *TextDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 				if x.TypeHierarchy == nil {
 					x.TypeHierarchy = new(TypeHierarchyClientCapabilities)
 				}
-				n, err := x.TypeHierarchy.unmarshalLSP(raw, i)
+				n, err := x.TypeHierarchy.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -26703,7 +27669,7 @@ func (x *TextDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 				if x.InlineValue == nil {
 					x.InlineValue = new(InlineValueClientCapabilities)
 				}
-				n, err := x.InlineValue.unmarshalLSP(raw, i)
+				n, err := x.InlineValue.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -26717,7 +27683,7 @@ func (x *TextDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 				if x.InlayHint == nil {
 					x.InlayHint = new(InlayHintClientCapabilities)
 				}
-				n, err := x.InlayHint.unmarshalLSP(raw, i)
+				n, err := x.InlayHint.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -26731,7 +27697,7 @@ func (x *TextDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 				if x.Diagnostic == nil {
 					x.Diagnostic = new(DiagnosticClientCapabilities)
 				}
-				n, err := x.Diagnostic.unmarshalLSP(raw, i)
+				n, err := x.Diagnostic.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -26745,14 +27711,14 @@ func (x *TextDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 				if x.InlineCompletion == nil {
 					x.InlineCompletion = new(InlineCompletionClientCapabilities)
 				}
-				n, err := x.InlineCompletion.unmarshalLSP(raw, i)
+				n, err := x.InlineCompletion.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -26770,7 +27736,7 @@ func (x *TextDocumentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, e
 }
 
 func (x *TextDocumentClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -26786,7 +27752,10 @@ func (x *TextDocumentClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Decoder
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *TextDocumentContentChangePartial) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *TextDocumentContentChangePartial) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = TextDocumentContentChangePartial{}
 		return n, nil
@@ -26807,7 +27776,7 @@ func (x *TextDocumentContentChangePartial) unmarshalLSP(raw []byte, i int) (int,
 		_ = key
 		switch {
 		case keyEquals(key, `range`):
-			n, err := x.Range.unmarshalLSP(raw, i)
+			n, err := x.Range.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -26832,7 +27801,7 @@ func (x *TextDocumentContentChangePartial) unmarshalLSP(raw []byte, i int) (int,
 			x.Text = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -26850,7 +27819,7 @@ func (x *TextDocumentContentChangePartial) unmarshalLSP(raw []byte, i int) (int,
 }
 
 func (x *TextDocumentContentChangePartial) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -26866,7 +27835,10 @@ func (x *TextDocumentContentChangePartial) UnmarshalJSONFrom(dec *jsontext.Decod
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *TextDocumentContentChangeWholeDocument) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *TextDocumentContentChangeWholeDocument) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = TextDocumentContentChangeWholeDocument{}
 		return n, nil
@@ -26894,7 +27866,7 @@ func (x *TextDocumentContentChangeWholeDocument) unmarshalLSP(raw []byte, i int)
 			x.Text = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -26912,7 +27884,7 @@ func (x *TextDocumentContentChangeWholeDocument) unmarshalLSP(raw []byte, i int)
 }
 
 func (x *TextDocumentContentChangeWholeDocument) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -26928,7 +27900,10 @@ func (x *TextDocumentContentChangeWholeDocument) UnmarshalJSONFrom(dec *jsontext
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *TextDocumentContentClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *TextDocumentContentClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = TextDocumentContentClientCapabilities{}
 		return n, nil
@@ -26964,7 +27939,7 @@ func (x *TextDocumentContentClientCapabilities) unmarshalLSP(raw []byte, i int) 
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -26982,7 +27957,7 @@ func (x *TextDocumentContentClientCapabilities) unmarshalLSP(raw []byte, i int) 
 }
 
 func (x *TextDocumentContentClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -26998,7 +27973,10 @@ func (x *TextDocumentContentClientCapabilities) UnmarshalJSONFrom(dec *jsontext.
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *TextDocumentContentOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *TextDocumentContentOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = TextDocumentContentOptions{}
 		return n, nil
@@ -27026,7 +28004,7 @@ func (x *TextDocumentContentOptions) unmarshalLSP(raw []byte, i int) (int, error
 			x.Schemes = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -27044,7 +28022,7 @@ func (x *TextDocumentContentOptions) unmarshalLSP(raw []byte, i int) (int, error
 }
 
 func (x *TextDocumentContentOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -27060,7 +28038,10 @@ func (x *TextDocumentContentOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) er
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *TextDocumentContentParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *TextDocumentContentParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = TextDocumentContentParams{}
 		return n, nil
@@ -27088,7 +28069,7 @@ func (x *TextDocumentContentParams) unmarshalLSP(raw []byte, i int) (int, error)
 			x.URI = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -27106,7 +28087,7 @@ func (x *TextDocumentContentParams) unmarshalLSP(raw []byte, i int) (int, error)
 }
 
 func (x *TextDocumentContentParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -27122,7 +28103,10 @@ func (x *TextDocumentContentParams) UnmarshalJSONFrom(dec *jsontext.Decoder) err
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *TextDocumentContentRefreshParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *TextDocumentContentRefreshParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = TextDocumentContentRefreshParams{}
 		return n, nil
@@ -27150,7 +28134,7 @@ func (x *TextDocumentContentRefreshParams) unmarshalLSP(raw []byte, i int) (int,
 			x.URI = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -27168,7 +28152,7 @@ func (x *TextDocumentContentRefreshParams) unmarshalLSP(raw []byte, i int) (int,
 }
 
 func (x *TextDocumentContentRefreshParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -27184,7 +28168,10 @@ func (x *TextDocumentContentRefreshParams) UnmarshalJSONFrom(dec *jsontext.Decod
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *TextDocumentContentRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *TextDocumentContentRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = TextDocumentContentRegistrationOptions{}
 		return n, nil
@@ -27227,7 +28214,7 @@ func (x *TextDocumentContentRegistrationOptions) unmarshalLSP(raw []byte, i int)
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -27245,7 +28232,7 @@ func (x *TextDocumentContentRegistrationOptions) unmarshalLSP(raw []byte, i int)
 }
 
 func (x *TextDocumentContentRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -27261,7 +28248,10 @@ func (x *TextDocumentContentRegistrationOptions) UnmarshalJSONFrom(dec *jsontext
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *TextDocumentContentResult) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *TextDocumentContentResult) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = TextDocumentContentResult{}
 		return n, nil
@@ -27289,7 +28279,7 @@ func (x *TextDocumentContentResult) unmarshalLSP(raw []byte, i int) (int, error)
 			x.Text = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -27307,7 +28297,7 @@ func (x *TextDocumentContentResult) unmarshalLSP(raw []byte, i int) (int, error)
 }
 
 func (x *TextDocumentContentResult) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -27323,7 +28313,10 @@ func (x *TextDocumentContentResult) UnmarshalJSONFrom(dec *jsontext.Decoder) err
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *TextDocumentEdit) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *TextDocumentEdit) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = TextDocumentEdit{}
 		return n, nil
@@ -27344,20 +28337,20 @@ func (x *TextDocumentEdit) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `edits`):
-			v, n, err := unmarshalSliceTextDocumentEditElement(raw, i, x.Edits)
+			v, n, err := unmarshalSliceTextDocumentEditElement(raw, i, depth+1, x.Edits)
 			if err != nil {
 				return n, err
 			}
 			x.Edits = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -27375,7 +28368,7 @@ func (x *TextDocumentEdit) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *TextDocumentEdit) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -27391,7 +28384,10 @@ func (x *TextDocumentEdit) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *TextDocumentFilterClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *TextDocumentFilterClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = TextDocumentFilterClientCapabilities{}
 		return n, nil
@@ -27427,7 +28423,7 @@ func (x *TextDocumentFilterClientCapabilities) unmarshalLSP(raw []byte, i int) (
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -27445,7 +28441,7 @@ func (x *TextDocumentFilterClientCapabilities) unmarshalLSP(raw []byte, i int) (
 }
 
 func (x *TextDocumentFilterClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -27461,7 +28457,10 @@ func (x *TextDocumentFilterClientCapabilities) UnmarshalJSONFrom(dec *jsontext.D
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *TextDocumentFilterLanguage) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *TextDocumentFilterLanguage) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = TextDocumentFilterLanguage{}
 		return n, nil
@@ -27504,7 +28503,7 @@ func (x *TextDocumentFilterLanguage) unmarshalLSP(raw []byte, i int) (int, error
 				i = n
 			}
 		case keyEquals(key, `pattern`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -27513,7 +28512,7 @@ func (x *TextDocumentFilterLanguage) unmarshalLSP(raw []byte, i int) (int, error
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -27531,7 +28530,7 @@ func (x *TextDocumentFilterLanguage) unmarshalLSP(raw []byte, i int) (int, error
 }
 
 func (x *TextDocumentFilterLanguage) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -27547,7 +28546,10 @@ func (x *TextDocumentFilterLanguage) UnmarshalJSONFrom(dec *jsontext.Decoder) er
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *TextDocumentFilterPattern) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *TextDocumentFilterPattern) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = TextDocumentFilterPattern{}
 		return n, nil
@@ -27598,7 +28600,7 @@ func (x *TextDocumentFilterPattern) unmarshalLSP(raw []byte, i int) (int, error)
 				i = n
 			}
 		case keyEquals(key, `pattern`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -27607,7 +28609,7 @@ func (x *TextDocumentFilterPattern) unmarshalLSP(raw []byte, i int) (int, error)
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -27625,7 +28627,7 @@ func (x *TextDocumentFilterPattern) unmarshalLSP(raw []byte, i int) (int, error)
 }
 
 func (x *TextDocumentFilterPattern) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -27641,7 +28643,10 @@ func (x *TextDocumentFilterPattern) UnmarshalJSONFrom(dec *jsontext.Decoder) err
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *TextDocumentFilterScheme) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *TextDocumentFilterScheme) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = TextDocumentFilterScheme{}
 		return n, nil
@@ -27684,7 +28689,7 @@ func (x *TextDocumentFilterScheme) unmarshalLSP(raw []byte, i int) (int, error) 
 			x.Scheme = v
 			i = n
 		case keyEquals(key, `pattern`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -27693,7 +28698,7 @@ func (x *TextDocumentFilterScheme) unmarshalLSP(raw []byte, i int) (int, error) 
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -27711,7 +28716,7 @@ func (x *TextDocumentFilterScheme) unmarshalLSP(raw []byte, i int) (int, error) 
 }
 
 func (x *TextDocumentFilterScheme) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -27727,7 +28732,10 @@ func (x *TextDocumentFilterScheme) UnmarshalJSONFrom(dec *jsontext.Decoder) erro
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *TextDocumentIdentifier) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *TextDocumentIdentifier) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = TextDocumentIdentifier{}
 		return n, nil
@@ -27755,7 +28763,7 @@ func (x *TextDocumentIdentifier) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.URI = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -27773,7 +28781,7 @@ func (x *TextDocumentIdentifier) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *TextDocumentIdentifier) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -27789,7 +28797,10 @@ func (x *TextDocumentIdentifier) UnmarshalJSONFrom(dec *jsontext.Decoder) error 
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *TextDocumentItem) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *TextDocumentItem) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = TextDocumentItem{}
 		return n, nil
@@ -27838,7 +28849,7 @@ func (x *TextDocumentItem) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Text = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -27856,7 +28867,7 @@ func (x *TextDocumentItem) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *TextDocumentItem) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -27872,7 +28883,10 @@ func (x *TextDocumentItem) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *TextDocumentPositionParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *TextDocumentPositionParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = TextDocumentPositionParams{}
 		return n, nil
@@ -27893,19 +28907,19 @@ func (x *TextDocumentPositionParams) unmarshalLSP(raw []byte, i int) (int, error
 		_ = key
 		switch {
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `position`):
-			n, err := x.Position.unmarshalLSP(raw, i)
+			n, err := x.Position.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -27923,7 +28937,7 @@ func (x *TextDocumentPositionParams) unmarshalLSP(raw []byte, i int) (int, error
 }
 
 func (x *TextDocumentPositionParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -27939,7 +28953,10 @@ func (x *TextDocumentPositionParams) UnmarshalJSONFrom(dec *jsontext.Decoder) er
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *TextDocumentRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *TextDocumentRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = TextDocumentRegistrationOptions{}
 		return n, nil
@@ -27960,7 +28977,7 @@ func (x *TextDocumentRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, 
 		_ = key
 		switch {
 		case keyEquals(key, `documentSelector`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -27969,7 +28986,7 @@ func (x *TextDocumentRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, 
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -27987,7 +29004,7 @@ func (x *TextDocumentRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, 
 }
 
 func (x *TextDocumentRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -28003,7 +29020,10 @@ func (x *TextDocumentRegistrationOptions) UnmarshalJSONFrom(dec *jsontext.Decode
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *TextDocumentSaveRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *TextDocumentSaveRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = TextDocumentSaveRegistrationOptions{}
 		return n, nil
@@ -28024,7 +29044,7 @@ func (x *TextDocumentSaveRegistrationOptions) unmarshalLSP(raw []byte, i int) (i
 		_ = key
 		switch {
 		case keyEquals(key, `documentSelector`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -28048,7 +29068,7 @@ func (x *TextDocumentSaveRegistrationOptions) unmarshalLSP(raw []byte, i int) (i
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -28066,7 +29086,7 @@ func (x *TextDocumentSaveRegistrationOptions) unmarshalLSP(raw []byte, i int) (i
 }
 
 func (x *TextDocumentSaveRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -28082,7 +29102,10 @@ func (x *TextDocumentSaveRegistrationOptions) UnmarshalJSONFrom(dec *jsontext.De
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *TextDocumentSyncClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *TextDocumentSyncClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = TextDocumentSyncClientCapabilities{}
 		return n, nil
@@ -28163,7 +29186,7 @@ func (x *TextDocumentSyncClientCapabilities) unmarshalLSP(raw []byte, i int) (in
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -28181,7 +29204,7 @@ func (x *TextDocumentSyncClientCapabilities) unmarshalLSP(raw []byte, i int) (in
 }
 
 func (x *TextDocumentSyncClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -28197,7 +29220,10 @@ func (x *TextDocumentSyncClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Dec
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *TextDocumentSyncOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *TextDocumentSyncOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = TextDocumentSyncOptions{}
 		return n, nil
@@ -28278,7 +29304,7 @@ func (x *TextDocumentSyncOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		case keyEquals(key, `save`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -28287,7 +29313,7 @@ func (x *TextDocumentSyncOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -28305,7 +29331,7 @@ func (x *TextDocumentSyncOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *TextDocumentSyncOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -28321,7 +29347,10 @@ func (x *TextDocumentSyncOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *TextEdit) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *TextEdit) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = TextEdit{}
 		return n, nil
@@ -28342,7 +29371,7 @@ func (x *TextEdit) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `range`):
-			n, err := x.Range.unmarshalLSP(raw, i)
+			n, err := x.Range.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -28355,7 +29384,7 @@ func (x *TextEdit) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.NewText = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -28373,7 +29402,7 @@ func (x *TextEdit) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *TextEdit) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -28389,7 +29418,10 @@ func (x *TextEdit) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *TypeDefinitionClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *TypeDefinitionClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = TypeDefinitionClientCapabilities{}
 		return n, nil
@@ -28440,7 +29472,7 @@ func (x *TypeDefinitionClientCapabilities) unmarshalLSP(raw []byte, i int) (int,
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -28458,7 +29490,7 @@ func (x *TypeDefinitionClientCapabilities) unmarshalLSP(raw []byte, i int) (int,
 }
 
 func (x *TypeDefinitionClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -28474,7 +29506,10 @@ func (x *TypeDefinitionClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Decod
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *TypeDefinitionOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *TypeDefinitionOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = TypeDefinitionOptions{}
 		return n, nil
@@ -28510,7 +29545,7 @@ func (x *TypeDefinitionOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -28528,7 +29563,7 @@ func (x *TypeDefinitionOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *TypeDefinitionOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -28544,7 +29579,10 @@ func (x *TypeDefinitionOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *TypeDefinitionParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *TypeDefinitionParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = TypeDefinitionParams{}
 		return n, nil
@@ -28565,19 +29603,19 @@ func (x *TypeDefinitionParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `position`):
-			n, err := x.Position.unmarshalLSP(raw, i)
+			n, err := x.Position.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -28586,7 +29624,7 @@ func (x *TypeDefinitionParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -28595,7 +29633,7 @@ func (x *TypeDefinitionParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -28613,7 +29651,7 @@ func (x *TypeDefinitionParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *TypeDefinitionParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -28629,7 +29667,10 @@ func (x *TypeDefinitionParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *TypeDefinitionRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *TypeDefinitionRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = TypeDefinitionRegistrationOptions{}
 		return n, nil
@@ -28650,7 +29691,7 @@ func (x *TypeDefinitionRegistrationOptions) unmarshalLSP(raw []byte, i int) (int
 		_ = key
 		switch {
 		case keyEquals(key, `documentSelector`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -28689,7 +29730,7 @@ func (x *TypeDefinitionRegistrationOptions) unmarshalLSP(raw []byte, i int) (int
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -28707,7 +29748,7 @@ func (x *TypeDefinitionRegistrationOptions) unmarshalLSP(raw []byte, i int) (int
 }
 
 func (x *TypeDefinitionRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -28723,7 +29764,10 @@ func (x *TypeDefinitionRegistrationOptions) UnmarshalJSONFrom(dec *jsontext.Deco
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *TypeHierarchyClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *TypeHierarchyClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = TypeHierarchyClientCapabilities{}
 		return n, nil
@@ -28759,7 +29803,7 @@ func (x *TypeHierarchyClientCapabilities) unmarshalLSP(raw []byte, i int) (int, 
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -28777,7 +29821,7 @@ func (x *TypeHierarchyClientCapabilities) unmarshalLSP(raw []byte, i int) (int, 
 }
 
 func (x *TypeHierarchyClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -28793,7 +29837,10 @@ func (x *TypeHierarchyClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Decode
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *TypeHierarchyItem) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *TypeHierarchyItem) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = TypeHierarchyItem{}
 		return n, nil
@@ -28857,26 +29904,26 @@ func (x *TypeHierarchyItem) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.URI = v
 			i = n
 		case keyEquals(key, `range`):
-			n, err := x.Range.unmarshalLSP(raw, i)
+			n, err := x.Range.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `selectionRange`):
-			n, err := x.SelectionRange.unmarshalLSP(raw, i)
+			n, err := x.SelectionRange.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `data`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			x.Data = jsontext.Value(val)
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -28894,7 +29941,7 @@ func (x *TypeHierarchyItem) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *TypeHierarchyItem) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -28910,7 +29957,10 @@ func (x *TypeHierarchyItem) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *TypeHierarchyOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *TypeHierarchyOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = TypeHierarchyOptions{}
 		return n, nil
@@ -28946,7 +29996,7 @@ func (x *TypeHierarchyOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -28964,7 +30014,7 @@ func (x *TypeHierarchyOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *TypeHierarchyOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -28980,7 +30030,10 @@ func (x *TypeHierarchyOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *TypeHierarchyPrepareParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *TypeHierarchyPrepareParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = TypeHierarchyPrepareParams{}
 		return n, nil
@@ -29001,19 +30054,19 @@ func (x *TypeHierarchyPrepareParams) unmarshalLSP(raw []byte, i int) (int, error
 		_ = key
 		switch {
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `position`):
-			n, err := x.Position.unmarshalLSP(raw, i)
+			n, err := x.Position.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -29022,7 +30075,7 @@ func (x *TypeHierarchyPrepareParams) unmarshalLSP(raw []byte, i int) (int, error
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -29040,7 +30093,7 @@ func (x *TypeHierarchyPrepareParams) unmarshalLSP(raw []byte, i int) (int, error
 }
 
 func (x *TypeHierarchyPrepareParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -29056,7 +30109,10 @@ func (x *TypeHierarchyPrepareParams) UnmarshalJSONFrom(dec *jsontext.Decoder) er
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *TypeHierarchyRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *TypeHierarchyRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = TypeHierarchyRegistrationOptions{}
 		return n, nil
@@ -29077,7 +30133,7 @@ func (x *TypeHierarchyRegistrationOptions) unmarshalLSP(raw []byte, i int) (int,
 		_ = key
 		switch {
 		case keyEquals(key, `documentSelector`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -29116,7 +30172,7 @@ func (x *TypeHierarchyRegistrationOptions) unmarshalLSP(raw []byte, i int) (int,
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -29134,7 +30190,7 @@ func (x *TypeHierarchyRegistrationOptions) unmarshalLSP(raw []byte, i int) (int,
 }
 
 func (x *TypeHierarchyRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -29150,7 +30206,10 @@ func (x *TypeHierarchyRegistrationOptions) UnmarshalJSONFrom(dec *jsontext.Decod
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *TypeHierarchySubtypesParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *TypeHierarchySubtypesParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = TypeHierarchySubtypesParams{}
 		return n, nil
@@ -29171,7 +30230,7 @@ func (x *TypeHierarchySubtypesParams) unmarshalLSP(raw []byte, i int) (int, erro
 		_ = key
 		switch {
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -29180,7 +30239,7 @@ func (x *TypeHierarchySubtypesParams) unmarshalLSP(raw []byte, i int) (int, erro
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -29189,13 +30248,13 @@ func (x *TypeHierarchySubtypesParams) unmarshalLSP(raw []byte, i int) (int, erro
 			}
 			i = n
 		case keyEquals(key, `item`):
-			n, err := x.Item.unmarshalLSP(raw, i)
+			n, err := x.Item.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -29213,7 +30272,7 @@ func (x *TypeHierarchySubtypesParams) unmarshalLSP(raw []byte, i int) (int, erro
 }
 
 func (x *TypeHierarchySubtypesParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -29229,7 +30288,10 @@ func (x *TypeHierarchySubtypesParams) UnmarshalJSONFrom(dec *jsontext.Decoder) e
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *TypeHierarchySupertypesParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *TypeHierarchySupertypesParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = TypeHierarchySupertypesParams{}
 		return n, nil
@@ -29250,7 +30312,7 @@ func (x *TypeHierarchySupertypesParams) unmarshalLSP(raw []byte, i int) (int, er
 		_ = key
 		switch {
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -29259,7 +30321,7 @@ func (x *TypeHierarchySupertypesParams) unmarshalLSP(raw []byte, i int) (int, er
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -29268,13 +30330,13 @@ func (x *TypeHierarchySupertypesParams) unmarshalLSP(raw []byte, i int) (int, er
 			}
 			i = n
 		case keyEquals(key, `item`):
-			n, err := x.Item.unmarshalLSP(raw, i)
+			n, err := x.Item.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -29292,7 +30354,7 @@ func (x *TypeHierarchySupertypesParams) unmarshalLSP(raw []byte, i int) (int, er
 }
 
 func (x *TypeHierarchySupertypesParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -29308,7 +30370,10 @@ func (x *TypeHierarchySupertypesParams) UnmarshalJSONFrom(dec *jsontext.Decoder)
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *UnchangedDocumentDiagnosticReport) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *UnchangedDocumentDiagnosticReport) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = UnchangedDocumentDiagnosticReport{}
 		return n, nil
@@ -29343,7 +30408,7 @@ func (x *UnchangedDocumentDiagnosticReport) unmarshalLSP(raw []byte, i int) (int
 			x.ResultID = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -29361,7 +30426,7 @@ func (x *UnchangedDocumentDiagnosticReport) unmarshalLSP(raw []byte, i int) (int
 }
 
 func (x *UnchangedDocumentDiagnosticReport) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -29377,7 +30442,10 @@ func (x *UnchangedDocumentDiagnosticReport) UnmarshalJSONFrom(dec *jsontext.Deco
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *Unregistration) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *Unregistration) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = Unregistration{}
 		return n, nil
@@ -29412,7 +30480,7 @@ func (x *Unregistration) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Method = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -29430,7 +30498,7 @@ func (x *Unregistration) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *Unregistration) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -29446,7 +30514,10 @@ func (x *Unregistration) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *UnregistrationParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *UnregistrationParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = UnregistrationParams{}
 		return n, nil
@@ -29467,14 +30538,14 @@ func (x *UnregistrationParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `unregisterations`):
-			v, n, err := unmarshalSliceUnregistration(raw, i, x.Unregisterations)
+			v, n, err := unmarshalSliceUnregistration(raw, i, depth+1, x.Unregisterations)
 			if err != nil {
 				return n, err
 			}
 			x.Unregisterations = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -29492,7 +30563,7 @@ func (x *UnregistrationParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *UnregistrationParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -29508,7 +30579,10 @@ func (x *UnregistrationParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *VersionedNotebookDocumentIdentifier) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *VersionedNotebookDocumentIdentifier) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = VersionedNotebookDocumentIdentifier{}
 		return n, nil
@@ -29543,7 +30617,7 @@ func (x *VersionedNotebookDocumentIdentifier) unmarshalLSP(raw []byte, i int) (i
 			x.URI = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -29561,7 +30635,7 @@ func (x *VersionedNotebookDocumentIdentifier) unmarshalLSP(raw []byte, i int) (i
 }
 
 func (x *VersionedNotebookDocumentIdentifier) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -29577,7 +30651,10 @@ func (x *VersionedNotebookDocumentIdentifier) UnmarshalJSONFrom(dec *jsontext.De
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *VersionedTextDocumentIdentifier) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *VersionedTextDocumentIdentifier) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = VersionedTextDocumentIdentifier{}
 		return n, nil
@@ -29612,7 +30689,7 @@ func (x *VersionedTextDocumentIdentifier) unmarshalLSP(raw []byte, i int) (int, 
 			x.Version = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -29630,7 +30707,7 @@ func (x *VersionedTextDocumentIdentifier) unmarshalLSP(raw []byte, i int) (int, 
 }
 
 func (x *VersionedTextDocumentIdentifier) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -29646,7 +30723,10 @@ func (x *VersionedTextDocumentIdentifier) UnmarshalJSONFrom(dec *jsontext.Decode
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *WillSaveTextDocumentParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *WillSaveTextDocumentParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = WillSaveTextDocumentParams{}
 		return n, nil
@@ -29667,7 +30747,7 @@ func (x *WillSaveTextDocumentParams) unmarshalLSP(raw []byte, i int) (int, error
 		_ = key
 		switch {
 		case keyEquals(key, `textDocument`):
-			n, err := x.TextDocument.unmarshalLSP(raw, i)
+			n, err := x.TextDocument.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -29680,7 +30760,7 @@ func (x *WillSaveTextDocumentParams) unmarshalLSP(raw []byte, i int) (int, error
 			x.Reason = TextDocumentSaveReason(v)
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -29698,7 +30778,7 @@ func (x *WillSaveTextDocumentParams) unmarshalLSP(raw []byte, i int) (int, error
 }
 
 func (x *WillSaveTextDocumentParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -29714,7 +30794,10 @@ func (x *WillSaveTextDocumentParams) UnmarshalJSONFrom(dec *jsontext.Decoder) er
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *WindowClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *WindowClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = WindowClientCapabilities{}
 		return n, nil
@@ -29757,7 +30840,7 @@ func (x *WindowClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) 
 				if x.ShowMessage == nil {
 					x.ShowMessage = new(ShowMessageRequestClientCapabilities)
 				}
-				n, err := x.ShowMessage.unmarshalLSP(raw, i)
+				n, err := x.ShowMessage.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -29771,14 +30854,14 @@ func (x *WindowClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) 
 				if x.ShowDocument == nil {
 					x.ShowDocument = new(ShowDocumentClientCapabilities)
 				}
-				n, err := x.ShowDocument.unmarshalLSP(raw, i)
+				n, err := x.ShowDocument.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -29796,7 +30879,7 @@ func (x *WindowClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) 
 }
 
 func (x *WindowClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -29812,7 +30895,10 @@ func (x *WindowClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Decoder) erro
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *WorkDoneProgressBegin) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *WorkDoneProgressBegin) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = WorkDoneProgressBegin{}
 		return n, nil
@@ -29892,7 +30978,7 @@ func (x *WorkDoneProgressBegin) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -29910,7 +30996,7 @@ func (x *WorkDoneProgressBegin) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *WorkDoneProgressBegin) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -29926,7 +31012,10 @@ func (x *WorkDoneProgressBegin) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *WorkDoneProgressCancelParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *WorkDoneProgressCancelParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = WorkDoneProgressCancelParams{}
 		return n, nil
@@ -29947,7 +31036,7 @@ func (x *WorkDoneProgressCancelParams) unmarshalLSP(raw []byte, i int) (int, err
 		_ = key
 		switch {
 		case keyEquals(key, `token`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -29956,7 +31045,7 @@ func (x *WorkDoneProgressCancelParams) unmarshalLSP(raw []byte, i int) (int, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -29974,7 +31063,7 @@ func (x *WorkDoneProgressCancelParams) unmarshalLSP(raw []byte, i int) (int, err
 }
 
 func (x *WorkDoneProgressCancelParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -29990,7 +31079,10 @@ func (x *WorkDoneProgressCancelParams) UnmarshalJSONFrom(dec *jsontext.Decoder) 
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *WorkDoneProgressCreateParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *WorkDoneProgressCreateParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = WorkDoneProgressCreateParams{}
 		return n, nil
@@ -30011,7 +31103,7 @@ func (x *WorkDoneProgressCreateParams) unmarshalLSP(raw []byte, i int) (int, err
 		_ = key
 		switch {
 		case keyEquals(key, `token`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -30020,7 +31112,7 @@ func (x *WorkDoneProgressCreateParams) unmarshalLSP(raw []byte, i int) (int, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -30038,7 +31130,7 @@ func (x *WorkDoneProgressCreateParams) unmarshalLSP(raw []byte, i int) (int, err
 }
 
 func (x *WorkDoneProgressCreateParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -30054,7 +31146,10 @@ func (x *WorkDoneProgressCreateParams) UnmarshalJSONFrom(dec *jsontext.Decoder) 
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *WorkDoneProgressEnd) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *WorkDoneProgressEnd) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = WorkDoneProgressEnd{}
 		return n, nil
@@ -30097,7 +31192,7 @@ func (x *WorkDoneProgressEnd) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -30115,7 +31210,7 @@ func (x *WorkDoneProgressEnd) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *WorkDoneProgressEnd) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -30131,7 +31226,10 @@ func (x *WorkDoneProgressEnd) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *WorkDoneProgressOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *WorkDoneProgressOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = WorkDoneProgressOptions{}
 		return n, nil
@@ -30167,7 +31265,7 @@ func (x *WorkDoneProgressOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -30185,7 +31283,7 @@ func (x *WorkDoneProgressOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *WorkDoneProgressOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -30201,7 +31299,10 @@ func (x *WorkDoneProgressOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *WorkDoneProgressParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *WorkDoneProgressParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = WorkDoneProgressParams{}
 		return n, nil
@@ -30222,7 +31323,7 @@ func (x *WorkDoneProgressParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -30231,7 +31332,7 @@ func (x *WorkDoneProgressParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -30249,7 +31350,7 @@ func (x *WorkDoneProgressParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *WorkDoneProgressParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -30265,7 +31366,10 @@ func (x *WorkDoneProgressParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error 
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *WorkDoneProgressReport) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *WorkDoneProgressReport) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = WorkDoneProgressReport{}
 		return n, nil
@@ -30338,7 +31442,7 @@ func (x *WorkDoneProgressReport) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -30356,7 +31460,7 @@ func (x *WorkDoneProgressReport) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *WorkDoneProgressReport) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -30372,7 +31476,10 @@ func (x *WorkDoneProgressReport) UnmarshalJSONFrom(dec *jsontext.Decoder) error 
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *WorkspaceClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *WorkspaceClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = WorkspaceClientCapabilities{}
 		return n, nil
@@ -30415,7 +31522,7 @@ func (x *WorkspaceClientCapabilities) unmarshalLSP(raw []byte, i int) (int, erro
 				if x.WorkspaceEdit == nil {
 					x.WorkspaceEdit = new(WorkspaceEditClientCapabilities)
 				}
-				n, err := x.WorkspaceEdit.unmarshalLSP(raw, i)
+				n, err := x.WorkspaceEdit.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -30429,7 +31536,7 @@ func (x *WorkspaceClientCapabilities) unmarshalLSP(raw []byte, i int) (int, erro
 				if x.DidChangeConfiguration == nil {
 					x.DidChangeConfiguration = new(DidChangeConfigurationClientCapabilities)
 				}
-				n, err := x.DidChangeConfiguration.unmarshalLSP(raw, i)
+				n, err := x.DidChangeConfiguration.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -30443,7 +31550,7 @@ func (x *WorkspaceClientCapabilities) unmarshalLSP(raw []byte, i int) (int, erro
 				if x.DidChangeWatchedFiles == nil {
 					x.DidChangeWatchedFiles = new(DidChangeWatchedFilesClientCapabilities)
 				}
-				n, err := x.DidChangeWatchedFiles.unmarshalLSP(raw, i)
+				n, err := x.DidChangeWatchedFiles.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -30457,7 +31564,7 @@ func (x *WorkspaceClientCapabilities) unmarshalLSP(raw []byte, i int) (int, erro
 				if x.Symbol == nil {
 					x.Symbol = new(WorkspaceSymbolClientCapabilities)
 				}
-				n, err := x.Symbol.unmarshalLSP(raw, i)
+				n, err := x.Symbol.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -30471,7 +31578,7 @@ func (x *WorkspaceClientCapabilities) unmarshalLSP(raw []byte, i int) (int, erro
 				if x.ExecuteCommand == nil {
 					x.ExecuteCommand = new(ExecuteCommandClientCapabilities)
 				}
-				n, err := x.ExecuteCommand.unmarshalLSP(raw, i)
+				n, err := x.ExecuteCommand.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -30515,7 +31622,7 @@ func (x *WorkspaceClientCapabilities) unmarshalLSP(raw []byte, i int) (int, erro
 				if x.SemanticTokens == nil {
 					x.SemanticTokens = new(SemanticTokensWorkspaceClientCapabilities)
 				}
-				n, err := x.SemanticTokens.unmarshalLSP(raw, i)
+				n, err := x.SemanticTokens.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -30529,7 +31636,7 @@ func (x *WorkspaceClientCapabilities) unmarshalLSP(raw []byte, i int) (int, erro
 				if x.CodeLens == nil {
 					x.CodeLens = new(CodeLensWorkspaceClientCapabilities)
 				}
-				n, err := x.CodeLens.unmarshalLSP(raw, i)
+				n, err := x.CodeLens.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -30543,7 +31650,7 @@ func (x *WorkspaceClientCapabilities) unmarshalLSP(raw []byte, i int) (int, erro
 				if x.FileOperations == nil {
 					x.FileOperations = new(FileOperationClientCapabilities)
 				}
-				n, err := x.FileOperations.unmarshalLSP(raw, i)
+				n, err := x.FileOperations.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -30557,7 +31664,7 @@ func (x *WorkspaceClientCapabilities) unmarshalLSP(raw []byte, i int) (int, erro
 				if x.InlineValue == nil {
 					x.InlineValue = new(InlineValueWorkspaceClientCapabilities)
 				}
-				n, err := x.InlineValue.unmarshalLSP(raw, i)
+				n, err := x.InlineValue.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -30571,7 +31678,7 @@ func (x *WorkspaceClientCapabilities) unmarshalLSP(raw []byte, i int) (int, erro
 				if x.InlayHint == nil {
 					x.InlayHint = new(InlayHintWorkspaceClientCapabilities)
 				}
-				n, err := x.InlayHint.unmarshalLSP(raw, i)
+				n, err := x.InlayHint.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -30585,7 +31692,7 @@ func (x *WorkspaceClientCapabilities) unmarshalLSP(raw []byte, i int) (int, erro
 				if x.Diagnostics == nil {
 					x.Diagnostics = new(DiagnosticWorkspaceClientCapabilities)
 				}
-				n, err := x.Diagnostics.unmarshalLSP(raw, i)
+				n, err := x.Diagnostics.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -30599,7 +31706,7 @@ func (x *WorkspaceClientCapabilities) unmarshalLSP(raw []byte, i int) (int, erro
 				if x.FoldingRange == nil {
 					x.FoldingRange = new(FoldingRangeWorkspaceClientCapabilities)
 				}
-				n, err := x.FoldingRange.unmarshalLSP(raw, i)
+				n, err := x.FoldingRange.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -30613,14 +31720,14 @@ func (x *WorkspaceClientCapabilities) unmarshalLSP(raw []byte, i int) (int, erro
 				if x.TextDocumentContent == nil {
 					x.TextDocumentContent = new(TextDocumentContentClientCapabilities)
 				}
-				n, err := x.TextDocumentContent.unmarshalLSP(raw, i)
+				n, err := x.TextDocumentContent.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -30638,7 +31745,7 @@ func (x *WorkspaceClientCapabilities) unmarshalLSP(raw []byte, i int) (int, erro
 }
 
 func (x *WorkspaceClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -30654,7 +31761,10 @@ func (x *WorkspaceClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Decoder) e
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *WorkspaceDiagnosticParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *WorkspaceDiagnosticParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = WorkspaceDiagnosticParams{}
 		return n, nil
@@ -30675,7 +31785,7 @@ func (x *WorkspaceDiagnosticParams) unmarshalLSP(raw []byte, i int) (int, error)
 		_ = key
 		switch {
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -30684,7 +31794,7 @@ func (x *WorkspaceDiagnosticParams) unmarshalLSP(raw []byte, i int) (int, error)
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -30708,14 +31818,14 @@ func (x *WorkspaceDiagnosticParams) unmarshalLSP(raw []byte, i int) (int, error)
 				i = n
 			}
 		case keyEquals(key, `previousResultIds`):
-			v, n, err := unmarshalSlicePreviousResultID(raw, i, x.PreviousResultIds)
+			v, n, err := unmarshalSlicePreviousResultID(raw, i, depth+1, x.PreviousResultIds)
 			if err != nil {
 				return n, err
 			}
 			x.PreviousResultIds = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -30733,7 +31843,7 @@ func (x *WorkspaceDiagnosticParams) unmarshalLSP(raw []byte, i int) (int, error)
 }
 
 func (x *WorkspaceDiagnosticParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -30749,7 +31859,10 @@ func (x *WorkspaceDiagnosticParams) UnmarshalJSONFrom(dec *jsontext.Decoder) err
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *WorkspaceDiagnosticReport) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *WorkspaceDiagnosticReport) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = WorkspaceDiagnosticReport{}
 		return n, nil
@@ -30770,14 +31883,14 @@ func (x *WorkspaceDiagnosticReport) unmarshalLSP(raw []byte, i int) (int, error)
 		_ = key
 		switch {
 		case keyEquals(key, `items`):
-			v, n, err := unmarshalSliceWorkspaceDocumentDiagnosticReport(raw, i, x.Items)
+			v, n, err := unmarshalSliceWorkspaceDocumentDiagnosticReport(raw, i, depth+1, x.Items)
 			if err != nil {
 				return n, err
 			}
 			x.Items = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -30795,7 +31908,7 @@ func (x *WorkspaceDiagnosticReport) unmarshalLSP(raw []byte, i int) (int, error)
 }
 
 func (x *WorkspaceDiagnosticReport) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -30811,7 +31924,10 @@ func (x *WorkspaceDiagnosticReport) UnmarshalJSONFrom(dec *jsontext.Decoder) err
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *WorkspaceDiagnosticReportPartialResult) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *WorkspaceDiagnosticReportPartialResult) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = WorkspaceDiagnosticReportPartialResult{}
 		return n, nil
@@ -30832,14 +31948,14 @@ func (x *WorkspaceDiagnosticReportPartialResult) unmarshalLSP(raw []byte, i int)
 		_ = key
 		switch {
 		case keyEquals(key, `items`):
-			v, n, err := unmarshalSliceWorkspaceDocumentDiagnosticReport(raw, i, x.Items)
+			v, n, err := unmarshalSliceWorkspaceDocumentDiagnosticReport(raw, i, depth+1, x.Items)
 			if err != nil {
 				return n, err
 			}
 			x.Items = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -30857,7 +31973,7 @@ func (x *WorkspaceDiagnosticReportPartialResult) unmarshalLSP(raw []byte, i int)
 }
 
 func (x *WorkspaceDiagnosticReportPartialResult) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -30873,7 +31989,10 @@ func (x *WorkspaceDiagnosticReportPartialResult) UnmarshalJSONFrom(dec *jsontext
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *WorkspaceEdit) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *WorkspaceEdit) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = WorkspaceEdit{}
 		return n, nil
@@ -30894,7 +32013,7 @@ func (x *WorkspaceEdit) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `changes`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -30903,14 +32022,14 @@ func (x *WorkspaceEdit) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `documentChanges`):
-			v, n, err := unmarshalSliceDocumentChange(raw, i, x.DocumentChanges)
+			v, n, err := unmarshalSliceDocumentChange(raw, i, depth+1, x.DocumentChanges)
 			if err != nil {
 				return n, err
 			}
 			x.DocumentChanges = v
 			i = n
 		case keyEquals(key, `changeAnnotations`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -30919,7 +32038,7 @@ func (x *WorkspaceEdit) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -30937,7 +32056,7 @@ func (x *WorkspaceEdit) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *WorkspaceEdit) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -30953,7 +32072,10 @@ func (x *WorkspaceEdit) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *WorkspaceEditClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *WorkspaceEditClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = WorkspaceEditClientCapabilities{}
 		return n, nil
@@ -31025,7 +32147,7 @@ func (x *WorkspaceEditClientCapabilities) unmarshalLSP(raw []byte, i int) (int, 
 				if x.ChangeAnnotationSupport == nil {
 					x.ChangeAnnotationSupport = new(ChangeAnnotationsSupportOptions)
 				}
-				n, err := x.ChangeAnnotationSupport.unmarshalLSP(raw, i)
+				n, err := x.ChangeAnnotationSupport.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -31062,7 +32184,7 @@ func (x *WorkspaceEditClientCapabilities) unmarshalLSP(raw []byte, i int) (int, 
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -31080,7 +32202,7 @@ func (x *WorkspaceEditClientCapabilities) unmarshalLSP(raw []byte, i int) (int, 
 }
 
 func (x *WorkspaceEditClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -31096,7 +32218,10 @@ func (x *WorkspaceEditClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Decode
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *WorkspaceEditMetadata) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *WorkspaceEditMetadata) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = WorkspaceEditMetadata{}
 		return n, nil
@@ -31132,7 +32257,7 @@ func (x *WorkspaceEditMetadata) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -31150,7 +32275,7 @@ func (x *WorkspaceEditMetadata) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *WorkspaceEditMetadata) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -31166,7 +32291,10 @@ func (x *WorkspaceEditMetadata) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *WorkspaceFolder) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *WorkspaceFolder) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = WorkspaceFolder{}
 		return n, nil
@@ -31201,7 +32329,7 @@ func (x *WorkspaceFolder) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Name = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -31219,7 +32347,7 @@ func (x *WorkspaceFolder) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *WorkspaceFolder) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -31235,7 +32363,10 @@ func (x *WorkspaceFolder) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *WorkspaceFoldersChangeEvent) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *WorkspaceFoldersChangeEvent) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = WorkspaceFoldersChangeEvent{}
 		return n, nil
@@ -31256,21 +32387,21 @@ func (x *WorkspaceFoldersChangeEvent) unmarshalLSP(raw []byte, i int) (int, erro
 		_ = key
 		switch {
 		case keyEquals(key, `added`):
-			v, n, err := unmarshalSliceWorkspaceFolder(raw, i, x.Added)
+			v, n, err := unmarshalSliceWorkspaceFolder(raw, i, depth+1, x.Added)
 			if err != nil {
 				return n, err
 			}
 			x.Added = v
 			i = n
 		case keyEquals(key, `removed`):
-			v, n, err := unmarshalSliceWorkspaceFolder(raw, i, x.Removed)
+			v, n, err := unmarshalSliceWorkspaceFolder(raw, i, depth+1, x.Removed)
 			if err != nil {
 				return n, err
 			}
 			x.Removed = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -31288,7 +32419,7 @@ func (x *WorkspaceFoldersChangeEvent) unmarshalLSP(raw []byte, i int) (int, erro
 }
 
 func (x *WorkspaceFoldersChangeEvent) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -31304,7 +32435,10 @@ func (x *WorkspaceFoldersChangeEvent) UnmarshalJSONFrom(dec *jsontext.Decoder) e
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *WorkspaceFoldersInitializeParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *WorkspaceFoldersInitializeParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = WorkspaceFoldersInitializeParams{}
 		return n, nil
@@ -31329,7 +32463,7 @@ func (x *WorkspaceFoldersInitializeParams) unmarshalLSP(raw []byte, i int) (int,
 				x.WorkspaceFolders = Nullable[[]WorkspaceFolder]{set: true, null: true}
 				i = n
 			} else {
-				val, n, err := dvValue(raw, i)
+				val, n, err := dvValueDepth(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -31341,7 +32475,7 @@ func (x *WorkspaceFoldersInitializeParams) unmarshalLSP(raw []byte, i int) (int,
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -31359,7 +32493,7 @@ func (x *WorkspaceFoldersInitializeParams) unmarshalLSP(raw []byte, i int) (int,
 }
 
 func (x *WorkspaceFoldersInitializeParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -31375,7 +32509,10 @@ func (x *WorkspaceFoldersInitializeParams) UnmarshalJSONFrom(dec *jsontext.Decod
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *WorkspaceFoldersServerCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *WorkspaceFoldersServerCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = WorkspaceFoldersServerCapabilities{}
 		return n, nil
@@ -31411,7 +32548,7 @@ func (x *WorkspaceFoldersServerCapabilities) unmarshalLSP(raw []byte, i int) (in
 				i = n
 			}
 		case keyEquals(key, `changeNotifications`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -31420,7 +32557,7 @@ func (x *WorkspaceFoldersServerCapabilities) unmarshalLSP(raw []byte, i int) (in
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -31438,7 +32575,7 @@ func (x *WorkspaceFoldersServerCapabilities) unmarshalLSP(raw []byte, i int) (in
 }
 
 func (x *WorkspaceFoldersServerCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -31454,7 +32591,10 @@ func (x *WorkspaceFoldersServerCapabilities) UnmarshalJSONFrom(dec *jsontext.Dec
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *WorkspaceFullDocumentDiagnosticReport) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *WorkspaceFullDocumentDiagnosticReport) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = WorkspaceFullDocumentDiagnosticReport{}
 		return n, nil
@@ -31497,7 +32637,7 @@ func (x *WorkspaceFullDocumentDiagnosticReport) unmarshalLSP(raw []byte, i int) 
 				i = n
 			}
 		case keyEquals(key, `items`):
-			v, n, err := unmarshalSliceDiagnostic(raw, i, x.Items)
+			v, n, err := unmarshalSliceDiagnostic(raw, i, depth+1, x.Items)
 			if err != nil {
 				return n, err
 			}
@@ -31526,7 +32666,7 @@ func (x *WorkspaceFullDocumentDiagnosticReport) unmarshalLSP(raw []byte, i int) 
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -31544,7 +32684,7 @@ func (x *WorkspaceFullDocumentDiagnosticReport) unmarshalLSP(raw []byte, i int) 
 }
 
 func (x *WorkspaceFullDocumentDiagnosticReport) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -31560,7 +32700,10 @@ func (x *WorkspaceFullDocumentDiagnosticReport) UnmarshalJSONFrom(dec *jsontext.
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *WorkspaceOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *WorkspaceOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = WorkspaceOptions{}
 		return n, nil
@@ -31588,7 +32731,7 @@ func (x *WorkspaceOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 				if x.WorkspaceFolders == nil {
 					x.WorkspaceFolders = new(WorkspaceFoldersServerCapabilities)
 				}
-				n, err := x.WorkspaceFolders.unmarshalLSP(raw, i)
+				n, err := x.WorkspaceFolders.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -31602,14 +32745,14 @@ func (x *WorkspaceOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 				if x.FileOperations == nil {
 					x.FileOperations = new(FileOperationOptions)
 				}
-				n, err := x.FileOperations.unmarshalLSP(raw, i)
+				n, err := x.FileOperations.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
 				i = n
 			}
 		case keyEquals(key, `textDocumentContent`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -31618,7 +32761,7 @@ func (x *WorkspaceOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -31636,7 +32779,7 @@ func (x *WorkspaceOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *WorkspaceOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -31652,7 +32795,10 @@ func (x *WorkspaceOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *WorkspaceSymbol) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *WorkspaceSymbol) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = WorkspaceSymbol{}
 		return n, nil
@@ -31709,7 +32855,7 @@ func (x *WorkspaceSymbol) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		case keyEquals(key, `location`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -31718,14 +32864,14 @@ func (x *WorkspaceSymbol) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `data`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			x.Data = jsontext.Value(val)
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -31743,7 +32889,7 @@ func (x *WorkspaceSymbol) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *WorkspaceSymbol) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -31759,7 +32905,10 @@ func (x *WorkspaceSymbol) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *WorkspaceSymbolClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *WorkspaceSymbolClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = WorkspaceSymbolClientCapabilities{}
 		return n, nil
@@ -31802,26 +32951,26 @@ func (x *WorkspaceSymbolClientCapabilities) unmarshalLSP(raw []byte, i int) (int
 				if x.SymbolKind == nil {
 					x.SymbolKind = new(ClientSymbolKindOptions)
 				}
-				n, err := x.SymbolKind.unmarshalLSP(raw, i)
+				n, err := x.SymbolKind.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
 				i = n
 			}
 		case keyEquals(key, `tagSupport`):
-			n, err := x.TagSupport.unmarshalLSP(raw, i)
+			n, err := x.TagSupport.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `resolveSupport`):
-			n, err := x.ResolveSupport.unmarshalLSP(raw, i)
+			n, err := x.ResolveSupport.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -31839,7 +32988,7 @@ func (x *WorkspaceSymbolClientCapabilities) unmarshalLSP(raw []byte, i int) (int
 }
 
 func (x *WorkspaceSymbolClientCapabilities) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -31855,7 +33004,10 @@ func (x *WorkspaceSymbolClientCapabilities) UnmarshalJSONFrom(dec *jsontext.Deco
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *WorkspaceSymbolOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *WorkspaceSymbolOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = WorkspaceSymbolOptions{}
 		return n, nil
@@ -31906,7 +33058,7 @@ func (x *WorkspaceSymbolOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -31924,7 +33076,7 @@ func (x *WorkspaceSymbolOptions) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *WorkspaceSymbolOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -31940,7 +33092,10 @@ func (x *WorkspaceSymbolOptions) UnmarshalJSONFrom(dec *jsontext.Decoder) error 
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *WorkspaceSymbolParams) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *WorkspaceSymbolParams) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = WorkspaceSymbolParams{}
 		return n, nil
@@ -31961,7 +33116,7 @@ func (x *WorkspaceSymbolParams) unmarshalLSP(raw []byte, i int) (int, error) {
 		_ = key
 		switch {
 		case keyEquals(key, `workDoneToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -31970,7 +33125,7 @@ func (x *WorkspaceSymbolParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			}
 			i = n
 		case keyEquals(key, `partialResultToken`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -31986,7 +33141,7 @@ func (x *WorkspaceSymbolParams) unmarshalLSP(raw []byte, i int) (int, error) {
 			x.Query = v
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -32004,7 +33159,7 @@ func (x *WorkspaceSymbolParams) unmarshalLSP(raw []byte, i int) (int, error) {
 }
 
 func (x *WorkspaceSymbolParams) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -32020,7 +33175,10 @@ func (x *WorkspaceSymbolParams) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *WorkspaceSymbolRegistrationOptions) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *WorkspaceSymbolRegistrationOptions) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = WorkspaceSymbolRegistrationOptions{}
 		return n, nil
@@ -32071,7 +33229,7 @@ func (x *WorkspaceSymbolRegistrationOptions) unmarshalLSP(raw []byte, i int) (in
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -32089,7 +33247,7 @@ func (x *WorkspaceSymbolRegistrationOptions) unmarshalLSP(raw []byte, i int) (in
 }
 
 func (x *WorkspaceSymbolRegistrationOptions) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -32105,7 +33263,10 @@ func (x *WorkspaceSymbolRegistrationOptions) UnmarshalJSONFrom(dec *jsontext.Dec
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *WorkspaceUnchangedDocumentDiagnosticReport) unmarshalLSP(raw []byte, i int) (int, error) {
+func (x *WorkspaceUnchangedDocumentDiagnosticReport) unmarshalLSP(raw []byte, i, depth int) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = WorkspaceUnchangedDocumentDiagnosticReport{}
 		return n, nil
@@ -32162,7 +33323,7 @@ func (x *WorkspaceUnchangedDocumentDiagnosticReport) unmarshalLSP(raw []byte, i 
 				i = n
 			}
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -32180,7 +33341,7 @@ func (x *WorkspaceUnchangedDocumentDiagnosticReport) unmarshalLSP(raw []byte, i 
 }
 
 func (x *WorkspaceUnchangedDocumentDiagnosticReport) unmarshalLSPValue(raw jsontext.Value) error {
-	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0))
+	i, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)
 	if err != nil {
 		return err
 	}
@@ -32196,7 +33357,10 @@ func (x *WorkspaceUnchangedDocumentDiagnosticReport) UnmarshalJSONFrom(dec *json
 	return x.unmarshalLSPValue(slices.Clone(raw))
 }
 
-func (x *Diagnostic) unmarshalLSPWithScalarBoxes(raw []byte, i int, capN int, scalarBoxes *[]String, markupBoxes *[]MarkupContent) (int, error) {
+func (x *Diagnostic) unmarshalLSPWithScalarBoxes(raw []byte, i, depth int, capN int, scalarBoxes *[]String, markupBoxes *[]MarkupContent) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = Diagnostic{}
 		return n, nil
@@ -32217,7 +33381,7 @@ func (x *Diagnostic) unmarshalLSPWithScalarBoxes(raw []byte, i int, capN int, sc
 		_ = key
 		switch {
 		case keyEquals(key, `range`):
-			n, err := x.Range.unmarshalLSP(raw, i)
+			n, err := x.Range.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -32230,7 +33394,7 @@ func (x *Diagnostic) unmarshalLSPWithScalarBoxes(raw []byte, i int, capN int, sc
 			x.Severity = DiagnosticSeverity(v)
 			i = n
 		case keyEquals(key, `code`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -32239,7 +33403,7 @@ func (x *Diagnostic) unmarshalLSPWithScalarBoxes(raw []byte, i int, capN int, sc
 			}
 			i = n
 		case keyEquals(key, `codeDescription`):
-			n, err := x.CodeDescription.unmarshalLSP(raw, i)
+			n, err := x.CodeDescription.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -32257,7 +33421,7 @@ func (x *Diagnostic) unmarshalLSPWithScalarBoxes(raw []byte, i int, capN int, sc
 				i = n
 			}
 		case keyEquals(key, `message`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -32272,21 +33436,21 @@ func (x *Diagnostic) unmarshalLSPWithScalarBoxes(raw []byte, i int, capN int, sc
 			}
 			i = n
 		case keyEquals(key, `relatedInformation`):
-			v, n, err := unmarshalSliceDiagnosticRelatedInformation(raw, i, x.RelatedInformation)
+			v, n, err := unmarshalSliceDiagnosticRelatedInformation(raw, i, depth+1, x.RelatedInformation)
 			if err != nil {
 				return n, err
 			}
 			x.RelatedInformation = v
 			i = n
 		case keyEquals(key, `data`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			x.Data = jsontext.Value(val)
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -32303,7 +33467,10 @@ func (x *Diagnostic) unmarshalLSPWithScalarBoxes(raw []byte, i int, capN int, sc
 	}
 }
 
-func (x *WorkspaceSymbol) unmarshalLSPWithLocationBoxes(raw []byte, i int, capN int, locationBoxes *[]Location, locationURIOnlyBoxes *[]LocationUriOnly) (int, error) {
+func (x *WorkspaceSymbol) unmarshalLSPWithLocationBoxes(raw []byte, i, depth int, capN int, locationBoxes *[]Location, locationURIOnlyBoxes *[]LocationUriOnly) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = WorkspaceSymbol{}
 		return n, nil
@@ -32360,7 +33527,7 @@ func (x *WorkspaceSymbol) unmarshalLSPWithLocationBoxes(raw []byte, i int, capN 
 				i = n
 			}
 		case keyEquals(key, `location`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -32369,14 +33536,14 @@ func (x *WorkspaceSymbol) unmarshalLSPWithLocationBoxes(raw []byte, i int, capN 
 			}
 			i = n
 		case keyEquals(key, `data`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			x.Data = jsontext.Value(val)
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -32393,7 +33560,10 @@ func (x *WorkspaceSymbol) unmarshalLSPWithLocationBoxes(raw []byte, i int, capN 
 	}
 }
 
-func (x *CompletionItem) unmarshalLSPWithCompletionBoxes(raw []byte, i int, capN int, scalarBoxes *[]String, markupBoxes *[]MarkupContent, textEditBoxes *[]TextEdit, insertReplaceBoxes *[]InsertReplaceEdit) (int, error) {
+func (x *CompletionItem) unmarshalLSPWithCompletionBoxes(raw []byte, i, depth int, capN int, scalarBoxes *[]String, markupBoxes *[]MarkupContent, textEditBoxes *[]TextEdit, insertReplaceBoxes *[]InsertReplaceEdit) (int, error) {
+	if depth > dvMaxDepth {
+		return i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		*x = CompletionItem{}
 		return n, nil
@@ -32428,7 +33598,7 @@ func (x *CompletionItem) unmarshalLSPWithCompletionBoxes(raw []byte, i int, capN
 				if x.LabelDetails == nil {
 					x.LabelDetails = new(CompletionItemLabelDetails)
 				}
-				n, err := x.LabelDetails.unmarshalLSP(raw, i)
+				n, err := x.LabelDetails.unmarshalLSP(raw, i, depth+1)
 				if err != nil {
 					return n, err
 				}
@@ -32461,7 +33631,7 @@ func (x *CompletionItem) unmarshalLSPWithCompletionBoxes(raw []byte, i int, capN
 				i = n
 			}
 		case keyEquals(key, `documentation`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -32544,7 +33714,7 @@ func (x *CompletionItem) unmarshalLSPWithCompletionBoxes(raw []byte, i int, capN
 			x.InsertTextMode = InsertTextMode(v)
 			i = n
 		case keyEquals(key, `textEdit`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -32565,7 +33735,7 @@ func (x *CompletionItem) unmarshalLSPWithCompletionBoxes(raw []byte, i int, capN
 				i = n
 			}
 		case keyEquals(key, `additionalTextEdits`):
-			v, n, err := unmarshalSliceTextEdit(raw, i, x.AdditionalTextEdits)
+			v, n, err := unmarshalSliceTextEdit(raw, i, depth+1, x.AdditionalTextEdits)
 			if err != nil {
 				return n, err
 			}
@@ -32579,20 +33749,20 @@ func (x *CompletionItem) unmarshalLSPWithCompletionBoxes(raw []byte, i int, capN
 			x.CommitCharacters = v
 			i = n
 		case keyEquals(key, `command`):
-			n, err := x.Command.unmarshalLSP(raw, i)
+			n, err := x.Command.unmarshalLSP(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			i = n
 		case keyEquals(key, `data`):
-			val, n, err := dvValue(raw, i)
+			val, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
 			x.Data = jsontext.Value(val)
 			i = n
 		default:
-			_, n, err := dvValue(raw, i)
+			_, n, err := dvValueDepth(raw, i, depth+1)
 			if err != nil {
 				return n, err
 			}
@@ -32609,7 +33779,10 @@ func (x *CompletionItem) unmarshalLSPWithCompletionBoxes(raw []byte, i int, capN
 	}
 }
 
-func unmarshalSliceCodeActionKindDocumentation(raw []byte, i int, dst []CodeActionKindDocumentation) ([]CodeActionKindDocumentation, int, error) {
+func unmarshalSliceCodeActionKindDocumentation(raw []byte, i, depth int, dst []CodeActionKindDocumentation) ([]CodeActionKindDocumentation, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -32634,7 +33807,7 @@ func unmarshalSliceCodeActionKindDocumentation(raw []byte, i int, dst []CodeActi
 		} else {
 			out = append(out, CodeActionKindDocumentation{})
 		}
-		n, err := out[len(out)-1].unmarshalLSP(raw, i)
+		n, err := out[len(out)-1].unmarshalLSP(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -32650,7 +33823,10 @@ func unmarshalSliceCodeActionKindDocumentation(raw []byte, i int, dst []CodeActi
 	}
 }
 
-func unmarshalSliceCompletionItem(raw []byte, i int, dst []CompletionItem) ([]CompletionItem, int, error) {
+func unmarshalSliceCompletionItem(raw []byte, i, depth int, dst []CompletionItem) ([]CompletionItem, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -32678,7 +33854,7 @@ func unmarshalSliceCompletionItem(raw []byte, i int, dst []CompletionItem) ([]Co
 		} else {
 			out = append(out, CompletionItem{})
 		}
-		n, err := out[len(out)-1].unmarshalLSPWithCompletionBoxes(raw, i, capN, &scalarBoxes, &markupBoxes, &textEditBoxes, &insertReplaceBoxes)
+		n, err := out[len(out)-1].unmarshalLSPWithCompletionBoxes(raw, i, depth+1, capN, &scalarBoxes, &markupBoxes, &textEditBoxes, &insertReplaceBoxes)
 		if err != nil {
 			return dst, n, err
 		}
@@ -32694,7 +33870,10 @@ func unmarshalSliceCompletionItem(raw []byte, i int, dst []CompletionItem) ([]Co
 	}
 }
 
-func unmarshalSliceConfigurationItem(raw []byte, i int, dst []ConfigurationItem) ([]ConfigurationItem, int, error) {
+func unmarshalSliceConfigurationItem(raw []byte, i, depth int, dst []ConfigurationItem) ([]ConfigurationItem, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -32719,7 +33898,7 @@ func unmarshalSliceConfigurationItem(raw []byte, i int, dst []ConfigurationItem)
 		} else {
 			out = append(out, ConfigurationItem{})
 		}
-		n, err := out[len(out)-1].unmarshalLSP(raw, i)
+		n, err := out[len(out)-1].unmarshalLSP(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -32735,7 +33914,10 @@ func unmarshalSliceConfigurationItem(raw []byte, i int, dst []ConfigurationItem)
 	}
 }
 
-func unmarshalSliceDiagnostic(raw []byte, i int, dst []Diagnostic) ([]Diagnostic, int, error) {
+func unmarshalSliceDiagnostic(raw []byte, i, depth int, dst []Diagnostic) ([]Diagnostic, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -32761,7 +33943,7 @@ func unmarshalSliceDiagnostic(raw []byte, i int, dst []Diagnostic) ([]Diagnostic
 		} else {
 			out = append(out, Diagnostic{})
 		}
-		n, err := out[len(out)-1].unmarshalLSPWithScalarBoxes(raw, i, capN, &scalarBoxes, &markupBoxes)
+		n, err := out[len(out)-1].unmarshalLSPWithScalarBoxes(raw, i, depth+1, capN, &scalarBoxes, &markupBoxes)
 		if err != nil {
 			return dst, n, err
 		}
@@ -32777,7 +33959,10 @@ func unmarshalSliceDiagnostic(raw []byte, i int, dst []Diagnostic) ([]Diagnostic
 	}
 }
 
-func unmarshalSliceDiagnosticRelatedInformation(raw []byte, i int, dst []DiagnosticRelatedInformation) ([]DiagnosticRelatedInformation, int, error) {
+func unmarshalSliceDiagnosticRelatedInformation(raw []byte, i, depth int, dst []DiagnosticRelatedInformation) ([]DiagnosticRelatedInformation, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -32802,7 +33987,7 @@ func unmarshalSliceDiagnosticRelatedInformation(raw []byte, i int, dst []Diagnos
 		} else {
 			out = append(out, DiagnosticRelatedInformation{})
 		}
-		n, err := out[len(out)-1].unmarshalLSP(raw, i)
+		n, err := out[len(out)-1].unmarshalLSP(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -32818,7 +34003,10 @@ func unmarshalSliceDiagnosticRelatedInformation(raw []byte, i int, dst []Diagnos
 	}
 }
 
-func unmarshalSliceDocumentChange(raw []byte, i int, dst []DocumentChange) ([]DocumentChange, int, error) {
+func unmarshalSliceDocumentChange(raw []byte, i, depth int, dst []DocumentChange) ([]DocumentChange, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -32843,7 +34031,7 @@ func unmarshalSliceDocumentChange(raw []byte, i int, dst []DocumentChange) ([]Do
 		} else {
 			out = append(out, nil)
 		}
-		val, n, err := dvValue(raw, i)
+		val, n, err := dvValueDepth(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -32862,7 +34050,10 @@ func unmarshalSliceDocumentChange(raw []byte, i int, dst []DocumentChange) ([]Do
 	}
 }
 
-func unmarshalSliceDocumentFilter(raw []byte, i int, dst []DocumentFilter) ([]DocumentFilter, int, error) {
+func unmarshalSliceDocumentFilter(raw []byte, i, depth int, dst []DocumentFilter) ([]DocumentFilter, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -32887,7 +34078,7 @@ func unmarshalSliceDocumentFilter(raw []byte, i int, dst []DocumentFilter) ([]Do
 		} else {
 			out = append(out, nil)
 		}
-		val, n, err := dvValue(raw, i)
+		val, n, err := dvValueDepth(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -32906,7 +34097,10 @@ func unmarshalSliceDocumentFilter(raw []byte, i int, dst []DocumentFilter) ([]Do
 	}
 }
 
-func unmarshalSliceDocumentSymbol(raw []byte, i int, dst []DocumentSymbol) ([]DocumentSymbol, int, error) {
+func unmarshalSliceDocumentSymbol(raw []byte, i, depth int, dst []DocumentSymbol) ([]DocumentSymbol, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -32931,7 +34125,7 @@ func unmarshalSliceDocumentSymbol(raw []byte, i int, dst []DocumentSymbol) ([]Do
 		} else {
 			out = append(out, DocumentSymbol{})
 		}
-		n, err := out[len(out)-1].unmarshalLSP(raw, i)
+		n, err := out[len(out)-1].unmarshalLSP(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -32947,7 +34141,10 @@ func unmarshalSliceDocumentSymbol(raw []byte, i int, dst []DocumentSymbol) ([]Do
 	}
 }
 
-func unmarshalSliceFileCreate(raw []byte, i int, dst []FileCreate) ([]FileCreate, int, error) {
+func unmarshalSliceFileCreate(raw []byte, i, depth int, dst []FileCreate) ([]FileCreate, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -32972,7 +34169,7 @@ func unmarshalSliceFileCreate(raw []byte, i int, dst []FileCreate) ([]FileCreate
 		} else {
 			out = append(out, FileCreate{})
 		}
-		n, err := out[len(out)-1].unmarshalLSP(raw, i)
+		n, err := out[len(out)-1].unmarshalLSP(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -32988,7 +34185,10 @@ func unmarshalSliceFileCreate(raw []byte, i int, dst []FileCreate) ([]FileCreate
 	}
 }
 
-func unmarshalSliceFileDelete(raw []byte, i int, dst []FileDelete) ([]FileDelete, int, error) {
+func unmarshalSliceFileDelete(raw []byte, i, depth int, dst []FileDelete) ([]FileDelete, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -33013,7 +34213,7 @@ func unmarshalSliceFileDelete(raw []byte, i int, dst []FileDelete) ([]FileDelete
 		} else {
 			out = append(out, FileDelete{})
 		}
-		n, err := out[len(out)-1].unmarshalLSP(raw, i)
+		n, err := out[len(out)-1].unmarshalLSP(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -33029,7 +34229,10 @@ func unmarshalSliceFileDelete(raw []byte, i int, dst []FileDelete) ([]FileDelete
 	}
 }
 
-func unmarshalSliceFileEvent(raw []byte, i int, dst []FileEvent) ([]FileEvent, int, error) {
+func unmarshalSliceFileEvent(raw []byte, i, depth int, dst []FileEvent) ([]FileEvent, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -33054,7 +34257,7 @@ func unmarshalSliceFileEvent(raw []byte, i int, dst []FileEvent) ([]FileEvent, i
 		} else {
 			out = append(out, FileEvent{})
 		}
-		n, err := out[len(out)-1].unmarshalLSP(raw, i)
+		n, err := out[len(out)-1].unmarshalLSP(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -33070,7 +34273,10 @@ func unmarshalSliceFileEvent(raw []byte, i int, dst []FileEvent) ([]FileEvent, i
 	}
 }
 
-func unmarshalSliceFileOperationFilter(raw []byte, i int, dst []FileOperationFilter) ([]FileOperationFilter, int, error) {
+func unmarshalSliceFileOperationFilter(raw []byte, i, depth int, dst []FileOperationFilter) ([]FileOperationFilter, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -33095,7 +34301,7 @@ func unmarshalSliceFileOperationFilter(raw []byte, i int, dst []FileOperationFil
 		} else {
 			out = append(out, FileOperationFilter{})
 		}
-		n, err := out[len(out)-1].unmarshalLSP(raw, i)
+		n, err := out[len(out)-1].unmarshalLSP(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -33111,7 +34317,10 @@ func unmarshalSliceFileOperationFilter(raw []byte, i int, dst []FileOperationFil
 	}
 }
 
-func unmarshalSliceFileRename(raw []byte, i int, dst []FileRename) ([]FileRename, int, error) {
+func unmarshalSliceFileRename(raw []byte, i, depth int, dst []FileRename) ([]FileRename, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -33136,7 +34345,7 @@ func unmarshalSliceFileRename(raw []byte, i int, dst []FileRename) ([]FileRename
 		} else {
 			out = append(out, FileRename{})
 		}
-		n, err := out[len(out)-1].unmarshalLSP(raw, i)
+		n, err := out[len(out)-1].unmarshalLSP(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -33152,7 +34361,10 @@ func unmarshalSliceFileRename(raw []byte, i int, dst []FileRename) ([]FileRename
 	}
 }
 
-func unmarshalSliceFileSystemWatcher(raw []byte, i int, dst []FileSystemWatcher) ([]FileSystemWatcher, int, error) {
+func unmarshalSliceFileSystemWatcher(raw []byte, i, depth int, dst []FileSystemWatcher) ([]FileSystemWatcher, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -33177,7 +34389,7 @@ func unmarshalSliceFileSystemWatcher(raw []byte, i int, dst []FileSystemWatcher)
 		} else {
 			out = append(out, FileSystemWatcher{})
 		}
-		n, err := out[len(out)-1].unmarshalLSP(raw, i)
+		n, err := out[len(out)-1].unmarshalLSP(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -33193,7 +34405,10 @@ func unmarshalSliceFileSystemWatcher(raw []byte, i int, dst []FileSystemWatcher)
 	}
 }
 
-func unmarshalSliceInlayHintLabelPart(raw []byte, i int, dst []InlayHintLabelPart) ([]InlayHintLabelPart, int, error) {
+func unmarshalSliceInlayHintLabelPart(raw []byte, i, depth int, dst []InlayHintLabelPart) ([]InlayHintLabelPart, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -33218,7 +34433,7 @@ func unmarshalSliceInlayHintLabelPart(raw []byte, i int, dst []InlayHintLabelPar
 		} else {
 			out = append(out, InlayHintLabelPart{})
 		}
-		n, err := out[len(out)-1].unmarshalLSP(raw, i)
+		n, err := out[len(out)-1].unmarshalLSP(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -33234,7 +34449,10 @@ func unmarshalSliceInlayHintLabelPart(raw []byte, i int, dst []InlayHintLabelPar
 	}
 }
 
-func unmarshalSliceInlineCompletionItem(raw []byte, i int, dst []InlineCompletionItem) ([]InlineCompletionItem, int, error) {
+func unmarshalSliceInlineCompletionItem(raw []byte, i, depth int, dst []InlineCompletionItem) ([]InlineCompletionItem, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -33259,7 +34477,7 @@ func unmarshalSliceInlineCompletionItem(raw []byte, i int, dst []InlineCompletio
 		} else {
 			out = append(out, InlineCompletionItem{})
 		}
-		n, err := out[len(out)-1].unmarshalLSP(raw, i)
+		n, err := out[len(out)-1].unmarshalLSP(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -33275,7 +34493,10 @@ func unmarshalSliceInlineCompletionItem(raw []byte, i int, dst []InlineCompletio
 	}
 }
 
-func unmarshalSliceLocation(raw []byte, i int, dst []Location) ([]Location, int, error) {
+func unmarshalSliceLocation(raw []byte, i, depth int, dst []Location) ([]Location, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -33300,7 +34521,7 @@ func unmarshalSliceLocation(raw []byte, i int, dst []Location) ([]Location, int,
 		} else {
 			out = append(out, Location{})
 		}
-		n, err := out[len(out)-1].unmarshalLSP(raw, i)
+		n, err := out[len(out)-1].unmarshalLSP(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -33316,7 +34537,10 @@ func unmarshalSliceLocation(raw []byte, i int, dst []Location) ([]Location, int,
 	}
 }
 
-func unmarshalSliceMarkedString(raw []byte, i int, dst []MarkedString) ([]MarkedString, int, error) {
+func unmarshalSliceMarkedString(raw []byte, i, depth int, dst []MarkedString) ([]MarkedString, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -33341,7 +34565,7 @@ func unmarshalSliceMarkedString(raw []byte, i int, dst []MarkedString) ([]Marked
 		} else {
 			out = append(out, nil)
 		}
-		val, n, err := dvValue(raw, i)
+		val, n, err := dvValueDepth(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -33360,7 +34584,10 @@ func unmarshalSliceMarkedString(raw []byte, i int, dst []MarkedString) ([]Marked
 	}
 }
 
-func unmarshalSliceMessageActionItem(raw []byte, i int, dst []MessageActionItem) ([]MessageActionItem, int, error) {
+func unmarshalSliceMessageActionItem(raw []byte, i, depth int, dst []MessageActionItem) ([]MessageActionItem, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -33385,7 +34612,7 @@ func unmarshalSliceMessageActionItem(raw []byte, i int, dst []MessageActionItem)
 		} else {
 			out = append(out, MessageActionItem{})
 		}
-		n, err := out[len(out)-1].unmarshalLSP(raw, i)
+		n, err := out[len(out)-1].unmarshalLSP(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -33401,7 +34628,10 @@ func unmarshalSliceMessageActionItem(raw []byte, i int, dst []MessageActionItem)
 	}
 }
 
-func unmarshalSliceNotebookCell(raw []byte, i int, dst []NotebookCell) ([]NotebookCell, int, error) {
+func unmarshalSliceNotebookCell(raw []byte, i, depth int, dst []NotebookCell) ([]NotebookCell, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -33426,7 +34656,7 @@ func unmarshalSliceNotebookCell(raw []byte, i int, dst []NotebookCell) ([]Notebo
 		} else {
 			out = append(out, NotebookCell{})
 		}
-		n, err := out[len(out)-1].unmarshalLSP(raw, i)
+		n, err := out[len(out)-1].unmarshalLSP(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -33442,7 +34672,10 @@ func unmarshalSliceNotebookCell(raw []byte, i int, dst []NotebookCell) ([]Notebo
 	}
 }
 
-func unmarshalSliceNotebookCellLanguage(raw []byte, i int, dst []NotebookCellLanguage) ([]NotebookCellLanguage, int, error) {
+func unmarshalSliceNotebookCellLanguage(raw []byte, i, depth int, dst []NotebookCellLanguage) ([]NotebookCellLanguage, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -33467,7 +34700,7 @@ func unmarshalSliceNotebookCellLanguage(raw []byte, i int, dst []NotebookCellLan
 		} else {
 			out = append(out, NotebookCellLanguage{})
 		}
-		n, err := out[len(out)-1].unmarshalLSP(raw, i)
+		n, err := out[len(out)-1].unmarshalLSP(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -33483,7 +34716,10 @@ func unmarshalSliceNotebookCellLanguage(raw []byte, i int, dst []NotebookCellLan
 	}
 }
 
-func unmarshalSliceNotebookDocumentCellContentChanges(raw []byte, i int, dst []NotebookDocumentCellContentChanges) ([]NotebookDocumentCellContentChanges, int, error) {
+func unmarshalSliceNotebookDocumentCellContentChanges(raw []byte, i, depth int, dst []NotebookDocumentCellContentChanges) ([]NotebookDocumentCellContentChanges, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -33508,7 +34744,7 @@ func unmarshalSliceNotebookDocumentCellContentChanges(raw []byte, i int, dst []N
 		} else {
 			out = append(out, NotebookDocumentCellContentChanges{})
 		}
-		n, err := out[len(out)-1].unmarshalLSP(raw, i)
+		n, err := out[len(out)-1].unmarshalLSP(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -33524,7 +34760,10 @@ func unmarshalSliceNotebookDocumentCellContentChanges(raw []byte, i int, dst []N
 	}
 }
 
-func unmarshalSliceNotebookSelector(raw []byte, i int, dst []NotebookSelector) ([]NotebookSelector, int, error) {
+func unmarshalSliceNotebookSelector(raw []byte, i, depth int, dst []NotebookSelector) ([]NotebookSelector, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -33549,7 +34788,7 @@ func unmarshalSliceNotebookSelector(raw []byte, i int, dst []NotebookSelector) (
 		} else {
 			out = append(out, nil)
 		}
-		val, n, err := dvValue(raw, i)
+		val, n, err := dvValueDepth(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -33568,7 +34807,10 @@ func unmarshalSliceNotebookSelector(raw []byte, i int, dst []NotebookSelector) (
 	}
 }
 
-func unmarshalSliceParameterInformation(raw []byte, i int, dst []ParameterInformation) ([]ParameterInformation, int, error) {
+func unmarshalSliceParameterInformation(raw []byte, i, depth int, dst []ParameterInformation) ([]ParameterInformation, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -33593,7 +34835,7 @@ func unmarshalSliceParameterInformation(raw []byte, i int, dst []ParameterInform
 		} else {
 			out = append(out, ParameterInformation{})
 		}
-		n, err := out[len(out)-1].unmarshalLSP(raw, i)
+		n, err := out[len(out)-1].unmarshalLSP(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -33609,7 +34851,10 @@ func unmarshalSliceParameterInformation(raw []byte, i int, dst []ParameterInform
 	}
 }
 
-func unmarshalSlicePosition(raw []byte, i int, dst []Position) ([]Position, int, error) {
+func unmarshalSlicePosition(raw []byte, i, depth int, dst []Position) ([]Position, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -33634,7 +34879,7 @@ func unmarshalSlicePosition(raw []byte, i int, dst []Position) ([]Position, int,
 		} else {
 			out = append(out, Position{})
 		}
-		n, err := out[len(out)-1].unmarshalLSP(raw, i)
+		n, err := out[len(out)-1].unmarshalLSP(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -33650,7 +34895,10 @@ func unmarshalSlicePosition(raw []byte, i int, dst []Position) ([]Position, int,
 	}
 }
 
-func unmarshalSlicePreviousResultID(raw []byte, i int, dst []PreviousResultId) ([]PreviousResultId, int, error) {
+func unmarshalSlicePreviousResultID(raw []byte, i, depth int, dst []PreviousResultId) ([]PreviousResultId, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -33675,7 +34923,7 @@ func unmarshalSlicePreviousResultID(raw []byte, i int, dst []PreviousResultId) (
 		} else {
 			out = append(out, PreviousResultId{})
 		}
-		n, err := out[len(out)-1].unmarshalLSP(raw, i)
+		n, err := out[len(out)-1].unmarshalLSP(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -33691,7 +34939,10 @@ func unmarshalSlicePreviousResultID(raw []byte, i int, dst []PreviousResultId) (
 	}
 }
 
-func unmarshalSliceRange(raw []byte, i int, dst []Range) ([]Range, int, error) {
+func unmarshalSliceRange(raw []byte, i, depth int, dst []Range) ([]Range, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -33716,7 +34967,7 @@ func unmarshalSliceRange(raw []byte, i int, dst []Range) ([]Range, int, error) {
 		} else {
 			out = append(out, Range{})
 		}
-		n, err := out[len(out)-1].unmarshalLSP(raw, i)
+		n, err := out[len(out)-1].unmarshalLSP(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -33732,7 +34983,10 @@ func unmarshalSliceRange(raw []byte, i int, dst []Range) ([]Range, int, error) {
 	}
 }
 
-func unmarshalSliceRegistration(raw []byte, i int, dst []Registration) ([]Registration, int, error) {
+func unmarshalSliceRegistration(raw []byte, i, depth int, dst []Registration) ([]Registration, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -33757,7 +35011,7 @@ func unmarshalSliceRegistration(raw []byte, i int, dst []Registration) ([]Regist
 		} else {
 			out = append(out, Registration{})
 		}
-		n, err := out[len(out)-1].unmarshalLSP(raw, i)
+		n, err := out[len(out)-1].unmarshalLSP(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -33773,7 +35027,10 @@ func unmarshalSliceRegistration(raw []byte, i int, dst []Registration) ([]Regist
 	}
 }
 
-func unmarshalSliceSemanticTokensEdit(raw []byte, i int, dst []SemanticTokensEdit) ([]SemanticTokensEdit, int, error) {
+func unmarshalSliceSemanticTokensEdit(raw []byte, i, depth int, dst []SemanticTokensEdit) ([]SemanticTokensEdit, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -33798,7 +35055,7 @@ func unmarshalSliceSemanticTokensEdit(raw []byte, i int, dst []SemanticTokensEdi
 		} else {
 			out = append(out, SemanticTokensEdit{})
 		}
-		n, err := out[len(out)-1].unmarshalLSP(raw, i)
+		n, err := out[len(out)-1].unmarshalLSP(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -33814,7 +35071,10 @@ func unmarshalSliceSemanticTokensEdit(raw []byte, i int, dst []SemanticTokensEdi
 	}
 }
 
-func unmarshalSliceSignatureInformation(raw []byte, i int, dst []SignatureInformation) ([]SignatureInformation, int, error) {
+func unmarshalSliceSignatureInformation(raw []byte, i, depth int, dst []SignatureInformation) ([]SignatureInformation, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -33839,7 +35099,7 @@ func unmarshalSliceSignatureInformation(raw []byte, i int, dst []SignatureInform
 		} else {
 			out = append(out, SignatureInformation{})
 		}
-		n, err := out[len(out)-1].unmarshalLSP(raw, i)
+		n, err := out[len(out)-1].unmarshalLSP(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -33855,7 +35115,10 @@ func unmarshalSliceSignatureInformation(raw []byte, i int, dst []SignatureInform
 	}
 }
 
-func unmarshalSliceSymbolInformation(raw []byte, i int, dst []SymbolInformation) ([]SymbolInformation, int, error) {
+func unmarshalSliceSymbolInformation(raw []byte, i, depth int, dst []SymbolInformation) ([]SymbolInformation, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -33880,7 +35143,7 @@ func unmarshalSliceSymbolInformation(raw []byte, i int, dst []SymbolInformation)
 		} else {
 			out = append(out, SymbolInformation{})
 		}
-		n, err := out[len(out)-1].unmarshalLSP(raw, i)
+		n, err := out[len(out)-1].unmarshalLSP(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -33896,7 +35159,10 @@ func unmarshalSliceSymbolInformation(raw []byte, i int, dst []SymbolInformation)
 	}
 }
 
-func unmarshalSliceTextDocumentContentChangeEvent(raw []byte, i int, dst []TextDocumentContentChangeEvent) ([]TextDocumentContentChangeEvent, int, error) {
+func unmarshalSliceTextDocumentContentChangeEvent(raw []byte, i, depth int, dst []TextDocumentContentChangeEvent) ([]TextDocumentContentChangeEvent, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -33922,7 +35188,7 @@ func unmarshalSliceTextDocumentContentChangeEvent(raw []byte, i int, dst []TextD
 		} else {
 			out = append(out, nil)
 		}
-		val, n, err := dvValue(raw, i)
+		val, n, err := dvValueDepth(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -33941,7 +35207,10 @@ func unmarshalSliceTextDocumentContentChangeEvent(raw []byte, i int, dst []TextD
 	}
 }
 
-func unmarshalSliceTextDocumentEditElement(raw []byte, i int, dst []TextDocumentEditElement) ([]TextDocumentEditElement, int, error) {
+func unmarshalSliceTextDocumentEditElement(raw []byte, i, depth int, dst []TextDocumentEditElement) ([]TextDocumentEditElement, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -33966,7 +35235,7 @@ func unmarshalSliceTextDocumentEditElement(raw []byte, i int, dst []TextDocument
 		} else {
 			out = append(out, nil)
 		}
-		val, n, err := dvValue(raw, i)
+		val, n, err := dvValueDepth(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -33985,7 +35254,10 @@ func unmarshalSliceTextDocumentEditElement(raw []byte, i int, dst []TextDocument
 	}
 }
 
-func unmarshalSliceTextDocumentIdentifier(raw []byte, i int, dst []TextDocumentIdentifier) ([]TextDocumentIdentifier, int, error) {
+func unmarshalSliceTextDocumentIdentifier(raw []byte, i, depth int, dst []TextDocumentIdentifier) ([]TextDocumentIdentifier, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -34010,7 +35282,7 @@ func unmarshalSliceTextDocumentIdentifier(raw []byte, i int, dst []TextDocumentI
 		} else {
 			out = append(out, TextDocumentIdentifier{})
 		}
-		n, err := out[len(out)-1].unmarshalLSP(raw, i)
+		n, err := out[len(out)-1].unmarshalLSP(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -34026,7 +35298,10 @@ func unmarshalSliceTextDocumentIdentifier(raw []byte, i int, dst []TextDocumentI
 	}
 }
 
-func unmarshalSliceTextDocumentItem(raw []byte, i int, dst []TextDocumentItem) ([]TextDocumentItem, int, error) {
+func unmarshalSliceTextDocumentItem(raw []byte, i, depth int, dst []TextDocumentItem) ([]TextDocumentItem, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -34051,7 +35326,7 @@ func unmarshalSliceTextDocumentItem(raw []byte, i int, dst []TextDocumentItem) (
 		} else {
 			out = append(out, TextDocumentItem{})
 		}
-		n, err := out[len(out)-1].unmarshalLSP(raw, i)
+		n, err := out[len(out)-1].unmarshalLSP(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -34067,7 +35342,10 @@ func unmarshalSliceTextDocumentItem(raw []byte, i int, dst []TextDocumentItem) (
 	}
 }
 
-func unmarshalSliceTextEdit(raw []byte, i int, dst []TextEdit) ([]TextEdit, int, error) {
+func unmarshalSliceTextEdit(raw []byte, i, depth int, dst []TextEdit) ([]TextEdit, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -34092,7 +35370,7 @@ func unmarshalSliceTextEdit(raw []byte, i int, dst []TextEdit) ([]TextEdit, int,
 		} else {
 			out = append(out, TextEdit{})
 		}
-		n, err := out[len(out)-1].unmarshalLSP(raw, i)
+		n, err := out[len(out)-1].unmarshalLSP(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -34108,7 +35386,10 @@ func unmarshalSliceTextEdit(raw []byte, i int, dst []TextEdit) ([]TextEdit, int,
 	}
 }
 
-func unmarshalSliceUnregistration(raw []byte, i int, dst []Unregistration) ([]Unregistration, int, error) {
+func unmarshalSliceUnregistration(raw []byte, i, depth int, dst []Unregistration) ([]Unregistration, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -34133,7 +35414,7 @@ func unmarshalSliceUnregistration(raw []byte, i int, dst []Unregistration) ([]Un
 		} else {
 			out = append(out, Unregistration{})
 		}
-		n, err := out[len(out)-1].unmarshalLSP(raw, i)
+		n, err := out[len(out)-1].unmarshalLSP(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -34149,7 +35430,10 @@ func unmarshalSliceUnregistration(raw []byte, i int, dst []Unregistration) ([]Un
 	}
 }
 
-func unmarshalSliceWorkspaceDocumentDiagnosticReport(raw []byte, i int, dst []WorkspaceDocumentDiagnosticReport) ([]WorkspaceDocumentDiagnosticReport, int, error) {
+func unmarshalSliceWorkspaceDocumentDiagnosticReport(raw []byte, i, depth int, dst []WorkspaceDocumentDiagnosticReport) ([]WorkspaceDocumentDiagnosticReport, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -34174,7 +35458,7 @@ func unmarshalSliceWorkspaceDocumentDiagnosticReport(raw []byte, i int, dst []Wo
 		} else {
 			out = append(out, nil)
 		}
-		val, n, err := dvValue(raw, i)
+		val, n, err := dvValueDepth(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -34193,7 +35477,10 @@ func unmarshalSliceWorkspaceDocumentDiagnosticReport(raw []byte, i int, dst []Wo
 	}
 }
 
-func unmarshalSliceWorkspaceFolder(raw []byte, i int, dst []WorkspaceFolder) ([]WorkspaceFolder, int, error) {
+func unmarshalSliceWorkspaceFolder(raw []byte, i, depth int, dst []WorkspaceFolder) ([]WorkspaceFolder, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -34218,7 +35505,7 @@ func unmarshalSliceWorkspaceFolder(raw []byte, i int, dst []WorkspaceFolder) ([]
 		} else {
 			out = append(out, WorkspaceFolder{})
 		}
-		n, err := out[len(out)-1].unmarshalLSP(raw, i)
+		n, err := out[len(out)-1].unmarshalLSP(raw, i, depth+1)
 		if err != nil {
 			return dst, n, err
 		}
@@ -34234,7 +35521,10 @@ func unmarshalSliceWorkspaceFolder(raw []byte, i int, dst []WorkspaceFolder) ([]
 	}
 }
 
-func unmarshalSliceWorkspaceSymbol(raw []byte, i int, dst []WorkspaceSymbol) ([]WorkspaceSymbol, int, error) {
+func unmarshalSliceWorkspaceSymbol(raw []byte, i, depth int, dst []WorkspaceSymbol) ([]WorkspaceSymbol, int, error) {
+	if depth > dvMaxDepth {
+		return dst, i, dvSyntaxError(i, "maximum nesting depth")
+	}
 	if n, ok := dvNull(raw, i); ok {
 		return nil, n, nil
 	}
@@ -34260,7 +35550,7 @@ func unmarshalSliceWorkspaceSymbol(raw []byte, i int, dst []WorkspaceSymbol) ([]
 		} else {
 			out = append(out, WorkspaceSymbol{})
 		}
-		n, err := out[len(out)-1].unmarshalLSPWithLocationBoxes(raw, i, capN, &locationBoxes, &locationURIOnlyBoxes)
+		n, err := out[len(out)-1].unmarshalLSPWithLocationBoxes(raw, i, depth+1, capN, &locationBoxes, &locationURIOnlyBoxes)
 		if err != nil {
 			return dst, n, err
 		}
@@ -34277,7 +35567,7 @@ func unmarshalSliceWorkspaceSymbol(raw []byte, i int, dst []WorkspaceSymbol) ([]
 }
 
 func (x *CompletionItemSlice) unmarshalLSPValue(raw jsontext.Value) error {
-	v, i, err := unmarshalSliceCompletionItem(raw, skipSpace(raw, 0), []CompletionItem(*x))
+	v, i, err := unmarshalSliceCompletionItem(raw, skipSpace(raw, 0), 0, []CompletionItem(*x))
 	if err != nil {
 		return err
 	}
@@ -34334,7 +35624,7 @@ func (x *DefinitionLinkSlice) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 }
 
 func (x *DocumentSelector) unmarshalLSPValue(raw jsontext.Value) error {
-	v, i, err := unmarshalSliceDocumentFilter(raw, skipSpace(raw, 0), []DocumentFilter(*x))
+	v, i, err := unmarshalSliceDocumentFilter(raw, skipSpace(raw, 0), 0, []DocumentFilter(*x))
 	if err != nil {
 		return err
 	}
@@ -34355,7 +35645,7 @@ func (x *DocumentSelector) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 }
 
 func (x *DocumentSymbolSlice) unmarshalLSPValue(raw jsontext.Value) error {
-	v, i, err := unmarshalSliceDocumentSymbol(raw, skipSpace(raw, 0), []DocumentSymbol(*x))
+	v, i, err := unmarshalSliceDocumentSymbol(raw, skipSpace(raw, 0), 0, []DocumentSymbol(*x))
 	if err != nil {
 		return err
 	}
@@ -34376,7 +35666,7 @@ func (x *DocumentSymbolSlice) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 }
 
 func (x *InlayHintLabelPartSlice) unmarshalLSPValue(raw jsontext.Value) error {
-	v, i, err := unmarshalSliceInlayHintLabelPart(raw, skipSpace(raw, 0), []InlayHintLabelPart(*x))
+	v, i, err := unmarshalSliceInlayHintLabelPart(raw, skipSpace(raw, 0), 0, []InlayHintLabelPart(*x))
 	if err != nil {
 		return err
 	}
@@ -34397,7 +35687,7 @@ func (x *InlayHintLabelPartSlice) UnmarshalJSONFrom(dec *jsontext.Decoder) error
 }
 
 func (x *InlineCompletionItemSlice) unmarshalLSPValue(raw jsontext.Value) error {
-	v, i, err := unmarshalSliceInlineCompletionItem(raw, skipSpace(raw, 0), []InlineCompletionItem(*x))
+	v, i, err := unmarshalSliceInlineCompletionItem(raw, skipSpace(raw, 0), 0, []InlineCompletionItem(*x))
 	if err != nil {
 		return err
 	}
@@ -34418,7 +35708,7 @@ func (x *InlineCompletionItemSlice) UnmarshalJSONFrom(dec *jsontext.Decoder) err
 }
 
 func (x *LocationSlice) unmarshalLSPValue(raw jsontext.Value) error {
-	v, i, err := unmarshalSliceLocation(raw, skipSpace(raw, 0), []Location(*x))
+	v, i, err := unmarshalSliceLocation(raw, skipSpace(raw, 0), 0, []Location(*x))
 	if err != nil {
 		return err
 	}
@@ -34439,7 +35729,7 @@ func (x *LocationSlice) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 }
 
 func (x *MarkedStringSlice) unmarshalLSPValue(raw jsontext.Value) error {
-	v, i, err := unmarshalSliceMarkedString(raw, skipSpace(raw, 0), []MarkedString(*x))
+	v, i, err := unmarshalSliceMarkedString(raw, skipSpace(raw, 0), 0, []MarkedString(*x))
 	if err != nil {
 		return err
 	}
@@ -34478,7 +35768,7 @@ func (x *StringSlice) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 }
 
 func (x *SymbolInformationSlice) unmarshalLSPValue(raw jsontext.Value) error {
-	v, i, err := unmarshalSliceSymbolInformation(raw, skipSpace(raw, 0), []SymbolInformation(*x))
+	v, i, err := unmarshalSliceSymbolInformation(raw, skipSpace(raw, 0), 0, []SymbolInformation(*x))
 	if err != nil {
 		return err
 	}
@@ -34499,7 +35789,7 @@ func (x *SymbolInformationSlice) UnmarshalJSONFrom(dec *jsontext.Decoder) error 
 }
 
 func (x *WorkspaceSymbolSlice) unmarshalLSPValue(raw jsontext.Value) error {
-	v, i, err := unmarshalSliceWorkspaceSymbol(raw, skipSpace(raw, 0), []WorkspaceSymbol(*x))
+	v, i, err := unmarshalSliceWorkspaceSymbol(raw, skipSpace(raw, 0), 0, []WorkspaceSymbol(*x))
 	if err != nil {
 		return err
 	}

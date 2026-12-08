@@ -4,7 +4,6 @@
 package protocol
 
 import (
-	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -33,10 +32,21 @@ import (
 // wire-correctness contract while keeping the hot known-field scalar paths out
 // of the generic token decoder.
 
-const dvMaxDepth = 10000
+const (
+	dvMaxDepth     = 1000
+	dvMaxErrRawLen = 128
+)
 
 // errDecodeTrailing reports non-whitespace bytes after a complete JSON value.
-var errDecodeTrailing = errors.New("protocol: invalid character after top-level value")
+const errDecodeTrailing = constError("protocol: invalid character after top-level value")
+
+// dvTruncateRaw bounds raw JSON payloads included in union decode error messages.
+func dvTruncateRaw(raw []byte) string {
+	if len(raw) <= dvMaxErrRawLen {
+		return string(raw)
+	}
+	return string(raw[:dvMaxErrRawLen]) + "...(truncated)"
+}
 
 // dvSyntaxError returns a positioned syntax error. It is deliberately out of
 // the inlined hot path; callers only reach it on malformed input.
@@ -97,8 +107,7 @@ func dvString(raw []byte, i int) (s string, next int, err error) {
 			return "", n + 1, nil
 		}
 		// unsafe.String aliases the per-message owned copy installed by
-		// Unmarshal/UnmarshalJSONFrom; .bench/phase2-after-M5-decode-amd64.txt
-		// records the allocation gate that justifies this hot-path risk.
+		// Unmarshal and UnmarshalJSONFrom, avoiding per-string heap copies.
 		return unsafe.String(&raw[start], n-start), n + 1, nil
 	}
 	return dvStringSlow(raw, i)
@@ -435,9 +444,8 @@ func dvUint32Slice[T ~uint32](raw []byte, i int, dst []T) (v []T, next int, err 
 }
 
 // dvStringSliceLenHint counts the elements of a string array by scanning for
-// closing quotes outside escape sequences, so dvStringSlice can size its
-// result in one allocation. String arrays cannot nest, which makes the count
-// exact for valid input; malformed input merely yields a harmless hint.
+// closing quotes outside escape sequences, capped at 4096 so malformed or huge
+// inputs cannot trigger unbounded pre-allocation.
 func dvStringSliceLenHint(raw []byte, i int) int {
 	n := 0
 	inStr := false
@@ -448,6 +456,9 @@ func dvStringSliceLenHint(raw []byte, i int) int {
 		case inStr && c == '"':
 			inStr = false
 			n++
+			if n >= 4096 {
+				return 4096
+			}
 		case !inStr && c == '"':
 			inStr = true
 		case !inStr && c == ']':
@@ -591,11 +602,17 @@ func dvDiagnosticTags(raw []byte, i int, out *DiagnosticTags) (next int, err err
 // dvValue consumes one syntactically valid JSON value and returns its raw
 // bytes. The bytes alias raw.
 func dvValue(raw []byte, i int) (val []byte, next int, err error) {
+	return dvValueDepth(raw, i, 0)
+}
+
+// dvValueDepth consumes one syntactically valid JSON value starting at nesting
+// depth and returns its raw bytes aliasing raw.
+func dvValueDepth(raw []byte, i, depth int) (val []byte, next int, err error) {
 	i = skipSpace(raw, i)
 	if i >= len(raw) {
 		return nil, len(raw), io.ErrUnexpectedEOF
 	}
-	end, err := dvValueEnd(raw, i, 0)
+	end, err := dvValueEnd(raw, i, depth)
 	if err != nil {
 		return nil, end, err
 	}

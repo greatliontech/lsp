@@ -11,7 +11,7 @@ import (
 )
 
 // This file emits the byte-level decoders: for every eligible generated struct
-// a `unmarshalLSP(raw []byte, i int) (int, error)` walker over the raw bytes,
+// a `unmarshalLSP(raw []byte, i, depth int) (int, error)` walker over the raw bytes,
 // plus an `unmarshalLSPValue` whole-value entry and an `UnmarshalJSONFrom`
 // shim so reflection contexts route into the same walker. Coverage starts from
 // all generated structs and named slices; unsupported field shapes fall back to
@@ -314,7 +314,7 @@ func renderUnmarshalJSONFromShim(b *strings.Builder, name string) {
 // covered struct.
 func renderByteValueEntry(b *strings.Builder, name string) {
 	fmt.Fprintf(b, "func (x *%s) unmarshalLSPValue(raw jsontext.Value) error {\n", name)
-	b.WriteString("\ti, err := x.unmarshalLSP(raw, skipSpace(raw, 0))\n")
+	b.WriteString("\ti, err := x.unmarshalLSP(raw, skipSpace(raw, 0), 0)\n")
 	b.WriteString("\tif err != nil {\n\t\treturn err\n\t}\n")
 	b.WriteString("\treturn dvEnd(raw, i)\n}\n\n")
 
@@ -326,7 +326,7 @@ func renderByteValueEntry(b *strings.Builder, name string) {
 func renderByteSliceValueEntry(b *strings.Builder, name, elem string, direct bool) {
 	fmt.Fprintf(b, "func (x *%s) unmarshalLSPValue(raw jsontext.Value) error {\n", name)
 	if direct {
-		fmt.Fprintf(b, "\tv, i, err := unmarshalSlice%s(raw, skipSpace(raw, 0), []%s(*x))\n", exportName(elem), elem)
+		fmt.Fprintf(b, "\tv, i, err := unmarshalSlice%s(raw, skipSpace(raw, 0), 0, []%s(*x))\n", exportName(elem), elem)
 		b.WriteString("\tif err != nil {\n\t\treturn err\n\t}\n")
 		b.WriteString("\tif err := dvEnd(raw, i); err != nil {\n\t\treturn err\n\t}\n")
 		fmt.Fprintf(b, "\t*x = %s(v)\n\treturn nil\n}\n\n", name)
@@ -351,7 +351,8 @@ func sliceWireHint(elem string) int {
 // renderByteSliceHelper emits the []T decode loop for a covered element type.
 func renderByteSliceHelper(b *strings.Builder, c *byteDecCtx, elem string) {
 	fn := "unmarshalSlice" + exportName(elem)
-	fmt.Fprintf(b, "func %s(raw []byte, i int, dst []%s) ([]%s, int, error) {\n", fn, elem, elem)
+	fmt.Fprintf(b, "func %s(raw []byte, i, depth int, dst []%s) ([]%s, int, error) {\n", fn, elem, elem)
+	b.WriteString("\tif depth > dvMaxDepth {\n\t\treturn dst, i, dvSyntaxError(i, \"maximum nesting depth\")\n\t}\n")
 	b.WriteString("\tif n, ok := dvNull(raw, i); ok {\n\t\treturn nil, n, nil\n\t}\n")
 	b.WriteString("\tif i >= len(raw) || raw[i] != '[' {\n\t\treturn dst, i, dvSyntaxError(i, \"array\")\n\t}\n")
 	b.WriteString("\ti = skipSpace(raw, i+1)\n\tout := dst[:0]\n")
@@ -390,24 +391,24 @@ func renderByteSliceHelper(b *strings.Builder, c *byteDecCtx, elem string) {
 	b.WriteString("\t\t}\n")
 	switch {
 	case elem == "Diagnostic":
-		b.WriteString("\t\tn, err := out[len(out)-1].unmarshalLSPWithScalarBoxes(raw, i, capN, &scalarBoxes, &markupBoxes)\n")
+		b.WriteString("\t\tn, err := out[len(out)-1].unmarshalLSPWithScalarBoxes(raw, i, depth+1, capN, &scalarBoxes, &markupBoxes)\n")
 		b.WriteString("\t\tif err != nil {\n\t\t\treturn dst, n, err\n\t\t}\n")
 	case elem == "WorkspaceSymbol":
-		b.WriteString("\t\tn, err := out[len(out)-1].unmarshalLSPWithLocationBoxes(raw, i, capN, &locationBoxes, &locationURIOnlyBoxes)\n")
+		b.WriteString("\t\tn, err := out[len(out)-1].unmarshalLSPWithLocationBoxes(raw, i, depth+1, capN, &locationBoxes, &locationURIOnlyBoxes)\n")
 		b.WriteString("\t\tif err != nil {\n\t\t\treturn dst, n, err\n\t\t}\n")
 	case elem == "CompletionItem":
-		b.WriteString("\t\tn, err := out[len(out)-1].unmarshalLSPWithCompletionBoxes(raw, i, capN, &scalarBoxes, &markupBoxes, &textEditBoxes, &insertReplaceBoxes)\n")
+		b.WriteString("\t\tn, err := out[len(out)-1].unmarshalLSPWithCompletionBoxes(raw, i, depth+1, capN, &scalarBoxes, &markupBoxes, &textEditBoxes, &insertReplaceBoxes)\n")
 		b.WriteString("\t\tif err != nil {\n\t\t\treturn dst, n, err\n\t\t}\n")
 	case elem == "TextDocumentContentChangeEvent":
-		b.WriteString("\t\tval, n, err := dvValue(raw, i)\n")
+		b.WriteString("\t\tval, n, err := dvValueDepth(raw, i, depth+1)\n")
 		b.WriteString("\t\tif err != nil {\n\t\t\treturn dst, n, err\n\t\t}\n")
 		b.WriteString("\t\tif err := unmarshalTextDocumentContentChangeEventValueBoxed(val, &out[len(out)-1], &partialBoxes, &wholeBoxes, capN); err != nil {\n\t\t\treturn dst, i, err\n\t\t}\n")
 	case c.unions[elem] != nil:
-		b.WriteString("\t\tval, n, err := dvValue(raw, i)\n")
+		b.WriteString("\t\tval, n, err := dvValueDepth(raw, i, depth+1)\n")
 		b.WriteString("\t\tif err != nil {\n\t\t\treturn dst, n, err\n\t\t}\n")
 		fmt.Fprintf(b, "\t\tif err := %s(val, &out[len(out)-1]); err != nil {\n\t\t\treturn dst, i, err\n\t\t}\n", c.unionValueFn(elem))
 	default:
-		b.WriteString("\t\tn, err := out[len(out)-1].unmarshalLSP(raw, i)\n")
+		b.WriteString("\t\tn, err := out[len(out)-1].unmarshalLSP(raw, i, depth+1)\n")
 		b.WriteString("\t\tif err != nil {\n\t\t\treturn dst, n, err\n\t\t}\n")
 	}
 	b.WriteString("\t\tvar done bool\n\t\tvar err2 error\n\t\ti, done, err2 = dvArrayNext(raw, n)\n")
@@ -458,7 +459,8 @@ func (g *Generator) renderBoxedByteWalkerVariants(b *strings.Builder, c *byteDec
 }
 
 func (g *Generator) renderByteWalkerMethod(b *strings.Builder, c *byteDecCtx, s *renderedStruct, method, extraParams string, override byteFieldOverride) {
-	fmt.Fprintf(b, "func (x *%s) %s(raw []byte, i int%s) (int, error) {\n", s.Name, method, extraParams)
+	fmt.Fprintf(b, "func (x *%s) %s(raw []byte, i, depth int%s) (int, error) {\n", s.Name, method, extraParams)
+	b.WriteString("\tif depth > dvMaxDepth {\n\t\treturn i, dvSyntaxError(i, \"maximum nesting depth\")\n\t}\n")
 	b.WriteString("\tif n, ok := dvNull(raw, i); ok {\n")
 	fmt.Fprintf(b, "\t\t*x = %s{}\n\t\treturn n, nil\n\t}\n", s.Name)
 	b.WriteString("\tif i >= len(raw) || raw[i] != '{' {\n\t\treturn i, dvSyntaxError(i, \"object\")\n\t}\n")
@@ -480,7 +482,7 @@ func (g *Generator) renderByteWalkerMethod(b *strings.Builder, c *byteDecCtx, s 
 		}
 		g.renderByteFieldCase(b, c, f)
 	}
-	b.WriteString("\t\tdefault:\n\t\t\t_, n, err := dvValue(raw, i)\n")
+	b.WriteString("\t\tdefault:\n\t\t\t_, n, err := dvValueDepth(raw, i, depth+1)\n")
 	b.WriteString("\t\t\tif err != nil {\n\t\t\t\treturn n, err\n\t\t\t}\n")
 	b.WriteString("\t\t\ti = n\n")
 	b.WriteString("\t\t}\n")
@@ -528,7 +530,7 @@ func renderCompletionItemBoxedFieldCase(b *strings.Builder, c *byteDecCtx, f *re
 }
 
 func emitBoxedUnionField(b *strings.Builder, c *byteDecCtx, f *renderedField, ind, fn, dst, boxes string) {
-	fmt.Fprintf(b, "%sval, n, err := dvValue(raw, i)\n", ind)
+	fmt.Fprintf(b, "%sval, n, err := dvValueDepth(raw, i, depth+1)\n", ind)
 	fmt.Fprintf(b, "%sif err != nil {\n%s\treturn n, err\n%s}\n", ind, ind, ind)
 	fmt.Fprintf(b, "%sif err := %s(val, &%s, %s); err != nil {\n%s\treturn i, dvFieldError(%s, err)\n%s}\n%si = n\n", ind, fn, dst, boxes, ind, c.fieldPath(f.JSONName), ind, ind)
 }
@@ -557,7 +559,7 @@ func (g *Generator) renderByteFieldCase(b *strings.Builder, c *byteDecCtx, f *re
 			b.WriteString("\t\t\t\tif err != nil {\n\t\t\t\t\treturn n, err\n\t\t\t\t}\n")
 			fmt.Fprintf(b, "\t\t\t\t%s = %s{set: true, value: %s}\n\t\t\t\ti = n\n", dst, t, castV(c, base))
 		} else {
-			b.WriteString("\t\t\t\tval, n, err := dvValue(raw, i)\n")
+			b.WriteString("\t\t\t\tval, n, err := dvValueDepth(raw, i, depth+1)\n")
 			b.WriteString("\t\t\t\tif err != nil {\n\t\t\t\t\treturn n, err\n\t\t\t\t}\n")
 			fmt.Fprintf(b, "\t\t\t\tvar v %s\n", base)
 			fmt.Fprintf(b, "\t\t\t\tif err := %s; err != nil {\n\t\t\t\t\treturn i, %s\n\t\t\t\t}\n", byteValueDecode(c, base, "val", "&v"), c.memberError(base, f.JSONName))
@@ -577,7 +579,7 @@ func (g *Generator) renderPlainField(b *strings.Builder, c *byteDecCtx, t, dst, 
 		fmt.Fprintf(b, "%sn, err := dvDiagnosticTags(raw, i, &%s)\n", ind, dst)
 		fmt.Fprintf(b, "%sif err != nil {\n%s\treturn n, err\n%s}\n%si = n\n", ind, ind, ind, ind)
 	case t == "LSPAny" || t == "jsontext.Value":
-		fmt.Fprintf(b, "%sval, n, err := dvValue(raw, i)\n", ind)
+		fmt.Fprintf(b, "%sval, n, err := dvValueDepth(raw, i, depth+1)\n", ind)
 		fmt.Fprintf(b, "%sif err != nil {\n%s\treturn n, err\n%s}\n", ind, ind, ind)
 		fmt.Fprintf(b, "%s%s = jsontext.Value(val)\n%si = n\n", ind, dst, ind)
 	case strings.HasPrefix(t, "*"):
@@ -586,7 +588,7 @@ func (g *Generator) renderPlainField(b *strings.Builder, c *byteDecCtx, t, dst, 
 			b.WriteString(ind + "if n, ok := dvNull(raw, i); ok {\n")
 			fmt.Fprintf(b, "%s\t%s = nil\n%s\ti = n\n%s} else {\n", ind, dst, ind, ind)
 			fmt.Fprintf(b, "%s\tif %s == nil {\n%s\t\t%s = new(%s)\n%s\t}\n", ind, dst, ind, dst, base, ind)
-			fmt.Fprintf(b, "%s\tn, err := %s.unmarshalLSP(raw, i)\n", ind, dst)
+			fmt.Fprintf(b, "%s\tn, err := %s.unmarshalLSP(raw, i, depth+1)\n", ind, dst)
 			fmt.Fprintf(b, "%s\tif err != nil {\n%s\t\treturn n, err\n%s\t}\n%s\ti = n\n%s}\n", ind, ind, ind, ind, ind)
 			return
 		}
@@ -601,10 +603,10 @@ func (g *Generator) renderPlainField(b *strings.Builder, c *byteDecCtx, t, dst, 
 		}
 		g.renderFallbackField(b, dst)
 	case c.covered[t]:
-		fmt.Fprintf(b, "%sn, err := %s.unmarshalLSP(raw, i)\n", ind, dst)
+		fmt.Fprintf(b, "%sn, err := %s.unmarshalLSP(raw, i, depth+1)\n", ind, dst)
 		fmt.Fprintf(b, "%sif err != nil {\n%s\treturn n, err\n%s}\n%si = n\n", ind, ind, ind, ind)
 	case c.unions[t] != nil:
-		fmt.Fprintf(b, "%sval, n, err := dvValue(raw, i)\n", ind)
+		fmt.Fprintf(b, "%sval, n, err := dvValueDepth(raw, i, depth+1)\n", ind)
 		fmt.Fprintf(b, "%sif err != nil {\n%s\treturn n, err\n%s}\n", ind, ind, ind)
 		fmt.Fprintf(b, "%sif err := %s(val, &%s); err != nil {\n%s\treturn i, dvFieldError(%s, err)\n%s}\n%si = n\n", ind, c.unionValueFn(t), dst, ind, c.fieldPath(jsonName), ind, ind)
 	case strings.HasPrefix(t, "[]"):
@@ -631,7 +633,7 @@ func (g *Generator) renderSliceField(b *strings.Builder, c *byteDecCtx, elem, ds
 		fmt.Fprintf(b, "%sv, n, err := dvStringSlice(raw, i, %s)\n", ind, dst)
 		fmt.Fprintf(b, "%sif err != nil {\n%s\treturn n, err\n%s}\n%s%s = v\n%si = n\n", ind, ind, ind, ind, dst, ind)
 	case c.sliceElemSet[elem]:
-		fmt.Fprintf(b, "%sv, n, err := unmarshalSlice%s(raw, i, %s)\n", ind, exportName(elem), dst)
+		fmt.Fprintf(b, "%sv, n, err := unmarshalSlice%s(raw, i, depth+1, %s)\n", ind, exportName(elem), dst)
 		fmt.Fprintf(b, "%sif err != nil {\n%s\treturn n, err\n%s}\n%s%s = v\n%si = n\n", ind, ind, ind, ind, dst, ind)
 	default:
 		g.renderFallbackField(b, dst)
@@ -641,7 +643,7 @@ func (g *Generator) renderSliceField(b *strings.Builder, c *byteDecCtx, elem, ds
 // renderFallbackField decodes one member value through the reflection path.
 func (g *Generator) renderFallbackField(b *strings.Builder, dst string) {
 	const ind = "\t\t\t"
-	fmt.Fprintf(b, "%sval, n, err := dvValue(raw, i)\n", ind)
+	fmt.Fprintf(b, "%sval, n, err := dvValueDepth(raw, i, depth+1)\n", ind)
 	fmt.Fprintf(b, "%sif err != nil {\n%s\treturn n, err\n%s}\n", ind, ind, ind)
 	fmt.Fprintf(b, "%sif err := decodeWith(val, &%s); err != nil {\n%s\treturn i, err\n%s}\n%si = n\n", ind, dst, ind, ind, ind)
 }
@@ -713,7 +715,7 @@ func (g *Generator) renderScalarInto(b *strings.Builder, c *byteDecCtx, ind, bas
 		fmt.Fprintf(b, "%s%s\n%si = n\n", ind, assign(castV(c, base)), ind)
 		return
 	}
-	fmt.Fprintf(b, "%sval, n, err := dvValue(raw, i)\n", ind)
+	fmt.Fprintf(b, "%sval, n, err := dvValueDepth(raw, i, depth+1)\n", ind)
 	fmt.Fprintf(b, "%sif err != nil {\n%s\treturn n, err\n%s}\n", ind, ind, ind)
 	fmt.Fprintf(b, "%svar v %s\n", ind, base)
 	fmt.Fprintf(b, "%sif err := %s; err != nil {\n%s\treturn i, %s\n%s}\n", ind, byteValueDecode(c, base, "val", "&v"), ind, c.memberError(base, jsonName), ind)

@@ -16779,207 +16779,411 @@ func appendUnionWorkspaceSymbolResultJSON(dst []byte, x WorkspaceSymbolResult) (
 func appendUnionRootJSON(dst []byte, v any) ([]byte, bool, error) {
 	switch p := v.(type) {
 	case *CallHierarchyProvider:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionCallHierarchyProviderJSON(dst, *p)
 		return out, true, err
 	case *ChangeNotifications:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionChangeNotificationsJSON(dst, *p)
 		return out, true, err
 	case *ClientSemanticTokensRequestOptionsFull:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionClientSemanticTokensRequestOptionsFullJSON(dst, *p)
 		return out, true, err
 	case *ClientSemanticTokensRequestOptionsRange:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionClientSemanticTokensRequestOptionsRangeJSON(dst, *p)
 		return out, true, err
 	case *CodeActionProvider:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionCodeActionProviderJSON(dst, *p)
 		return out, true, err
 	case *ColorProvider:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionColorProviderJSON(dst, *p)
 		return out, true, err
 	case *CommandOrCodeAction:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionCommandOrCodeActionJSON(dst, *p)
 		return out, true, err
 	case *CompletionItemDefaultsEditRange:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionCompletionItemDefaultsEditRangeJSON(dst, *p)
 		return out, true, err
 	case *CompletionItemTextEdit:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionCompletionItemTextEditJSON(dst, *p)
 		return out, true, err
 	case *CompletionResult:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionCompletionResultJSON(dst, *p)
 		return out, true, err
 	case *Declaration:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionDeclarationJSON(dst, *p)
 		return out, true, err
 	case *DeclarationProvider:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionDeclarationProviderJSON(dst, *p)
 		return out, true, err
 	case *DeclarationResult:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionDeclarationResultJSON(dst, *p)
 		return out, true, err
 	case *DefinitionProvider:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionDefinitionProviderJSON(dst, *p)
 		return out, true, err
 	case *DefinitionResult:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionDefinitionResultJSON(dst, *p)
 		return out, true, err
 	case *DiagnosticProvider:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionDiagnosticProviderJSON(dst, *p)
 		return out, true, err
 	case *DidChangeConfigurationRegistrationOptionsSection:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionDidChangeConfigurationRegistrationOptionsSectionJSON(dst, *p)
 		return out, true, err
 	case *DocumentChange:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionDocumentChangeJSON(dst, *p)
 		return out, true, err
 	case *DocumentDiagnosticReport:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionDocumentDiagnosticReportJSON(dst, *p)
 		return out, true, err
 	case *DocumentFilter:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionDocumentFilterJSON(dst, *p)
 		return out, true, err
 	case *DocumentFormattingProvider:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionDocumentFormattingProviderJSON(dst, *p)
 		return out, true, err
 	case *DocumentHighlightProvider:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionDocumentHighlightProviderJSON(dst, *p)
 		return out, true, err
 	case *DocumentRangeFormattingProvider:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionDocumentRangeFormattingProviderJSON(dst, *p)
 		return out, true, err
 	case *DocumentSymbolProvider:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionDocumentSymbolProviderJSON(dst, *p)
 		return out, true, err
 	case *DocumentSymbolResult:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionDocumentSymbolResultJSON(dst, *p)
 		return out, true, err
 	case *FoldingRangeProvider:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionFoldingRangeProviderJSON(dst, *p)
 		return out, true, err
 	case *FullDocumentDiagnosticReportOrUnchangedDocumentDiagnosticReport:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionFullDocumentDiagnosticReportOrUnchangedDocumentDiagnosticReportJSON(dst, *p)
 		return out, true, err
 	case *GlobPattern:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionGlobPatternJSON(dst, *p)
 		return out, true, err
 	case *HoverContents:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionHoverContentsJSON(dst, *p)
 		return out, true, err
 	case *HoverProvider:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionHoverProviderJSON(dst, *p)
 		return out, true, err
 	case *ImplementationProvider:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionImplementationProviderJSON(dst, *p)
 		return out, true, err
 	case *InlayHintLabel:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionInlayHintLabelJSON(dst, *p)
 		return out, true, err
 	case *InlayHintProvider:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionInlayHintProviderJSON(dst, *p)
 		return out, true, err
 	case *InlayHintTooltip:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionInlayHintTooltipJSON(dst, *p)
 		return out, true, err
 	case *InlineCompletionItemInsertText:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionInlineCompletionItemInsertTextJSON(dst, *p)
 		return out, true, err
 	case *InlineCompletionProvider:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionInlineCompletionProviderJSON(dst, *p)
 		return out, true, err
 	case *InlineCompletionResult:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionInlineCompletionResultJSON(dst, *p)
 		return out, true, err
 	case *InlineValue:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionInlineValueJSON(dst, *p)
 		return out, true, err
 	case *InlineValueProvider:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionInlineValueProviderJSON(dst, *p)
 		return out, true, err
 	case *LinkedEditingRangeProvider:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionLinkedEditingRangeProviderJSON(dst, *p)
 		return out, true, err
 	case *MarkedString:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionMarkedStringJSON(dst, *p)
 		return out, true, err
 	case *MonikerProvider:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionMonikerProviderJSON(dst, *p)
 		return out, true, err
 	case *NotebookDocumentFilter:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionNotebookDocumentFilterJSON(dst, *p)
 		return out, true, err
 	case *NotebookDocumentFilterNotebook:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionNotebookDocumentFilterNotebookJSON(dst, *p)
 		return out, true, err
 	case *NotebookDocumentSync:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionNotebookDocumentSyncJSON(dst, *p)
 		return out, true, err
 	case *NotebookSelector:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionNotebookSelectorJSON(dst, *p)
 		return out, true, err
 	case *ParameterInformationLabel:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionParameterInformationLabelJSON(dst, *p)
 		return out, true, err
 	case *PrepareRenameResult:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionPrepareRenameResultJSON(dst, *p)
 		return out, true, err
 	case *ProgressToken:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionProgressTokenJSON(dst, *p)
 		return out, true, err
 	case *ReferencesProvider:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionReferencesProviderJSON(dst, *p)
 		return out, true, err
 	case *RelativePatternBaseURI:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionRelativePatternBaseURIJSON(dst, *p)
 		return out, true, err
 	case *RenameProvider:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionRenameProviderJSON(dst, *p)
 		return out, true, err
 	case *SelectionRangeProvider:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionSelectionRangeProviderJSON(dst, *p)
 		return out, true, err
 	case *SemanticTokensDeltaResult:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionSemanticTokensDeltaResultJSON(dst, *p)
 		return out, true, err
 	case *SemanticTokensOptionsFull:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionSemanticTokensOptionsFullJSON(dst, *p)
 		return out, true, err
 	case *SemanticTokensProvider:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionSemanticTokensProviderJSON(dst, *p)
 		return out, true, err
 	case *TextDocumentContentChangeEvent:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionTextDocumentContentChangeEventJSON(dst, *p)
 		return out, true, err
 	case *TextDocumentEditElement:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionTextDocumentEditElementJSON(dst, *p)
 		return out, true, err
 	case *TextDocumentFilter:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionTextDocumentFilterJSON(dst, *p)
 		return out, true, err
 	case *TextDocumentSync:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionTextDocumentSyncJSON(dst, *p)
 		return out, true, err
 	case *TextDocumentSyncOptionsSave:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionTextDocumentSyncOptionsSaveJSON(dst, *p)
 		return out, true, err
 	case *TypeDefinitionProvider:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionTypeDefinitionProviderJSON(dst, *p)
 		return out, true, err
 	case *TypeHierarchyProvider:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionTypeHierarchyProviderJSON(dst, *p)
 		return out, true, err
 	case *WorkspaceDocumentDiagnosticReport:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionWorkspaceDocumentDiagnosticReportJSON(dst, *p)
 		return out, true, err
 	case *WorkspaceOptionsTextDocumentContent:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionWorkspaceOptionsTextDocumentContentJSON(dst, *p)
 		return out, true, err
 	case *WorkspaceSymbolLocation:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionWorkspaceSymbolLocationJSON(dst, *p)
 		return out, true, err
 	case *WorkspaceSymbolProvider:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionWorkspaceSymbolProviderJSON(dst, *p)
 		return out, true, err
 	case *WorkspaceSymbolResult:
+		if p == nil {
+			return append(dst, nullLiteral...), true, nil
+		}
 		out, err := appendUnionWorkspaceSymbolResultJSON(dst, *p)
 		return out, true, err
 	}

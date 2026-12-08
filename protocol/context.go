@@ -29,7 +29,7 @@ func WithLogger(ctx context.Context, logger *slog.Logger) context.Context {
 // record.
 func LoggerFromContext(ctx context.Context) *slog.Logger {
 	logger, ok := ctx.Value(ctxLogger{}).(*slog.Logger)
-	if !ok {
+	if !ok || logger == nil {
 		return nopLogger
 	}
 

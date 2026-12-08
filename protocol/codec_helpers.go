@@ -86,114 +86,6 @@ func (t *DiagnosticTags) append(tag DiagnosticTag) {
 	t.n++
 }
 
-func decodeStringLikeFrom[T ~string](dec *jsontext.Decoder, out *T) error {
-	switch dec.PeekKind() {
-	case 'n':
-		var zero T
-		*out = zero
-		_, err := dec.ReadToken()
-		return err
-	case '"':
-		tok, err := dec.ReadToken()
-		if err != nil {
-			return err
-		}
-		*out = T(tok.String())
-		return nil
-	default:
-		return json.UnmarshalDecode(dec, out, json.WithUnmarshalers(unionUnmarshalers))
-	}
-}
-
-func decodeOptionalStringFrom(dec *jsontext.Decoder, out *Optional[string]) error {
-	switch dec.PeekKind() {
-	case 'n':
-		_, err := dec.ReadToken()
-		if err != nil {
-			return err
-		}
-		out.Clear()
-		return nil
-	case '"':
-		tok, err := dec.ReadToken()
-		if err != nil {
-			return err
-		}
-		out.Set(tok.String())
-		return nil
-	default:
-		return json.UnmarshalDecode(dec, out, json.WithUnmarshalers(unionUnmarshalers))
-	}
-}
-
-func decodeOptionalBoolFrom(dec *jsontext.Decoder, out *Optional[bool]) error {
-	switch dec.PeekKind() {
-	case 'n':
-		_, err := dec.ReadToken()
-		if err != nil {
-			return err
-		}
-		out.Clear()
-		return nil
-	case 't', 'f':
-		tok, err := dec.ReadToken()
-		if err != nil {
-			return err
-		}
-		out.Set(tok.Bool())
-		return nil
-	default:
-		return json.UnmarshalDecode(dec, out, json.WithUnmarshalers(unionUnmarshalers))
-	}
-}
-
-func decodeOptionalInt32From(dec *jsontext.Decoder, out *Optional[int32]) error {
-	switch dec.PeekKind() {
-	case 'n':
-		_, err := dec.ReadToken()
-		if err != nil {
-			return err
-		}
-		out.Clear()
-		return nil
-	case '0':
-		var v int32
-		if err := decodeInt32From(dec, &v); err != nil {
-			return err
-		}
-		out.Set(v)
-		return nil
-	default:
-		return json.UnmarshalDecode(dec, out, json.WithUnmarshalers(unionUnmarshalers))
-	}
-}
-
-func decodeInt32From[T ~int32](dec *jsontext.Decoder, out *T) error {
-	switch dec.PeekKind() {
-	case 'n':
-		var zero T
-		*out = zero
-		_, err := dec.ReadToken()
-		return err
-	case '0':
-		tok, err := dec.ReadToken()
-		if err != nil {
-			return err
-		}
-		n, err := tok.Int()
-		if err != nil {
-			return err
-		}
-		if n < -1<<31 || n > 1<<31-1 {
-			return strconv.ErrRange
-		}
-		*out = T(n)
-		return nil
-	default:
-		return json.UnmarshalDecode(dec, out, json.WithUnmarshalers(unionUnmarshalers))
-	}
-}
-
 func decodeUint32From[T ~uint32](dec *jsontext.Decoder, out *T) error {
 	switch dec.PeekKind() {
 	case 'n':
@@ -214,57 +106,6 @@ func decodeUint32From[T ~uint32](dec *jsontext.Decoder, out *T) error {
 			return strconv.ErrRange
 		}
 		*out = T(n)
-		return nil
-	default:
-		return json.UnmarshalDecode(dec, out, json.WithUnmarshalers(unionUnmarshalers))
-	}
-}
-
-//nolint:gocritic // ptrToRefParam: out is an out-parameter; the interface slot is assigned in place.
-func decodeInlayHintTooltipFrom(dec *jsontext.Decoder, out *InlayHintTooltip) error {
-	switch dec.PeekKind() {
-	case 'n':
-		_, err := dec.ReadToken()
-		if err != nil {
-			return err
-		}
-		*out = nil
-		return nil
-	case '"':
-		tok, err := dec.ReadToken()
-		if err != nil {
-			return err
-		}
-		*out = String(tok.String())
-		return nil
-	default:
-		return json.UnmarshalDecode(dec, out, json.WithUnmarshalers(unionUnmarshalers))
-	}
-}
-
-//nolint:gocritic // ptrToRefParam: out is an out-parameter; the interface slot is assigned in place.
-func decodeProgressTokenFrom(dec *jsontext.Decoder, out *ProgressToken) error {
-	switch dec.PeekKind() {
-	case 'n':
-		_, err := dec.ReadToken()
-		if err != nil {
-			return err
-		}
-		*out = nil
-		return nil
-	case '"':
-		var v String
-		if err := decodeStringLikeFrom(dec, &v); err != nil {
-			return err
-		}
-		*out = v
-		return nil
-	case '0':
-		var v Integer
-		if err := decodeInt32From(dec, &v); err != nil {
-			return err
-		}
-		*out = v
 		return nil
 	default:
 		return json.UnmarshalDecode(dec, out, json.WithUnmarshalers(unionUnmarshalers))
@@ -299,80 +140,6 @@ func decodeDiagnosticTagsFrom(dec *jsontext.Decoder, out *DiagnosticTags) error 
 			return err
 		}
 		out.append(tag)
-	}
-	_, err := dec.ReadToken()
-	return err
-}
-
-func decodePositionFrom(dec *jsontext.Decoder, out *Position) error {
-	switch dec.PeekKind() {
-	case 'n':
-		*out = Position{}
-		_, err := dec.ReadToken()
-		return err
-	case '{':
-	default:
-		return json.UnmarshalDecode(dec, out, json.WithUnmarshalers(unionUnmarshalers))
-	}
-	if _, err := dec.ReadToken(); err != nil {
-		return err
-	}
-	for dec.PeekKind() != '}' {
-		key, err := dec.ReadToken()
-		if err != nil {
-			return err
-		}
-		switch key.String() {
-		case "line":
-			if err := decodeUint32From(dec, &out.Line); err != nil {
-				return err
-			}
-		case "character":
-			if err := decodeUint32From(dec, &out.Character); err != nil {
-				return err
-			}
-		default:
-			if err := dec.SkipValue(); err != nil {
-				return err
-			}
-		}
-	}
-	_, err := dec.ReadToken()
-	return err
-}
-
-func decodeRangeFrom(dec *jsontext.Decoder, out *Range) error {
-	switch dec.PeekKind() {
-	case 'n':
-		*out = Range{}
-		_, err := dec.ReadToken()
-		return err
-	case '{':
-	default:
-		return json.UnmarshalDecode(dec, out, json.WithUnmarshalers(unionUnmarshalers))
-	}
-	if _, err := dec.ReadToken(); err != nil {
-		return err
-	}
-	for dec.PeekKind() != '}' {
-		key, err := dec.ReadToken()
-		if err != nil {
-			return err
-		}
-		switch key.String() {
-		case "start":
-			if err := decodePositionFrom(dec, &out.Start); err != nil {
-				return err
-			}
-		case "end":
-			if err := decodePositionFrom(dec, &out.End); err != nil {
-				return err
-			}
-		default:
-			if err := dec.SkipValue(); err != nil {
-				return err
-			}
-		}
 	}
 	_, err := dec.ReadToken()
 	return err
@@ -500,8 +267,14 @@ func encodeWorkspaceSymbolLocationTo(enc *jsontext.Encoder, x WorkspaceSymbolLoc
 	case nil:
 		return enc.WriteToken(jsontext.Null)
 	case *Location:
+		if v == nil {
+			return enc.WriteToken(jsontext.Null)
+		}
 		return encodeLocationTo(enc, *v)
 	case *LocationUriOnly:
+		if v == nil {
+			return enc.WriteToken(jsontext.Null)
+		}
 		return encodeLocationURIOnlyTo(enc, *v)
 	default:
 		return json.MarshalEncode(enc, x)

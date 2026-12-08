@@ -44,31 +44,36 @@ func (n Nullable[T]) IsNull() bool { return n.set && n.null }
 func (n Nullable[T]) Get() (T, bool) { return n.value, n.set && !n.null }
 
 // MarshalJSONTo implements json.MarshalerTo, streaming the wrapped value (or
-// null) through enc so encoder options propagate without materializing
-// intermediate bytes per field.
+// null when absent or explicitly null) through enc so encoder options propagate
+// without materializing intermediate bytes per field.
 func (n Nullable[T]) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if n.null {
+	if !n.set || n.null {
 		return enc.WriteToken(jsontext.Null)
 	}
 	return json.MarshalEncode(enc, &n.value)
 }
 
-// UnmarshalJSONFrom implements json.UnmarshalerFrom. It decodes the value in
-// place on the caller's decoder — re-applying the union unmarshalers so a
+// UnmarshalJSONFrom implements json.UnmarshalerFrom. It decodes into a fresh
+// value on the caller's decoder — re-applying the union unmarshalers so a
 // nested union value dispatches even when the decoder was not built by
-// [Unmarshal] — instead of materializing the value bytes and re-parsing them
-// with a fresh decoder per field.
+// [Unmarshal] — and only updates the receiver on success.
 func (n *Nullable[T]) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
-	n.set = true
 	if dec.PeekKind() == 'n' {
 		if _, err := dec.ReadToken(); err != nil {
 			return err
 		}
-		n.null = true
 		var zero T
+		n.set = true
+		n.null = true
 		n.value = zero
 		return nil
 	}
+	var v T
+	if err := json.UnmarshalDecode(dec, &v, json.WithUnmarshalers(unionUnmarshalers)); err != nil {
+		return err
+	}
+	n.set = true
 	n.null = false
-	return json.UnmarshalDecode(dec, &n.value, json.WithUnmarshalers(unionUnmarshalers))
+	n.value = v
+	return nil
 }

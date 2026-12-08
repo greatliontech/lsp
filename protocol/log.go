@@ -8,24 +8,29 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"strings"
 	"sync"
 	"time"
 
 	"github.com/greatliontech/lsp/jsonrpc2"
 )
 
-// loggingStream represents a logging of jsonrpc2.Stream.
+// loggingStream represents a logging wrapper around a jsonrpc2.Stream.
 type loggingStream struct {
-	stream jsonrpc2.Stream
-	log    io.Writer
-	logMu  sync.Mutex
+	stream      jsonrpc2.Stream
+	log         io.Writer
+	logMu       sync.Mutex
+	clientCalls map[jsonrpc2.ID]req
+	serverCalls map[jsonrpc2.ID]req
 }
 
 // LoggingStream returns a stream that does LSP protocol logging.
 func LoggingStream(stream jsonrpc2.Stream, w io.Writer) jsonrpc2.Stream {
 	return &loggingStream{
-		stream: stream,
-		log:    w,
+		stream:      stream,
+		log:         w,
+		clientCalls: make(map[jsonrpc2.ID]req),
+		serverCalls: make(map[jsonrpc2.ID]req),
 	}
 }
 
@@ -49,57 +54,16 @@ func (s *loggingStream) Write(ctx context.Context, msg jsonrpc2.Message) (int64,
 
 // Close implements jsonrpc2.Stream.Close.
 func (s *loggingStream) Close() error {
+	s.logMu.Lock()
+	clear(s.clientCalls)
+	clear(s.serverCalls)
+	s.logMu.Unlock()
 	return s.stream.Close()
 }
 
 type req struct {
 	start  time.Time
 	method string
-}
-
-type mapped struct {
-	clientCalls map[string]req
-	serverCalls map[string]req
-	mu          sync.Mutex
-}
-
-var maps = &mapped{
-	mu:          sync.Mutex{},
-	clientCalls: make(map[string]req),
-	serverCalls: make(map[string]req),
-}
-
-// these 4 methods are each used exactly once, but it seemed
-// better to have the encapsulation rather than ad hoc mutex
-// code in 4 places.
-func (m *mapped) client(id string) req {
-	m.mu.Lock()
-	v := m.clientCalls[id]
-	delete(m.clientCalls, id)
-	m.mu.Unlock()
-
-	return v
-}
-
-func (m *mapped) server(id string) req {
-	m.mu.Lock()
-	v := m.serverCalls[id]
-	delete(m.serverCalls, id)
-	m.mu.Unlock()
-
-	return v
-}
-
-func (m *mapped) setClient(id string, r req) {
-	m.mu.Lock()
-	m.clientCalls[id] = r
-	m.mu.Unlock()
-}
-
-func (m *mapped) setServer(id string, r req) {
-	m.mu.Lock()
-	m.serverCalls[id] = r
-	m.mu.Unlock()
 }
 
 const eor = "\r\n\r\n\r\n"
@@ -109,13 +73,31 @@ func (s *loggingStream) logCommon(msg jsonrpc2.Message, isRead bool) {
 		return
 	}
 
+	// jsonrpc2.Conn may pass package-internal wire message types through
+	// non-frameWriter streams. Decode via the public wire codec so they log
+	// identically to Call/Notification/Response values.
+	switch msg.(type) {
+	case *jsonrpc2.Call, *jsonrpc2.Notification, *jsonrpc2.Response:
+	default:
+		raw, err := jsonrpc2.EncodeMessage(msg)
+		if err != nil {
+			return
+		}
+		decoded, err := jsonrpc2.DecodeMessage(raw)
+		if err != nil {
+			return
+		}
+		msg = decoded
+	}
+
 	s.logMu.Lock()
+	defer s.logMu.Unlock()
 
 	direction, pastTense := "Received", "Received"
-	get, set := maps.client, maps.setServer
+	getCalls, setCalls := s.clientCalls, s.serverCalls
 	if isRead {
 		direction, pastTense = "Sending", "Sent"
-		get, set = maps.server, maps.setClient
+		getCalls, setCalls = s.serverCalls, s.clientCalls
 	}
 
 	tm := time.Now()
@@ -126,31 +108,44 @@ func (s *loggingStream) logCommon(msg jsonrpc2.Message, isRead bool) {
 
 	switch msg := msg.(type) {
 	case *jsonrpc2.Call:
-		id := fmt.Sprint(msg.ID())
-		fmt.Fprintf(&buf, "%s request '%s - (%s)'.\n", direction, msg.Method(), id)
+		if msg == nil {
+			return
+		}
+		rawID := msg.ID()
+		id := fmt.Sprint(rawID)
+		method := strings.Clone(msg.Method())
+		fmt.Fprintf(&buf, "%s request '%s - (%s)'.\n", direction, method, id)
 		fmt.Fprintf(&buf, "Params: %s%s", msg.Params(), eor)
-		set(id, req{method: msg.Method(), start: tm})
+		setCalls[rawID] = req{method: method, start: tm}
 
 	case *jsonrpc2.Notification:
+		if msg == nil {
+			return
+		}
 		fmt.Fprintf(&buf, "%s notification '%s'.\n", direction, msg.Method())
 		fmt.Fprintf(&buf, "Params: %s%s", msg.Params(), eor)
 
 	case *jsonrpc2.Response:
-		id := fmt.Sprint(msg.ID())
+		if msg == nil {
+			return
+		}
+		rawID := msg.ID()
+		id := fmt.Sprint(rawID)
+		cc := getCalls[rawID]
+		delete(getCalls, rawID)
 		if err := msg.Err(); err != nil {
 			fmt.Fprintf(s.log, "[Error - %s] %s #%s %s%s", pastTense, tmfmt, id, err, eor)
-
 			return
 		}
 
-		cc := get(id)
 		elapsed := tm.Sub(cc.start)
 		fmt.Fprintf(&buf, "%s response '%s - (%s)' in %dms.\n",
 			direction, cc.method, id, elapsed/time.Millisecond)
 		fmt.Fprintf(&buf, "Result: %s%s", msg.Result(), eor)
+
+	default:
+		return
 	}
 
-	s.log.Write(buf.Bytes())
-
-	s.logMu.Unlock()
+	_, _ = s.log.Write(buf.Bytes())
 }

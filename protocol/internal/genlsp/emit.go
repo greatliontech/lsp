@@ -762,7 +762,7 @@ func (g *Generator) renderUnionDecoder(b *strings.Builder, u *unionDecl) {
 	// The error names the union's shape, not its Go type: structurally equal
 	// unions share one Go type (Diagnostic.code decodes as ProgressToken), so the
 	// Go name would point at an unrelated meta-model type.
-	fmt.Fprintf(b, "\treturn fmt.Errorf(\"cannot unmarshal %%s into %s\", raw)\n", unionShape(u))
+	fmt.Fprintf(b, "\treturn fmt.Errorf(\"cannot unmarshal %%s into %s\", dvTruncateRaw(raw))\n", unionShape(u))
 	b.WriteString("}\n\n")
 }
 

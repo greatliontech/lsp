@@ -428,10 +428,10 @@ func TestEmitIncludesGeneratedMarkerAndExpectedFiles(t *testing.T) {
 	}
 	decoderFile := string(files["decoders.gen.go"])
 	for _, want := range []string{
-		"func (x *CompletionItem) unmarshalLSP(raw []byte, i int) (int, error)",
+		"func (x *CompletionItem) unmarshalLSP(raw []byte, i, depth int) (int, error)",
 		"func (x *CompletionItem) UnmarshalJSONFrom",
-		"func (x *CompletionList) unmarshalLSP(raw []byte, i int) (int, error)",
-		"func (x *ClientCapabilities) unmarshalLSP(raw []byte, i int) (int, error)",
+		"func (x *CompletionList) unmarshalLSP(raw []byte, i, depth int) (int, error)",
+		"func (x *ClientCapabilities) unmarshalLSP(raw []byte, i, depth int) (int, error)",
 		"func (x *DocumentSelector) UnmarshalJSONFrom",
 		"func (x *SemanticTokensOptionsRange) UnmarshalJSONFrom",
 		"func unmarshalUnionRoot(data []byte, v any) (bool, error)",

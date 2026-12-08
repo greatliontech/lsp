@@ -161,6 +161,9 @@ func objectKind(raw jsontext.Value) (string, bool) {
 		if s, ok := unquoteJSONString(val); ok {
 			kind = s
 			found = true
+		} else {
+			kind = ""
+			found = false
 		}
 	})
 	return kind, found

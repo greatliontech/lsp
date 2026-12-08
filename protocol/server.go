@@ -135,8 +135,10 @@ func serverDispatch(ctx context.Context, server Server, req *jsonrpc2.Request) (
 
 	case MethodInitialized: // notification
 		var params InitializedParams
-		if err := Unmarshal(req.Params(), &params); err != nil {
-			return nil, true, replyParseError(err)
+		if len(req.Params()) > 0 {
+			if err := Unmarshal(req.Params(), &params); err != nil {
+				return nil, true, replyParseError(err)
+			}
 		}
 
 		return nil, true, server.Initialized(ctx, &params)

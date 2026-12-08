@@ -50,11 +50,10 @@ func (o Optional[T]) MarshalJSONTo(enc *jsontext.Encoder) error {
 	return json.MarshalEncode(enc, &o.value)
 }
 
-// UnmarshalJSONFrom implements json.UnmarshalerFrom. It decodes the value in
-// place on the caller's decoder — re-applying the union unmarshalers so nested
+// UnmarshalJSONFrom implements json.UnmarshalerFrom. It decodes into a fresh
+// value on the caller's decoder — re-applying the union unmarshalers so nested
 // union values dispatch even when the decoder was not built by [Unmarshal] —
-// instead of materializing the value bytes and re-parsing them with a fresh
-// decoder per field.
+// and only updates the receiver on success.
 func (o *Optional[T]) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	if dec.PeekKind() == 'n' {
 		if _, err := dec.ReadToken(); err != nil {
@@ -63,6 +62,11 @@ func (o *Optional[T]) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 		o.Clear()
 		return nil
 	}
+	var v T
+	if err := json.UnmarshalDecode(dec, &v, json.WithUnmarshalers(unionUnmarshalers)); err != nil {
+		return err
+	}
 	o.set = true
-	return json.UnmarshalDecode(dec, &o.value, json.WithUnmarshalers(unionUnmarshalers))
+	o.value = v
+	return nil
 }

@@ -73,7 +73,7 @@ func TestRenderByteWalkerEmission(t *testing.T) {
 	got := b.String()
 
 	for _, want := range []string{
-		"func (x *CompletionItem) unmarshalLSP(raw []byte, i int) (int, error)",
+		"func (x *CompletionItem) unmarshalLSP(raw []byte, i, depth int) (int, error)",
 		"keyEquals(key, `label`)",
 		"keyEquals(key, `kind`)",
 		"keyEquals(key, `detail`)",
@@ -82,7 +82,7 @@ func TestRenderByteWalkerEmission(t *testing.T) {
 		"dvUint32(raw, i)",
 		"x.Detail.Clear()",
 		"unmarshalInlayHintTooltipValue(val, &x.Documentation)",
-		"_, n, err := dvValue(raw, i)",
+		"_, n, err := dvValueDepth(raw, i, depth+1)",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("renderByteWalker() missing %q:\n%s", want, got)

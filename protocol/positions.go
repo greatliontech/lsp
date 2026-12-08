@@ -5,7 +5,6 @@ package protocol
 
 import (
 	"cmp"
-	"errors"
 	"math"
 	"slices"
 	"unicode/utf8"
@@ -13,7 +12,7 @@ import (
 
 // ErrInvalidTextEdit reports an inverted or overlapping TextEdit range passed
 // to ApplyTextEdits.
-var ErrInvalidTextEdit = errors.New("protocol: invalid or overlapping text edit range")
+const ErrInvalidTextEdit = constError("protocol: invalid or overlapping text edit range")
 
 // NegotiatePositionEncoding selects a connection's PositionEncodingKind from
 // the client's offered list in server preference order: utf-8, utf-32, utf-16.
@@ -69,26 +68,15 @@ func addClampedUint32(a, b uint32) uint32 {
 	return a + b
 }
 
-// ByteOffsetToPosition converts a byte offset in text to a 0-based LSP
-// Position under enc (defaulting unrecognized encodings to utf-16).
-//
-// Lines end at '\n', '\r\n', or a lone '\r'. Negative offsets clamp to (0, 0);
-// offsets past len(text) clamp to the document's end; an offset between '\r'
-// and '\n' of a CRLF pair clamps to the line's end before '\r'; and an offset
-// landing on an interior continuation byte of a valid multi-byte UTF-8 scalar
-// clamps to that scalar's start. Each invalid UTF-8 byte counts as 1 unit.
-func ByteOffsetToPosition(text []byte, offset int, enc PositionEncodingKind) Position {
-	enc = normalizePositionEncoding(enc)
+func byteOffsetToPositionFrom(text []byte, line, lineStart, scanFrom, offset int, enc PositionEncodingKind) (Position, int, int) {
 	if offset <= 0 {
-		return Position{}
+		return Position{}, 0, 0
 	}
 	if offset > len(text) {
 		offset = len(text)
 	}
 
-	line := 0
-	lineStart := 0
-	for i := 0; i < offset; i++ {
+	for i := scanFrom; i < offset; i++ {
 		switch text[i] {
 		case '\n':
 			line++
@@ -119,52 +107,69 @@ func ByteOffsetToPosition(text []byte, offset int, enc PositionEncodingKind) Pos
 	return Position{
 		Line:      clampUint32(line),
 		Character: col,
-	}
+	}, line, lineStart
+}
+
+// ByteOffsetToPosition converts a byte offset in text to a 0-based LSP
+// Position under enc (defaulting unrecognized encodings to utf-16).
+//
+// Lines end at '\n', '\r\n', or a lone '\r'. Negative offsets clamp to (0, 0),
+// offsets past len(text) clamp to the document's end, an offset between '\r'
+// and '\n' of a CRLF pair clamps to the line's end before '\r', and an offset
+// landing on an interior continuation byte of a valid multi-byte UTF-8 scalar
+// clamps to that scalar's start. Each invalid UTF-8 byte counts as 1 unit.
+func ByteOffsetToPosition(text []byte, offset int, enc PositionEncodingKind) Position {
+	pos, _, _ := byteOffsetToPositionFrom(text, 0, 0, 0, offset, normalizePositionEncoding(enc))
+	return pos
 }
 
 // ByteRange converts the half-open byte interval [start, end) in text to an
 // LSP Range under enc, clamping end to start if end < start.
 func ByteRange(text []byte, start, end int, enc PositionEncodingKind) Range {
+	enc = normalizePositionEncoding(enc)
 	if start < 0 {
 		start = 0
+	}
+	if start > len(text) {
+		start = len(text)
 	}
 	if end < start {
 		end = start
 	}
-	return Range{
-		Start: ByteOffsetToPosition(text, start, enc),
-		End:   ByteOffsetToPosition(text, end, enc),
+	if end > len(text) {
+		end = len(text)
 	}
+	startPos, line, lineStart := byteOffsetToPositionFrom(text, 0, 0, 0, start, enc)
+	if end == start {
+		return Range{Start: startPos, End: startPos}
+	}
+	endPos, _, _ := byteOffsetToPositionFrom(text, line, lineStart, start, end, enc)
+	return Range{Start: startPos, End: endPos}
 }
 
-// PositionToByteOffset converts a 0-based LSP Position under enc into a
-// scalar-aligned byte offset in [0, len(text)].
-//
-// Lines are counted at '\n', '\r\n', and lone '\r'. A line past the end of
-// text returns len(text); a character offset past the end of its line clips to
-// the line's end (before '\r' or '\n'); and a column landing inside a
-// multi-unit UTF-16 surrogate pair or multi-byte UTF-8 scalar advances to the
-// end of that scalar so returned offsets never split a valid UTF-8 rune.
-func PositionToByteOffset(text []byte, pos Position, enc PositionEncodingKind) int {
-	enc = normalizePositionEncoding(enc)
-	i := 0
-	for line := uint32(0); line < pos.Line && i < len(text); {
-		switch {
-		case text[i] == '\r' && i+1 < len(text) && text[i+1] == '\n':
-			i += 2
-			line++
-		case text[i] == '\n' || text[i] == '\r':
-			i++
-			line++
-		default:
-			i++
+func positionToByteOffsetFrom(text []byte, curLine uint32, curIdx int, curCol uint32, pos Position, enc PositionEncodingKind) (offset int, line uint32, col uint32) {
+	i := curIdx
+	line = curLine
+	count := curCol
+	if line < pos.Line {
+		count = 0
+		for line < pos.Line && i < len(text) {
+			switch {
+			case text[i] == '\r' && i+1 < len(text) && text[i+1] == '\n':
+				i += 2
+				line++
+			case text[i] == '\n' || text[i] == '\r':
+				i++
+				line++
+			default:
+				i++
+			}
 		}
 	}
 	if i >= len(text) {
-		return len(text)
+		return len(text), line, count
 	}
 
-	var count uint32
 	for i < len(text) && count < pos.Character {
 		if text[i] == '\n' || text[i] == '\r' {
 			break
@@ -173,15 +178,32 @@ func PositionToByteOffset(text []byte, pos Position, enc PositionEncodingKind) i
 		count = addClampedUint32(count, runeColumnUnits(r, n, enc))
 		i += n
 	}
-	return i
+	return i, line, count
+}
+
+// PositionToByteOffset converts a 0-based LSP Position under enc into a
+// scalar-aligned byte offset in [0, len(text)].
+//
+// Lines are counted at '\n', '\r\n', and lone '\r'. A line past the end of
+// text returns len(text), a character offset past the end of its line clips to
+// the line's end (before '\r' or '\n'), and a column landing inside a
+// multi-unit UTF-16 surrogate pair or multi-byte UTF-8 scalar advances to the
+// end of that scalar so returned offsets never split a valid UTF-8 rune.
+func PositionToByteOffset(text []byte, pos Position, enc PositionEncodingKind) int {
+	off, _, _ := positionToByteOffsetFrom(text, 0, 0, 0, pos, normalizePositionEncoding(enc))
+	return off
 }
 
 // RangeToByteOffsets converts rng under enc into half-open byte offsets
 // (start, end) in [0, len(text)], clamping end to start if rng.End precedes
 // rng.Start.
 func RangeToByteOffsets(text []byte, rng Range, enc PositionEncodingKind) (start, end int) {
-	start = PositionToByteOffset(text, rng.Start, enc)
-	end = PositionToByteOffset(text, rng.End, enc)
+	enc = normalizePositionEncoding(enc)
+	start, line, col := positionToByteOffsetFrom(text, 0, 0, 0, rng.Start, enc)
+	if comparePositions(rng.End, rng.Start) <= 0 {
+		return start, start
+	}
+	end, _, _ = positionToByteOffsetFrom(text, line, start, col, rng.End, enc)
 	if end < start {
 		end = start
 	}
@@ -217,32 +239,55 @@ func NewMapper(text []byte, enc PositionEncodingKind) *Mapper {
 	enc = normalizePositionEncoding(enc)
 
 	lineBreaks := 0
+	nonASCIICount := 0
+	nonASCIIBytes := 0
+	lineStart := 0
+	hasHighByte := false
 	for i := 0; i < len(text); i++ {
-		switch text[i] {
-		case '\n':
+		b := text[i]
+		if b == '\n' || b == '\r' {
 			lineBreaks++
-		case '\r':
-			lineBreaks++
-			if i+1 < len(text) && text[i+1] == '\n' {
+			if hasHighByte {
+				nonASCIICount++
+				nonASCIIBytes += i - lineStart
+				hasHighByte = false
+			}
+			if b == '\r' && i+1 < len(text) && text[i+1] == '\n' {
 				i++
 			}
+			lineStart = i + 1
+			continue
 		}
+		if b >= 0x80 {
+			hasHighByte = true
+		}
+	}
+	if hasHighByte {
+		nonASCIICount++
+		nonASCIIBytes += len(text) - lineStart
 	}
 
 	lines := make([]lineSpan, 0, lineBreaks+1)
 	var nonASCII []nonASCIILine
+	var slab []byte
+	if nonASCIICount > 0 {
+		nonASCII = make([]nonASCIILine, 0, nonASCIICount)
+		slab = make([]byte, 0, nonASCIIBytes)
+	}
 
-	lineStart := 0
-	hasHighByte := false
+	lineStart = 0
+	hasHighByte = false
 	for i := 0; i < len(text); i++ {
 		b := text[i]
 		if b == '\n' || b == '\r' {
 			lineIdx := len(lines)
 			lines = append(lines, lineSpan{start: lineStart, end: i})
 			if hasHighByte {
+				off := len(slab)
+				slab = append(slab, text[lineStart:i]...)
 				nonASCII = append(nonASCII, nonASCIILine{
 					line: lineIdx,
-					raw:  slices.Clone(text[lineStart:i]),
+					raw:  slab[off:len(slab):len(slab)],
 				})
 				hasHighByte = false
 			}
@@ -260,9 +305,11 @@ func NewMapper(text []byte, enc PositionEncodingKind) *Mapper {
 	lastIdx := len(lines)
 	lines = append(lines, lineSpan{start: lineStart, end: len(text)})
 	if hasHighByte {
+		off := len(slab)
+		slab = append(slab, text[lineStart:]...)
 		nonASCII = append(nonASCII, nonASCIILine{
 			line: lastIdx,
-			raw:  slices.Clone(text[lineStart:]),
+			raw:  slab[off:len(slab):len(slab)],
 		})
 	}
 
@@ -276,16 +323,25 @@ func NewMapper(text []byte, enc PositionEncodingKind) *Mapper {
 
 // Encoding returns the normalized PositionEncodingKind used by m.
 func (m *Mapper) Encoding() PositionEncodingKind {
+	if m == nil {
+		return PositionEncodingKindUTF16
+	}
 	return normalizePositionEncoding(m.enc)
 }
 
 // SourceLen returns the byte length of the indexed document.
 func (m *Mapper) SourceLen() int {
+	if m == nil {
+		return 0
+	}
 	return m.srcLen
 }
 
 // LineCount returns the number of LSP lines in the indexed document (>= 1).
 func (m *Mapper) LineCount() int {
+	if m == nil {
+		return 1
+	}
 	return max(1, len(m.lines))
 }
 
@@ -312,6 +368,9 @@ func (m *Mapper) lookupNonASCII(line int) ([]byte, bool) {
 // OffsetPosition converts offset to an LSP Position identically to
 // ByteOffsetToPosition(text, offset, m.Encoding()).
 func (m *Mapper) OffsetPosition(offset int) Position {
+	if m == nil || len(m.lines) == 0 {
+		return Position{}
+	}
 	if offset > m.srcLen {
 		offset = m.srcLen
 	}
@@ -349,6 +408,9 @@ func (m *Mapper) OffsetPosition(offset int) Position {
 // OffsetRange converts [start, end) to an LSP Range identically to
 // ByteRange(text, start, end, m.Encoding()).
 func (m *Mapper) OffsetRange(start, end int) Range {
+	if m == nil || len(m.lines) == 0 {
+		return Range{}
+	}
 	if start < 0 {
 		start = 0
 	}
@@ -364,6 +426,9 @@ func (m *Mapper) OffsetRange(start, end int) Range {
 // PositionOffset converts pos to a byte offset identically to
 // PositionToByteOffset(text, pos, m.Encoding()).
 func (m *Mapper) PositionOffset(pos Position) int {
+	if m == nil || len(m.lines) == 0 {
+		return 0
+	}
 	if uint64(pos.Line) >= uint64(len(m.lines)) {
 		return m.srcLen
 	}
@@ -393,6 +458,9 @@ func (m *Mapper) PositionOffset(pos Position) int {
 // RangeOffsets converts rng to half-open byte offsets identically to
 // RangeToByteOffsets(text, rng, m.Encoding()).
 func (m *Mapper) RangeOffsets(rng Range) (start, end int) {
+	if m == nil || len(m.lines) == 0 {
+		return 0, 0
+	}
 	start = m.PositionOffset(rng.Start)
 	end = m.PositionOffset(rng.End)
 	if end < start {
@@ -405,28 +473,46 @@ func (m *Mapper) RangeOffsets(rng Range) (start, end int) {
 // text in slice order under enc, returning a freshly allocated byte slice
 // without mutating text.
 func ApplyContentChanges(text []byte, changes []TextDocumentContentChangeEvent, enc PositionEncodingKind) []byte {
-	cur := slices.Clone(text)
+	startIdx := 0
+	var cur []byte
+	for i := len(changes) - 1; i >= 0; i-- {
+		if w, ok := changes[i].(*TextDocumentContentChangeWholeDocument); ok && w != nil {
+			cur = []byte(w.Text)
+			startIdx = i + 1
+			break
+		}
+	}
+	if startIdx == 0 {
+		cur = slices.Clone(text)
+	}
 	if cur == nil {
 		cur = []byte{}
 	}
-	for _, ch := range changes {
-		switch c := ch.(type) {
-		case *TextDocumentContentChangeWholeDocument:
-			if c == nil {
-				continue
-			}
-			cur = []byte(c.Text)
-		case *TextDocumentContentChangePartial:
-			if c == nil {
-				continue
-			}
-			start, end := RangeToByteOffsets(cur, c.Range, enc)
-			next := make([]byte, 0, len(cur)-(end-start)+len(c.Text))
-			next = append(next, cur[:start]...)
-			next = append(next, c.Text...)
-			next = append(next, cur[end:]...)
-			cur = next
+	for _, ch := range changes[startIdx:] {
+		c, ok := ch.(*TextDocumentContentChangePartial)
+		if !ok || c == nil {
+			continue
 		}
+		start, end := RangeToByteOffsets(cur, c.Range, enc)
+		oldLen := len(cur)
+		newLen := oldLen - (end - start) + len(c.Text)
+		if newLen > oldLen {
+			if newLen > cap(cur) {
+				cur = slices.Grow(cur, newLen-oldLen)
+			}
+			cur = cur[:newLen]
+			copy(cur[start+len(c.Text):], cur[end:oldLen])
+		} else {
+			copy(cur[start+len(c.Text):], cur[end:oldLen])
+			cur = cur[:newLen]
+		}
+		copy(cur[start:], c.Text)
+	}
+	if cap(cur) > 4096 && len(cur) < cap(cur)/4 {
+		if len(cur) == 0 {
+			return []byte{}
+		}
+		return slices.Clone(cur)
 	}
 	return cur
 }

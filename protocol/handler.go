@@ -105,8 +105,29 @@ func Send(ctx context.Context, conn jsonrpc2.Conn, method string, params any) (j
 		return nil, err
 	}
 	call.OnCancel(func(id jsonrpc2.ID) {
+		done := conn.Done()
+		if done != nil {
+			select {
+			case <-done:
+				return
+			default:
+			}
+		}
 		go func() {
-			_ = conn.Notify(context.Background(), MethodCancelRequest, &CancelParams{ID: idToProgressToken(id)})
+			notifyCtx := context.Background()
+			if done != nil {
+				var cancel context.CancelFunc
+				notifyCtx, cancel = context.WithCancel(notifyCtx)
+				defer cancel()
+				go func() {
+					select {
+					case <-done:
+						cancel()
+					case <-notifyCtx.Done():
+					}
+				}()
+			}
+			_ = conn.Notify(notifyCtx, MethodCancelRequest, &CancelParams{ID: idToProgressToken(id)})
 		}()
 	})
 
@@ -200,7 +221,7 @@ func typedHandler(dispatch func(ctx context.Context, req *jsonrpc2.Request) (res
 // naming a request method, which typed dispatch drops before its handler runs
 // (INV-T): the method's handler answers, and a notification has nothing to
 // answer to.
-var ErrRequestMethodNotification = errors.New("protocol: a request method sent as a notification")
+const ErrRequestMethodNotification = constError("protocol: a request method sent as a notification")
 
 // kindRequest is the meta-model's kind of a method whose handler answers.
 const kindRequest = "request"

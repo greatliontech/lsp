@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -48,8 +49,13 @@ func readSchemaSource(ctx context.Context, source string) ([]byte, error) {
 		return readHTTPSchemaSourceWithLimit(ctx, source)
 
 	case "file":
-		source = strings.TrimPrefix(source, "file://")
-		return os.ReadFile(source)
+		path := parsed.Path
+		if parsed.Host != "" && !strings.EqualFold(parsed.Host, "localhost") {
+			path = "//" + parsed.Host + path
+		} else if len(path) >= 3 && path[0] == '/' && path[2] == ':' && ((path[1] >= 'a' && path[1] <= 'z') || (path[1] >= 'A' && path[1] <= 'Z')) {
+			path = path[1:]
+		}
+		return os.ReadFile(filepath.FromSlash(path))
 
 	default:
 		if parsed.Host != "" {
@@ -81,7 +87,7 @@ func readHTTPSchemaSourceWithLimit(ctx context.Context, source string) ([]byte, 
 		return nil, fmt.Errorf("fetch %s: unexpected HTTP status %s", source, resp.Status)
 	}
 
-	body, err := io.ReadAll(io.LimitReader(resp.Body, maxHTTPSchemaBytes))
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxHTTPSchemaBytes+1))
 	if err != nil {
 		return nil, fmt.Errorf("read %s response: %w", source, err)
 	}

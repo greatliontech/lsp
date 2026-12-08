@@ -583,6 +583,7 @@ func renderByteEncUnionRoot(b *strings.Builder, names []string) {
 	b.WriteString("\tswitch p := v.(type) {\n")
 	for _, n := range names {
 		fmt.Fprintf(b, "\tcase *%s:\n", n)
+		b.WriteString("\t\tif p == nil {\n\t\t\treturn append(dst, nullLiteral...), true, nil\n\t\t}\n")
 		fmt.Fprintf(b, "\t\tout, err := appendUnion%sJSON(dst, *p)\n\t\treturn out, true, err\n", n)
 	}
 	b.WriteString("\t}\n\treturn dst, false, nil\n}\n")
