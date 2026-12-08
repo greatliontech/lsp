@@ -39,8 +39,7 @@ func appendObjectName(dst []byte, first *bool, name string) []byte {
 func appendJSONString(dst []byte, s string) []byte {
 	// Fast path: a printable-ASCII run without quotes or backslashes needs no
 	// escaping and no UTF-8 validation, so it appends verbatim. The unsafe
-	// view is read-only and never escapes this frame. Admission evidence for
-	// the SWAR scan lives in .bench/phase3-kernel-admission.md.
+	// view is read-only and never escapes this frame.
 	if n := dvScanStringSpecial(unsafe.Slice(unsafe.StringData(s), len(s)), 0); n == len(s) {
 		dst = append(dst, '"')
 		dst = append(dst, s...)

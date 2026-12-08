@@ -1,6 +1,6 @@
 # jsonrpc2
 
-Forked from `go.lsp.dev/jsonrpc2` v1.0.1; see the [module README](../README.md).
+Forked from `go.lsp.dev/jsonrpc2` v1.0.1. See the [module README](../README.md).
 
 Package `jsonrpc2` is a fast, allocation-conscious implementation of the
 [JSON-RPC 2.0](https://www.jsonrpc.org/specification) wire protocol for Go,
@@ -26,11 +26,11 @@ a swappable payload codec, and a bidirectional connection state machine:
   write stuck on a peer that stopped reading), and returns once the handlers
   have returned.
 - **Two wire framings and a pluggable codec.** Newline-delimited JSON (MCP
-  stdio) and LSP `Content-Length` header framing; the payload codec defaults to
+  stdio) and LSP `Content-Length` header framing. The payload codec defaults to
   `encoding/json/v2` and can be swapped per connection.
-- **Explicit fast-path modes.** `Conn`/`Peer` stay bidirectional; `SingleClient`
-  is the serialized caller-owned-read-loop path; `PipelineClient` is a
-  concurrent client-only mode; `BatchClient` exposes raw frame batch I/O.
+- **Explicit fast-path modes.** `Conn`/`Peer` stay bidirectional, `SingleClient`
+  is the serialized caller-owned-read-loop path, `PipelineClient` is a
+  concurrent client-only mode, and `BatchClient` exposes raw frame batch I/O.
 
 ## Install
 
@@ -40,13 +40,13 @@ go get github.com/greatliontech/lsp/jsonrpc2@latest
 
 The module requires Go 1.26 or later. The importable core depends only on
 [`github.com/go-json-experiment/json`](https://github.com/go-json-experiment/json)
-(encoding/json/v2); no assembly, JIT, or heavy transitive dependencies enter the
-core module graph.
+(encoding/json/v2), with no assembly, JIT, or heavy transitive dependencies
+entering the core module graph.
 
 ## Runtime modes and borrowed views
 
-Choose the smallest mode that matches the workload; the fast paths are not all
-interchangeable:
+Choose the smallest mode that matches the workload, because the fast paths are
+not all interchangeable:
 
 - `NewConn` / `NewPeer`: bidirectional JSON-RPC peer mode. Use it for LSP-style
   connections where either side may send calls, notifications, responses, and
@@ -57,7 +57,7 @@ interchangeable:
   are not dispatched.
 - `NewPipelineClient`: concurrent client-only mode. It uses generated numeric
   IDs, open-addressed call slots, pooled waiters, and a canonical success-response scanner
-  for the common response shape. Start its response reader with `Go` once; use
+  for the common response shape. Start its response reader with `Go` once, and use
   `Conn`/`Peer` instead when the remote can initiate requests.
 - `NewBatchClient`: raw-frame batch mode for callers that already build a JSON
   batch array and want to write/read one frame without routing each member
@@ -65,7 +65,7 @@ interchangeable:
 
 For parser-only experimental fast paths, `ScanMessageView`, `ScanFrameView`, and
 `AppendRequestViews` return borrowed spans over caller-owned frame bytes. Those
-views are valid only while the source frame remains valid and unmodified; call
+views are valid only while the source frame remains valid and unmodified, so call
 `Clone`/`Owned` before retaining data beyond the callback or read iteration. They
 are not a default replacement for `DecodeMessage`/`ParseRequests`: the current
 corpus proves zero allocations and targeted wins, but not a universal ns/op win
@@ -200,7 +200,7 @@ two-syscall-per-message pattern.
 
 ## Pluggable codec
 
-The envelope is never routed through a codec; only the user payload (`params`
+The envelope is never routed through a codec. Only the user payload (`params`
 and `result`) is. The payload `Codec` is swappable per connection and defaults to
 `encoding/json/v2`:
 
@@ -214,7 +214,7 @@ conn := jsonrpc2.NewConn(stream, jsonrpc2.WithCodec(protocol.Codec{}))
 
 A `RawMessage` passed as params/result, or decoded into a `*RawMessage`, bypasses
 the codec entirely and is carried verbatim. A call's result is copied out of the
-transport's buffer once, when the response is read; a `*RawMessage` destination
+transport's buffer once, when the response is read. A `*RawMessage` destination
 receives that copy itself, with no second copy, so awaiting the same call twice
 into raw destinations hands out the same bytes.
 

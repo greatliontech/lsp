@@ -10,9 +10,16 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15, windows-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     env:
       GOTOOLCHAIN: local
@@ -21,6 +28,28 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version: stable
-      - run: go build ./...
-      - run: go vet ./...
-      - run: go test ./... -count=1 -timeout=10m
+      - name: Build
+        run: go build ./...
+      - name: Vet
+        run: go vet ./...
+      - name: Cross-OS and 32-bit vet
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          GOOS=linux GOARCH=386 go vet ./...
+          GOOS=freebsd GOARCH=amd64 go vet ./...
+      - name: Test with race detector
+        run: go test -race -count=1 -timeout=10m ./...
+      - name: Test borrowed-frame poison mode
+        if: matrix.os == 'ubuntu-latest'
+        run: go test -tags jsonrpc2poison -race -count=1 -timeout=10m ./jsonrpc2/...
+      - name: Check generated protocol sources are up to date
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          go run ./protocol/internal/genlsp/cmd/genlsp \
+            -input protocol/internal/genlsp/testdata/metaModel.json \
+            -output protocol \
+            -pkg protocol
+          git diff --exit-code protocol/
+          test -z "$(git ls-files --others --exclude-standard -- protocol/)"

@@ -1,0 +1,16 @@
+# Go build, test, and coverage artifacts
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+*.pprof
+coverage.*
+vendor/
+
+# Local benchmarks and mutation scratch (never ignore **/testdata/fuzz/)
+benchmarks/
+.bench/
+.gomutant/

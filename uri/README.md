@@ -1,6 +1,6 @@
 # uri
 
-Forked from `go.lsp.dev/uri` v1.0.1; see the [module README](../README.md).
+Forked from `go.lsp.dev/uri` v1.0.1. See the [module README](../README.md).
 
 Package uri is a canonical `vscode-uri` parser and formatter for Go, with one
 deliberate difference: the scheme is lower-cased (RFC 3986 case
@@ -20,7 +20,7 @@ are valid for the component being formatted.
 | --- | --- | --- |
 | Path | `/` | `@` -> `%40`, `:` -> `%3A`, `\` -> `%5C`, Unicode bytes -> UTF-8 percent triplets |
 | Query and fragment | none | `=` -> `%3D`, `&` -> `%26`, `/` -> `%2F`, `@` -> `%40` |
-| Authority host/port | `:`, `[`, `]` | `[::1]:8080` stays raw; `/` in an authority part becomes `%2F` |
+| Authority host/port | `:`, `[`, `]` | `[::1]:8080` stays raw, and `/` in an authority part becomes `%2F` |
 | Authority userinfo delimiter | `@` | `http://user:pass@host:8080/p` keeps the delimiter raw |
 
 For example,

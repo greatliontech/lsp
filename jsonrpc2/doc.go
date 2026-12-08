@@ -20,7 +20,7 @@
 // copy, [Async] clones automatically when a handler detaches, and
 // [DetachContext] keeps a context alive past the handler. The same contract
 // applies to requests decoded by [DecodeMessage] and [ParseRequests], whose
-// results borrow their input; responses and error members are owned. For
+// results borrow their input while responses and error members are owned. For
 // callback-scoped parser fast paths, [ScanMessageView], [ScanFrameView], and
 // [AppendRequestViews] expose the same kind of borrowed views over
 // caller-owned frame bytes.
@@ -33,7 +33,7 @@
 // same-process peers that still want full JSON-RPC wire encoding and scanning.
 //
 // The wire-model message types are a closed set of [*Call], [*Notification],
-// and [*Response], all of which implement the [Message] interface; handlers
+// and [*Response], all of which implement the [Message] interface. Handlers
 // receive the concrete [Request] instead.
 //
 // # Framing
@@ -46,7 +46,7 @@
 //
 // # Codec
 //
-// The envelope is never marshaled through a codec; only the user payload
+// The envelope is never marshaled through a codec. Only the user payload
 // (params and result) is. The payload [Codec] is swappable via [WithCodec] and
 // defaults to encoding/json/v2 ([DefaultCodec]).
 //
@@ -57,8 +57,7 @@
 // split in two: [Conn.Send] returns once the call's frame is written, and the
 // returned [Pending] awaits or cancels the outcome. Failures the connection
 // survives reach the observer installed with [WithErrorObserver], through
-// [ReportError]. For network
-// servers, [Serve] and [ListenAndServe] accept connections from a
-// [net.Listener] and drive each one with a [StreamServer], typically built from
-// a [Handler] with [HandlerServer].
+// [ReportError]. For network servers, [Serve] and [ListenAndServe] accept
+// connections from a [net.Listener] and drive each one with a [StreamServer],
+// typically built from a [Handler] with [HandlerServer].
 package jsonrpc2
